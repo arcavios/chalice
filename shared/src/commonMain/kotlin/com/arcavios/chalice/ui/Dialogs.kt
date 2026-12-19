@@ -50,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -66,6 +65,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_mark
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
@@ -213,7 +213,7 @@ fun GameMenuDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Wordmark() }
                     RoundIconButton(onClick = { showPlayers = true }) {
-                        Text("👥", fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Edit players" })
+                        Icon(painterResource(Res.drawable.ic_group), contentDescription = "Edit players", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     RoundIconButton(onClick = { showSettings = true }) {
