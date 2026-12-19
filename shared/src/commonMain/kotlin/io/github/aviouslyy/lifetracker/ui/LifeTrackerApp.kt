@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.aviouslyy.lifetracker.GameState
 import io.github.aviouslyy.lifetracker.Orientation
 import io.github.aviouslyy.lifetracker.resources.Res
@@ -60,6 +62,9 @@ fun LifeTrackerApp(state: GameState, version: String) {
             delay((state.timerRemaining() ?: break).coerceIn(1, 1000))
         }
     }
+
+    // The timer can also run out behind a locked screen or another app, with the warning left waiting.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { state.dropOldTimerWarning() }
 
     fun clearHighlight() {
         pickJob?.cancel()

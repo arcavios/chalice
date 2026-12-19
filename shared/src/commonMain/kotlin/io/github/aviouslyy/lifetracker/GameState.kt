@@ -162,7 +162,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private set
 
     /** When the timer reached 0, until the players have dismissed the warning. */
-    var timerExpiredAt by mutableStateOf(loadTime(KEY_TIMER_EXPIRED_AT))
+    var timerExpiredAt by mutableStateOf(loadTime(KEY_TIMER_EXPIRED_AT)?.takeIf(::isRecent))
         private set
 
     /** The milliseconds left on a running or paused timer, or null if there is none. */
@@ -192,13 +192,23 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
-    /** Ends the running timer if its time is up. That may have been a while ago, if the app was closed. */
+    /**
+     * Ends the running timer if its time is up. If that was a while ago, because the app was closed or the phone
+     * locked, the game is most likely over, so there is no warning.
+     */
     fun checkTimer() {
         val endsAt = timerEndsAt ?: return
         if (clock() < endsAt) return
-        timerExpiredAt = endsAt
+        timerExpiredAt = endsAt.takeIf(::isRecent)
         resetTimer()
     }
+
+    /** Drops a warning that has been waiting for a while. For when the players come back to the app. */
+    fun dropOldTimerWarning() {
+        if (timerExpiredAt?.let(::isRecent) == false) dismissTimerWarning()
+    }
+
+    private fun isRecent(expiredAt: Long) = clock() - expiredAt <= TIMER_WARNING_WINDOW_MS
 
     fun dismissTimerWarning() {
         timerExpiredAt = null
@@ -414,6 +424,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val DEFAULT_TIMER_MINUTES = 50
         private const val MIN_TIMER_MINUTES = 1
         private const val MAX_TIMER_MINUTES = 240
+        private const val TIMER_WARNING_WINDOW_MS = 5 * 60_000L
         private const val MIN_LIFE = -999
         private const val MAX_LIFE = 9999
         private const val MAX_COUNTER = 999
