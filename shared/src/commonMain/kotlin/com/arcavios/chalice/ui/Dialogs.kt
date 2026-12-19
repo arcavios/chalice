@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +30,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
@@ -52,12 +50,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,14 +65,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
-import com.arcavios.chalice.Player
 import com.arcavios.chalice.resources.Res
 import com.arcavios.chalice.resources.ic_mark
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
 
 private val StartingLifeOptions = listOf(20, 30, 40)
-private const val MAX_NAME_LENGTH = 20
 private const val MIN_DIE_SIZE = 2
 private const val MAX_DIE_SIZE = 1000
 private const val DEFAULT_DIE_SIZE = 6
@@ -122,9 +118,14 @@ fun GameMenuDialog(
     var askDieSize by remember { mutableStateOf(false) }
     var lastDieSize by remember { mutableIntStateOf(DEFAULT_DIE_SIZE) }
     var showSettings by remember { mutableStateOf(false) }
+    var showPlayers by remember { mutableStateOf(false) }
 
     if (showSettings) {
         SettingsDialog(state = state, version = version, onDismiss = { showSettings = false })
+    }
+
+    if (showPlayers) {
+        PlayersDialog(state = state, onDismiss = { showPlayers = false })
     }
 
     if (askDieSize) {
@@ -211,6 +212,10 @@ fun GameMenuDialog(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Wordmark() }
+                    RoundIconButton(onClick = { showPlayers = true }) {
+                        Text("👥", fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Edit players" })
+                    }
+                    Spacer(Modifier.width(10.dp))
                     RoundIconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
@@ -352,94 +357,6 @@ private fun Wordmark() {
             maxLines = 1,
             modifier = Modifier.padding(end = 8.dp),
         )
-    }
-}
-
-@Composable
-fun EditPlayerDialog(
-    player: Player,
-    onSave: (name: String, colorIndex: Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var name by remember { mutableStateOf(player.name) }
-    var colorIndex by remember { mutableIntStateOf(player.colorIndex) }
-    val save = { onSave(name.trim().ifEmpty { player.name }, colorIndex) }
-    // A landscape screen is wide but short, so the colors fit on one row.
-    val landscape = isLandscape()
-    val colorsPerRow = if (landscape) PlayerColors.size else 4
-
-    BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (landscape) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(if (landscape) 16.dp else 20.dp),
-            ) {
-                Text("PLAYER", color = TextSecondary, style = LabelStyle)
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(MAX_NAME_LENGTH) },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Labeled("Color") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PlayerColors.indices.chunked(colorsPerRow).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                row.forEach { i ->
-                                    ColorSwatch(
-                                        option = PlayerColors[i],
-                                        selected = i == colorIndex,
-                                        onClick = { colorIndex = i },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = save) { Text("Save", fontWeight = FontWeight.SemiBold) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ColorSwatch(option: PlayerColor, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // A white ring sits just outside the selected color.
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .clip(CircleShape)
-            .then(if (selected) Modifier.border(2.dp, Accent, CircleShape) else Modifier)
-            .clickable(onClick = onClick)
-            .padding(5.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(option.color)
-                .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Icon(Icons.Rounded.Check, contentDescription = "${option.name}, selected", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-        }
     }
 }
 

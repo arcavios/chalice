@@ -276,8 +276,13 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
-    fun updatePlayer(seat: Int, name: String, colorIndex: Int) {
-        players[seat] = players[seat].copy(name = name, colorIndex = colorIndex)
+    fun renamePlayer(seat: Int, name: String) {
+        players[seat] = players[seat].copy(name = name)
+        save()
+    }
+
+    fun changeColor(seat: Int, colorIndex: Int) {
+        players[seat] = players[seat].copy(colorIndex = colorIndex)
         save()
     }
 

@@ -49,7 +49,6 @@ fun LifeTrackerApp(state: GameState, version: String) {
     var showHistory by remember { mutableStateOf(false) }
     var showTracker by remember { mutableStateOf(false) }
     var showTimer by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Int?>(null) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
     var cycling by remember { mutableStateOf(false) }
     var pickJob by remember { mutableStateOf<Job?>(null) }
@@ -107,7 +106,6 @@ fun LifeTrackerApp(state: GameState, version: String) {
                     cycling -> Highlight.Cycling
                     else -> Highlight.Chosen
                 },
-                onEdit = { editing = index },
                 modifier = modifier,
             )
         }
@@ -163,17 +161,6 @@ fun LifeTrackerApp(state: GameState, version: String) {
 
     if (showTimer) {
         TimerDialog(state = state, onDismiss = { showTimer = false })
-    }
-
-    editing?.let { index ->
-        EditPlayerDialog(
-            player = state.players[index],
-            onSave = { name, colorIndex ->
-                state.updatePlayer(index, name, colorIndex)
-                editing = null
-            },
-            onDismiss = { editing = null },
-        )
     }
 
     // Last, so that it opens on top of anything else.

@@ -83,10 +83,11 @@ private const val HOLD_SHORTEST_GAP_MS = 100f
 
 private val PanelShape = RoundedCornerShape(22.dp)
 
-/** What a panel is showing: the life total, the counters sheet, or a picker to pass a [Marker] on. */
+/** What a panel is showing: the life total, the counters sheet, the colors, or a picker to pass a [Marker] on. */
 private sealed interface PanelMode {
     data object Life : PanelMode
     data object Sheet : PanelMode
+    data object Colors : PanelMode
     data class Pass(val marker: Marker) : PanelMode
 }
 
@@ -102,7 +103,6 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
-    onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
@@ -168,7 +168,15 @@ fun PlayerPanel(
                     state = state,
                     seat = seat,
                     onLifeChanged = showDelta,
-                    onEdit = onEdit,
+                    onPickColor = { mode = PanelMode.Colors },
+                    onClose = { mode = PanelMode.Life },
+                )
+                PanelMode.Colors -> ColorSheet(
+                    selected = player.colorIndex,
+                    onPick = {
+                        state.changeColor(seat, it)
+                        mode = PanelMode.Life
+                    },
                     onClose = { mode = PanelMode.Life },
                 )
                 is PanelMode.Pass -> PassMarkerSheet(

@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.Counter
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Marker
+import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_palette
+import org.jetbrains.compose.resources.painterResource
 
 /** A tracked value inside the sheet: its label, optional color dot, current value and how to change it. */
 private class SheetRow(
@@ -58,7 +60,7 @@ fun PlayerSheet(
     state: GameState,
     seat: Int,
     onLifeChanged: (Int) -> Unit,
-    onEdit: () -> Unit,
+    onPickColor: () -> Unit,
     onClose: () -> Unit,
 ) {
     val player = state.players[seat]
@@ -97,8 +99,8 @@ fun PlayerSheet(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            RoundIconButton(onClick = onEdit) {
-                Icon(Icons.Rounded.Edit, contentDescription = "Edit name and color", tint = Color.White, modifier = Modifier.size(20.dp))
+            RoundIconButton(onClick = onPickColor) {
+                Icon(painterResource(Res.drawable.ic_palette), contentDescription = "Change color", tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(8.dp))
             RoundIconButton(onClick = onClose) {
@@ -128,6 +130,26 @@ fun PlayerSheet(
                 }
             }
         }
+    }
+}
+
+/** The colors this player can pick, drawn inside their panel so it faces them. Picking one closes it. */
+@Composable
+fun ColorSheet(selected: Int, onPick: (Int) -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("COLOR", color = Color.White, style = LabelStyle.copy(fontSize = 13.sp), modifier = Modifier.weight(1f))
+            RoundIconButton(onClick = onClose) {
+                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        ColorPicker(selected, onPick, Modifier.weight(1f).fillMaxWidth())
     }
 }
 
