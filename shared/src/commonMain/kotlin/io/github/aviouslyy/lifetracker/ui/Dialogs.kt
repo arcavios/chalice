@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -188,7 +190,7 @@ fun GameMenuDialog(
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), onClick = onShowHistory)
-                Chip("Tracker", Modifier.weight(1f), onClick = onShowTracker)
+                Chip("Mana", Modifier.weight(1f), onClick = onShowTracker)
             }
         }
 
@@ -338,17 +340,16 @@ private fun Wordmark() {
             modifier = Modifier.size(32.dp),
         )
         Spacer(Modifier.width(14.dp))
-        Column {
-            Text(
-                "RESERVOIR",
-                color = Accent,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 3.sp,
-                maxLines = 1,
-            )
-            Text("LIFE TRACKER", color = TextSecondary, style = LabelStyle.copy(fontSize = 10.sp, letterSpacing = 2.5.sp))
-        }
+        // Grows to fill the space beside the mark, which a narrow phone has much less of.
+        Text(
+            "RESERVOIR",
+            color = Accent,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 28.sp, stepSize = 0.5.sp),
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.1.em,
+            maxLines = 1,
+            modifier = Modifier.padding(end = 8.dp),
+        )
     }
 }
 

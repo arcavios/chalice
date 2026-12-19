@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,10 +58,10 @@ fun TrackerDialog(state: GameState, onDismiss: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        Text("TRACKER", color = TextSecondary, style = LabelStyle)
+                        Text("MANA", color = TextSecondary, style = LabelStyle)
                     }
                     RoundIconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close tracker", tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.Close, contentDescription = "Close mana", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
                 HorizontalDivider(color = Hairline)
@@ -108,8 +109,9 @@ private fun TrackerTile(tracker: Tracker, value: Int, onChange: (Int) -> Unit, m
             StepZone("Add one ${tracker.label}", 1, onChange, Modifier.weight(1f))
         }
         Glyph("−", Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
-        // The gap between the badge and the number sits on the tile's centre line, where the tap halves meet.
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The badge is wider than most numbers, so the pair is nudged right to look centered. The nudge is the
+        // same for every number, which keeps the badges lined up and still as the count changes.
+        Row(Modifier.offset(x = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TrackerBadge(tracker) }
             Spacer(Modifier.width(12.dp))
             Text(
