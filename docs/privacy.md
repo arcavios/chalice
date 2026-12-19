@@ -1,8 +1,8 @@
 ---
-title: Reservoir privacy policy
+title: Reservoir Privacy Policy
 ---
 
-# Reservoir privacy policy
+# Reservoir Privacy Policy
 
 Last updated: December 19, 2026
 
