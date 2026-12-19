@@ -9,7 +9,7 @@ plugins {
 
 kotlin {
     android {
-        namespace = "io.github.aviouslyy.lifetracker.shared"
+        namespace = "com.arcavios.chalice.shared"
         compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 26
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -21,7 +21,7 @@ kotlin {
         target.binaries.framework {
             baseName = "LifeTrackerKit"
             isStatic = true
-            binaryOption("bundleId", "io.github.aviouslyy.lifetracker.kit")
+            binaryOption("bundleId", "com.arcavios.chalice.kit")
         }
     }
 
@@ -42,5 +42,5 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "io.github.aviouslyy.lifetracker.resources"
+    packageOfResClass = "com.arcavios.chalice.resources"
 }

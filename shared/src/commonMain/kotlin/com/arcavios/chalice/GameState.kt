@@ -1,0 +1,369 @@
+package com.arcavios.chalice
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+/** Extra counters a player can track next to their life total. */
+enum class Counter(val label: String, val short: String) {
+    Poison("Poison", "Poison"),
+    Energy("Energy", "Energy"),
+    Experience("Experience", "Exp"),
+    CommanderTax("Commander Tax", "Tax"),
+}
+
+/** How a two-player game is laid out. Games with more players always use two facing rows. */
+enum class Orientation(val label: String) {
+    /** The players sit across from each other, so the two panels mirror each other. */
+    Portrait("Portrait"),
+
+    /** The players sit next to each other, so the app turns to landscape with both panels upright. */
+    Landscape("Landscape"),
+}
+
+/** Where on a player's panel to tap to change their life. */
+enum class TapOrientation(val label: String) {
+    /** Tap the top half to gain life, the bottom half to lose it. */
+    Portrait("Portrait"),
+
+    /** Tap the right half to gain life, the left half to lose it. */
+    Landscape("Landscape"),
+}
+
+/** Designations held by one player at a time, which pass between players during the game. */
+enum class Marker(val label: String) {
+    Monarch("Monarch"),
+    Initiative("Initiative"),
+}
+
+/** Table-wide counts in the tracker: floating mana of each color, and storm. */
+enum class Tracker(val label: String) {
+    White("White"),
+    Blue("Blue"),
+    Black("Black"),
+    Red("Red"),
+    Green("Green"),
+    Colorless("Colorless"),
+    Storm("Storm"),
+}
+
+data class Player(
+    val name: String,
+    val life: Int,
+    val colorIndex: Int,
+    val counters: Map<Counter, Int> = emptyMap(),
+    /** Commander damage taken, keyed by the seat index of the player whose commander dealt it. */
+    val commanderDamage: Map<Int, Int> = emptyMap(),
+    val citysBlessing: Boolean = false,
+) {
+    fun counter(counter: Counter): Int = counters[counter] ?: 0
+    fun commanderDamageFrom(seat: Int): Int = commanderDamage[seat] ?: 0
+}
+
+/**
+ * One line in the game log. Rapid taps on the same thing are merged, so three quick taps
+ * read as a single "-3" rather than "-1 -1 -1".
+ */
+data class HistoryEntry(
+    val seat: Int,
+    /** "life", a [Counter] name, or "cmd:<source seat>". */
+    val kind: String,
+    val amount: Int,
+    val valueAfter: Int,
+    val time: Long,
+)
+
+/**
+ * The whole game, backed by a [GameStore] so it survives the app being closed.
+ *
+ * All [MAX_PLAYERS] seats are always kept, so switching the player count keeps names and colors.
+ */
+class GameState(private val prefs: GameStore, private val clock: () -> Long = ::currentTimeMillis) {
+
+    var playerCount by mutableIntStateOf(prefs.getInt(KEY_COUNT, 2).coerceIn(MIN_PLAYERS, MAX_PLAYERS))
+        private set
+
+    var startingLife by mutableIntStateOf(prefs.getInt(KEY_START, 20))
+        private set
+
+    /** Only used with two players; kept for more so it comes back when switching to two again. */
+    var orientation by mutableStateOf(loadOrientation())
+        private set
+
+    /** True when two players sit next to each other, so the app turns to landscape. */
+    val landscape: Boolean
+        get() = playerCount == 2 && orientation == Orientation.Landscape
+
+    /** A setting for every player and game, not part of the game itself. */
+    var tapOrientation by mutableStateOf(
+        TapOrientation.entries.firstOrNull { it.name == prefs.getString(KEY_TAP_ORIENTATION, null) } ?: TapOrientation.Portrait
+    )
+        private set
+
+    /** Seat of the player who is the monarch, if anyone. */
+    var monarch by mutableStateOf(prefs.getInt(KEY_MONARCH, -1).takeIf { it >= 0 })
+        private set
+
+    /** Seat of the player who has the initiative, if anyone. */
+    var initiative by mutableStateOf(prefs.getInt(KEY_INITIATIVE, -1).takeIf { it >= 0 })
+        private set
+
+    var startedAt by mutableLongStateOf(prefs.getLong(KEY_STARTED_AT, clock()))
+        private set
+
+    /** Changes on every new game so the UI can drop transient state such as the recent-change badge. */
+    var gameId by mutableIntStateOf(0)
+        private set
+
+    val players = mutableStateListOf<Player>().apply {
+        for (i in 0 until MAX_PLAYERS) add(loadPlayer(i))
+    }
+
+    val history = mutableStateListOf<HistoryEntry>().apply { addAll(loadHistory()) }
+
+    /** Deliberately never saved: the tracker starts from 0 each time the app does. */
+    private val trackers = mutableStateMapOf<Tracker, Int>()
+
+    fun tracked(tracker: Tracker): Int = trackers[tracker] ?: 0
+
+    fun changeTracker(tracker: Tracker, amount: Int) {
+        trackers[tracker] = (tracked(tracker) + amount).coerceIn(0, MAX_COUNTER)
+    }
+
+    fun resetTrackers() = trackers.clear()
+
+    fun isEliminated(seat: Int): Boolean {
+        val p = players[seat]
+        return p.life <= 0 ||
+            p.counter(Counter.Poison) >= LETHAL_POISON ||
+            p.commanderDamage.values.any { it >= LETHAL_COMMANDER_DAMAGE }
+    }
+
+    fun changeLife(seat: Int, amount: Int) {
+        val player = players[seat]
+        val life = (player.life + amount).coerceIn(MIN_LIFE, MAX_LIFE)
+        players[seat] = player.copy(life = life)
+        log(seat, KIND_LIFE, amount, life)
+        save()
+    }
+
+    fun changeCounter(seat: Int, counter: Counter, amount: Int) {
+        val player = players[seat]
+        val value = (player.counter(counter) + amount).coerceIn(0, MAX_COUNTER)
+        if (value == player.counter(counter)) return
+        players[seat] = player.copy(counters = player.counters + (counter to value))
+        log(seat, counter.name, value - player.counter(counter), value)
+        save()
+    }
+
+    /** Commander damage is also life loss, so this moves the life total the other way. Returns the life change. */
+    fun changeCommanderDamage(seat: Int, sourceSeat: Int, amount: Int): Int {
+        val player = players[seat]
+        val before = player.commanderDamageFrom(sourceSeat)
+        val value = (before + amount).coerceIn(0, MAX_COUNTER)
+        val applied = value - before
+        if (applied == 0) return 0
+        val life = (player.life - applied).coerceIn(MIN_LIFE, MAX_LIFE)
+        players[seat] = player.copy(life = life, commanderDamage = player.commanderDamage + (sourceSeat to value))
+        log(seat, "$KIND_COMMANDER$sourceSeat", applied, value)
+        save()
+        return -applied
+    }
+
+    fun holder(marker: Marker): Int? = when (marker) {
+        Marker.Monarch -> monarch
+        Marker.Initiative -> initiative
+    }
+
+    /** Hands [marker] to [seat], taking it from whoever had it; null means nobody has it. */
+    fun giveMarker(marker: Marker, seat: Int?) {
+        when (marker) {
+            Marker.Monarch -> monarch = seat
+            Marker.Initiative -> initiative = seat
+        }
+        save()
+    }
+
+    fun toggleMarker(marker: Marker, seat: Int) {
+        giveMarker(marker, if (holder(marker) == seat) null else seat)
+    }
+
+    fun toggleCitysBlessing(seat: Int) {
+        players[seat] = players[seat].copy(citysBlessing = !players[seat].citysBlessing)
+        save()
+    }
+
+    fun updatePlayer(seat: Int, name: String, colorIndex: Int) {
+        players[seat] = players[seat].copy(name = name, colorIndex = colorIndex)
+        save()
+    }
+
+    /** Lays out a two-player game differently; takes effect at once and keeps the game going. */
+    fun changeOrientation(orientation: Orientation) {
+        this.orientation = orientation
+        save()
+    }
+
+    fun changeTapOrientation(tapOrientation: TapOrientation) {
+        this.tapOrientation = tapOrientation
+        save()
+    }
+
+    /** Starts a fresh game, optionally with a new player count and starting life. */
+    fun newGame(
+        playerCount: Int = this.playerCount,
+        startingLife: Int = this.startingLife,
+    ) {
+        this.playerCount = playerCount.coerceIn(MIN_PLAYERS, MAX_PLAYERS)
+        this.startingLife = startingLife
+        for (i in players.indices) {
+            players[i] = players[i].copy(
+                life = startingLife,
+                counters = emptyMap(),
+                commanderDamage = emptyMap(),
+                citysBlessing = false,
+            )
+        }
+        monarch = null
+        initiative = null
+        history.clear()
+        startedAt = clock()
+        gameId++
+        save()
+    }
+
+    /** Human-readable name for a history entry's [HistoryEntry.kind]. */
+    fun describe(kind: String): String = when {
+        kind == KIND_LIFE -> "Life"
+        kind.startsWith(KIND_COMMANDER) -> {
+            val source = kind.removePrefix(KIND_COMMANDER).toIntOrNull()
+            "Commander damage from " + (source?.let { players.getOrNull(it)?.name } ?: "?")
+        }
+        else -> runCatching { Counter.valueOf(kind).label }.getOrDefault(kind)
+    }
+
+    private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
+        val now = clock()
+        val last = history.lastOrNull()
+        if (last != null && last.seat == seat && last.kind == kind && now - last.time < MERGE_WINDOW_MS) {
+            val merged = last.amount + amount
+            if (merged == 0) {
+                history.removeAt(history.lastIndex)
+            } else {
+                history[history.lastIndex] = last.copy(amount = merged, valueAfter = valueAfter, time = now)
+            }
+        } else {
+            history.add(HistoryEntry(seat, kind, amount, valueAfter, now))
+            if (history.size > MAX_HISTORY) history.removeAt(0)
+        }
+    }
+
+    private fun loadPlayer(i: Int): Player {
+        val counters = Counter.entries
+            .associateWith { prefs.getInt("p${i}_c_${it.name}", 0) }
+            .filterValues { it != 0 }
+        val commander = (0 until MAX_PLAYERS)
+            .associateWith { prefs.getInt("p${i}_cmd_$it", 0) }
+            .filterValues { it != 0 }
+        return Player(
+            name = prefs.getString("p${i}_name", null) ?: "Player ${i + 1}",
+            life = prefs.getInt("p${i}_life", startingLife),
+            colorIndex = prefs.getInt("p${i}_color", i),
+            counters = counters,
+            commanderDamage = commander,
+            citysBlessing = prefs.getBoolean("p${i}_blessing", false),
+        )
+    }
+
+    private fun loadHistory(): List<HistoryEntry> = runCatching {
+        Json.parseToJsonElement(prefs.getString(KEY_HISTORY, null) ?: "[]").jsonArray.map { element ->
+            val o = element.jsonObject.mapValues { it.value.jsonPrimitive }
+            HistoryEntry(
+                seat = o.getValue("s").int,
+                kind = o.getValue("k").content,
+                amount = o.getValue("a").int,
+                valueAfter = o.getValue("v").int,
+                time = o.getValue("t").long,
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun loadOrientation(): Orientation = when (val saved = prefs.getString(KEY_ORIENTATION, null)) {
+        // Saved before the orientations were renamed.
+        "HeadToHead" -> Orientation.Portrait
+        "SideBySide" -> Orientation.Landscape
+        else -> Orientation.entries.firstOrNull { it.name == saved } ?: Orientation.Portrait
+    }
+
+    private fun save() {
+        val historyJson = buildJsonArray {
+            history.forEach { e ->
+                addJsonObject {
+                    put("s", e.seat)
+                    put("k", e.kind)
+                    put("a", e.amount)
+                    put("v", e.valueAfter)
+                    put("t", e.time)
+                }
+            }
+        }
+        prefs.edit {
+            putInt(KEY_COUNT, playerCount)
+            putInt(KEY_START, startingLife)
+            putString(KEY_ORIENTATION, orientation.name)
+            putString(KEY_TAP_ORIENTATION, tapOrientation.name)
+            putInt(KEY_MONARCH, monarch ?: -1)
+            putInt(KEY_INITIATIVE, initiative ?: -1)
+            putLong(KEY_STARTED_AT, startedAt)
+            putString(KEY_HISTORY, historyJson.toString())
+            players.forEachIndexed { i, p ->
+                putString("p${i}_name", p.name)
+                putInt("p${i}_life", p.life)
+                putInt("p${i}_color", p.colorIndex)
+                putBoolean("p${i}_blessing", p.citysBlessing)
+                Counter.entries.forEach { putInt("p${i}_c_${it.name}", p.counter(it)) }
+                for (source in 0 until MAX_PLAYERS) putInt("p${i}_cmd_$source", p.commanderDamageFrom(source))
+            }
+        }
+    }
+
+    companion object {
+        const val MIN_PLAYERS = 2
+        const val MAX_PLAYERS = 6
+        const val LETHAL_POISON = 10
+        const val LETHAL_COMMANDER_DAMAGE = 21
+        private const val MIN_LIFE = -999
+        private const val MAX_LIFE = 9999
+        private const val MAX_COUNTER = 999
+        private const val MAX_HISTORY = 300
+        private const val MERGE_WINDOW_MS = 3000L
+        private const val KIND_LIFE = "life"
+        private const val KIND_COMMANDER = "cmd:"
+        private const val KEY_COUNT = "player_count"
+        private const val KEY_START = "starting_life"
+        private const val KEY_ORIENTATION = "orientation"
+        private const val KEY_TAP_ORIENTATION = "tap_orientation"
+        private const val KEY_MONARCH = "monarch"
+        private const val KEY_INITIATIVE = "initiative"
+        private const val KEY_STARTED_AT = "started_at"
+        private const val KEY_HISTORY = "history"
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+private fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()

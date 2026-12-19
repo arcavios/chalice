@@ -1,9 +1,9 @@
-# reservoir
+# chalice
 
-[![CI](https://img.shields.io/github/actions/workflow/status/arcavios/reservoir/build.yml?branch=main&logo=github&label=CI)](https://github.com/arcavios/reservoir/actions/workflows/build.yml?query=branch%3Amain)
-[![release](https://img.shields.io/github/v/release/arcavios/reservoir)](https://github.com/arcavios/reservoir/releases/latest)
-[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/arcavios/reservoir/blob/main/LICENSE)
-[![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-green)](https://github.com/arcavios/reservoir#installation)
+[![CI](https://img.shields.io/github/actions/workflow/status/arcavios/chalice/build.yml?branch=main&logo=github&label=CI)](https://github.com/arcavios/chalice/actions/workflows/build.yml?query=branch%3Amain)
+[![release](https://img.shields.io/github/v/release/arcavios/chalice)](https://github.com/arcavios/chalice/releases/latest)
+[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/arcavios/chalice/blob/main/LICENSE)
+[![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-green)](https://github.com/arcavios/chalice#installation)
 
 A simple life tracker for Magic: the Gathering on Android, iPhone and iPad.
 
@@ -23,27 +23,27 @@ A simple life tracker for Magic: the Gathering on Android, iPhone and iPad.
 
 ## Help
 
-The source code can be found [here](https://github.com/arcavios/reservoir).
+The source code can be found [here](https://github.com/arcavios/chalice).
 
-See the [support page](https://arcavios.github.io/reservoir/) for more information.
+See the [support page](https://arcavios.github.io/chalice/) for more information.
 
 ## Installation
 
 ### Android
 
-Download the [latest APK](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.apk) and open it on your phone to install it. Android
+Download the [latest APK](https://github.com/arcavios/chalice/releases/latest/download/chalice.apk) and open it on your phone to install it. Android
 will ask you to allow installs from your browser or file manager the first time. Requires Android 8.0 or newer.
 
 ### iPhone and iPad
 
-Download the [latest IPA](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.ipa). The app isn't signed by Apple, so iOS won't open
+Download the [latest IPA](https://github.com/arcavios/chalice/releases/latest/download/chalice.ipa). The app isn't signed by Apple, so iOS won't open
 the file directly. Install it with a sideloading tool such as [AltStore](https://altstore.io) or
 [Sideloadly](https://sideloadly.io), which signs it with your own Apple ID. With a free Apple ID the app stops opening
 after 7 days until you refresh it with the same tool. Requires iOS 16 or newer.
 
 ## Report a Bug
 
-If you find a bug 🐛 please open a [bug report](https://github.com/arcavios/reservoir/issues/new?labels=bug). If you have an idea for an improvement or new feature 🚀 please open a [feature request](https://github.com/arcavios/reservoir/issues/new?labels=enhancement).
+If you find a bug 🐛 please open a [bug report](https://github.com/arcavios/chalice/issues/new?labels=bug). If you have an idea for an improvement or new feature 🚀 please open a [feature request](https://github.com/arcavios/chalice/issues/new?labels=enhancement).
 
 ## Credits
 
@@ -54,10 +54,10 @@ SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
 
 Aetherflux Reservoir, pictured below, is illustrated by Cliff Childs. The image comes from [Scryfall](https://scryfall.com).
 
-Reservoir is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of
+Chalice is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of
 the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
-[Privacy Policy](https://arcavios.github.io/reservoir/privacy).
+[Privacy Policy](https://arcavios.github.io/chalice/privacy).
 
 ---
 

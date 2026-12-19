@@ -9,7 +9,7 @@
 		0A1B2C3D4E5F60718290001F /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900015 /* RootViewController.swift */; };
 		0A1B2C3D4E5F607182900020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900017 /* Assets.xcassets */; };
 
-		0A1B2C3D4E5F607182900003 /* Reservoir.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Reservoir.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A1B2C3D4E5F607182900003 /* Chalice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chalice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1B2C3D4E5F607182900014 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900015 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -37,15 +37,15 @@
 		0A1B2C3D4E5F607182900006 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0A1B2C3D4E5F607182900003 /* Reservoir.app */,
+				0A1B2C3D4E5F607182900003 /* Chalice.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
 
-		0A1B2C3D4E5F607182900002 /* Reservoir */ = {
+		0A1B2C3D4E5F607182900002 /* Chalice */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0A1B2C3D4E5F607182900008 /* Reservoir */;
+			buildConfigurationList = 0A1B2C3D4E5F607182900008 /* Chalice */;
 			buildPhases = (
 				0A1B2C3D4E5F60718290000A /* Build Kotlin framework */,
 				0A1B2C3D4E5F60718290000B /* Sources */,
@@ -56,9 +56,9 @@
 			);
 			dependencies = (
 			);
-			name = Reservoir;
-			productName = Reservoir;
-			productReference = 0A1B2C3D4E5F607182900003 /* Reservoir.app */;
+			name = Chalice;
+			productName = Chalice;
+			productReference = 0A1B2C3D4E5F607182900003 /* Chalice.app */;
 			productType = "com.apple.product-type.application";
 		};
 		0A1B2C3D4E5F607182900001 /* Project object */ = {
@@ -80,7 +80,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				0A1B2C3D4E5F607182900002 /* Reservoir */,
+				0A1B2C3D4E5F607182900002 /* Chalice */,
 			);
 		};
 
@@ -132,7 +132,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 0.0.1;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				DEBUG_INFORMATION_FORMAT = dwarf;
@@ -153,7 +153,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 0.0.1;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -183,8 +183,8 @@
 					"-framework",
 					LifeTrackerKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.aviouslyy.lifetracker;
-				PRODUCT_NAME = Reservoir;
+				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice;
+				PRODUCT_NAME = Chalice;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -210,8 +210,8 @@
 					"-framework",
 					LifeTrackerKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.aviouslyy.lifetracker;
-				PRODUCT_NAME = Reservoir;
+				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice;
+				PRODUCT_NAME = Chalice;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -225,7 +225,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0A1B2C3D4E5F607182900008 /* Reservoir */ = {
+		0A1B2C3D4E5F607182900008 /* Chalice */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0A1B2C3D4E5F60718290002B /* Debug */,
