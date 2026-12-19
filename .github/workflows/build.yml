@@ -17,18 +17,27 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The run number with "10" in front (7 becomes 107, 12 becomes 1012), which always goes up. The app's first repository
-# got to build 52, and Android only installs an update with a higher number.
+# Always goes up, as Android only installs an update with a higher number.
 env:
-  BUILD_NUMBER: 10${{ github.run_number }}
+  BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
   # The Android APK.
   build-android:
     name: build android
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
+
+      # One more than the newest 0.0.x release, starting at 0.0.1.
+      - name: Pick the version
+        id: version
+        shell: bash
+        run: |
+          last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
+          echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
         with:
@@ -41,7 +50,7 @@ jobs:
           cache-provider: basic
 
       - name: Build release APK
-        run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ env.BUILD_NUMBER }}
+        run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ env.BUILD_NUMBER }} -PversionName=${{ steps.version.outputs.name }}
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk chalice.apk
@@ -62,6 +71,14 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
+
+      # One more than the newest 0.0.x release, starting at 0.0.1.
+      - name: Pick the version
+        id: version
+        shell: bash
+        run: |
+          last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
+          echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v6
         with:
@@ -89,7 +106,7 @@ jobs:
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION=${{ env.BUILD_NUMBER }} \
-            MARKETING_VERSION=1.0.${{ env.BUILD_NUMBER }}
+            MARKETING_VERSION=${{ steps.version.outputs.name }}
 
       # An IPA is a zip with the app inside a folder named Payload.
       - name: Package IPA
@@ -120,8 +137,10 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v1.0.${{ env.BUILD_NUMBER }}
-          name: Chalice 1.0.${{ env.BUILD_NUMBER }}
+          tag_name: v${{ needs.build-android.outputs.version }}
+          # The releases from before the rename have higher versions.
+          make_latest: true
+          name: Chalice ${{ needs.build-android.outputs.version }}
           body: |
             **Android:** download **chalice.apk** below and open it on your phone to install.
 

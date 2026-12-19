@@ -22,8 +22,8 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber
-        // On Google Play, raise this by hand for each release.
-        versionName = if (sideload) "1.0.$buildNumber" else "1.0.0"
+        // CI passes the version of the APK on GitHub. On Google Play, raise this by hand for each release.
+        versionName = project.findProperty("versionName") as String? ?: "0.0.1"
     }
 
     signingConfigs {
