@@ -26,7 +26,7 @@ class GameStateTest {
     @Test
     fun lifeStaysWithinItsLimits() {
         game.changeLife(0, 100_000)
-        assertEquals(9999, game.players[0].life)
+        assertEquals(999, game.players[0].life)
         game.changeLife(0, -100_000)
         assertEquals(-999, game.players[0].life)
     }
