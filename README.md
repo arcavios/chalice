@@ -5,7 +5,7 @@
 [![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/arcavios/reservoir/blob/main/LICENSE)
 [![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-green)](https://github.com/arcavios/reservoir#installation)
 
-A polished, simple life counter for Magic: the Gathering on Android, iPhone and iPad.
+A simple life tracker for Magic: the Gathering on Android, iPhone and iPad.
 
 ## Features
 

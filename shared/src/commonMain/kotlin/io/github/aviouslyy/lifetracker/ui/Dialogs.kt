@@ -347,7 +347,7 @@ private fun Wordmark() {
                 letterSpacing = 3.sp,
                 maxLines = 1,
             )
-            Text("LIFE COUNTER", color = TextSecondary, style = LabelStyle.copy(fontSize = 10.sp, letterSpacing = 2.5.sp))
+            Text("LIFE TRACKER", color = TextSecondary, style = LabelStyle.copy(fontSize = 10.sp, letterSpacing = 2.5.sp))
         }
     }
 }
