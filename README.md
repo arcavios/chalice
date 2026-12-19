@@ -45,10 +45,6 @@ after 7 days until you refresh it with the same tool. Requires iOS 16 or newer.
 
 If you find a bug 🐛 please open a [bug report](https://github.com/arcavios/reservoir/issues/new?labels=bug). If you have an idea for an improvement or new feature 🚀 please open a [feature request](https://github.com/arcavios/reservoir/issues/new?labels=enhancement).
 
----
-
-![Aetherflux Reservoir](https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164)
-
 ## Credits
 
 The code is available under the [MIT License](LICENSE).
@@ -62,3 +58,7 @@ Reservoir is unofficial Fan Content permitted under the Fan Content Policy. Not 
 the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
 [Privacy Policy](https://arcavios.github.io/reservoir/privacy).
+
+---
+
+![Aetherflux Reservoir](https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164)
