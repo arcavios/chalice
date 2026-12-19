@@ -328,7 +328,7 @@ private fun RollResultDialog(
     }
 }
 
-/** The Onyx mark (a polished onyx stone set in a slate disc) and wordmark. */
+/** The app's mark (a polished onyx stone set in a slate disc) and wordmark. */
 @Composable
 private fun Wordmark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,11 +340,12 @@ private fun Wordmark() {
         Spacer(Modifier.width(14.dp))
         Column {
             Text(
-                "ONYX",
+                "RESERVOIR",
                 color = Accent,
-                fontSize = 20.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 7.sp,
+                letterSpacing = 3.sp,
+                maxLines = 1,
             )
             Text("LIFE COUNTER", color = TextSecondary, style = LabelStyle.copy(fontSize = 10.sp, letterSpacing = 2.5.sp))
         }

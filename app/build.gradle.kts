@@ -18,7 +18,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = if (sideload) "io.github.aviouslyy.lifetracker" else "com.arcavios.onyx"
+        applicationId = if (sideload) "io.github.aviouslyy.lifetracker" else "com.arcavios.reservoir"
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber

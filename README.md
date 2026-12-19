@@ -1,4 +1,6 @@
-# Onyx — MTG Life Counter
+# Reservoir — MTG Life Counter
+
+<img src="https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164" alt="The Magic card Aetherflux Reservoir" width="300">
 
 A polished, simple life counter for Magic: The Gathering on Android, iPhone and iPad.
 
@@ -6,14 +8,14 @@ A polished, simple life counter for Magic: The Gathering on Android, iPhone and 
 
 ### Android
 
-**[Download the latest APK](https://github.com/aviouslyy/mtg-life-tracker/releases/latest/download/mtg-life-tracker.apk)**
+**[Download the latest APK](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.apk)**
 
 Open the downloaded file on your phone to install it. Android will ask you to allow installs from your
 browser or file manager the first time. Requires Android 8.0 or newer.
 
 ### iPhone and iPad
 
-**[Download the latest IPA](https://github.com/aviouslyy/mtg-life-tracker/releases/latest/download/mtg-life-tracker.ipa)**
+**[Download the latest IPA](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.ipa)**
 
 The app isn't signed by Apple, so iOS won't open the file directly. Install it with a sideloading tool such as
 [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io), which signs it with your own Apple ID. With a free
@@ -70,7 +72,7 @@ To build the Android app locally you need JDK 17 and the Android SDK:
 ```
 
 `-Psideload=true` builds the app under the ID used by the APK on GitHub. Without it, the app gets its Google Play ID
-(`com.arcavios.onyx`) and installs next to that one.
+(`com.arcavios.reservoir`) and installs next to that one.
 
 To build the iOS app you need a Mac with Xcode and JDK 17. Open `iosApp/iosApp.xcodeproj`, choose your team under
 Signing & Capabilities, and run. The first build takes a while, as it compiles the Kotlin code as well.
@@ -82,7 +84,7 @@ builds, has the same signature and installs as an update over the previous one. 
 only used for this APK.
 
 The Google Play version is signed with a private upload key, which must never be committed. To build it, run the
-**Build for stores** workflow on `main` and download `onyx-google-play` from the finished run. The workflow needs
+**Build for stores** workflow on `main` and download `reservoir-google-play` from the finished run. The workflow needs
 two repository secrets:
 
 - `PLAY_UPLOAD_KEYSTORE`: the keystore file, base64-encoded. Its key alias is `upload`.
@@ -94,3 +96,9 @@ Raise the Play `versionName` in `app/build.gradle.kts` for each release. The bui
 
 The app uses the [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, licensed under the
 SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
+
+The card pictured above is Aetherflux Reservoir, illustrated by Cliff Childs. The image comes from
+[Scryfall](https://scryfall.com).
+
+Reservoir is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of
+the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

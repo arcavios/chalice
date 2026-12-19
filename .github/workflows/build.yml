@@ -17,6 +17,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The run number with "10" in front (7 becomes 107, 12 becomes 1012), which always goes up. The app's first repository
+# got to build 52, and Android only installs an update with a higher number.
+env:
+  BUILD_NUMBER: 10${{ github.run_number }}
+
 jobs:
   # The Android APK.
   build-android:
@@ -36,10 +41,10 @@ jobs:
           cache-provider: basic
 
       - name: Build release APK
-        run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ github.run_number }}
+        run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ env.BUILD_NUMBER }}
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk mtg-life-tracker.apk
+        run: cp app/build/outputs/apk/release/app-release.apk reservoir.apk
 
       # Unsigned and not kept: this only shows that the Google Play version still builds (see stores.yml).
       - name: Check the Google Play bundle
@@ -47,8 +52,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: mtg-life-tracker
-          path: mtg-life-tracker.apk
+          name: reservoir
+          path: reservoir.apk
           if-no-files-found: error
 
   # The iOS IPA. It is unsigned, so whoever installs it signs it with their own Apple ID.
@@ -78,29 +83,29 @@ jobs:
         run: |
           xcodebuild build \
             -project iosApp/iosApp.xcodeproj \
-            -scheme Onyx \
+            -scheme Reservoir \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            MARKETING_VERSION=1.0.${{ github.run_number }}
+            CURRENT_PROJECT_VERSION=${{ env.BUILD_NUMBER }} \
+            MARKETING_VERSION=1.0.${{ env.BUILD_NUMBER }}
 
       # An IPA is a zip with the app inside a folder named Payload.
       - name: Package IPA
         run: |
           mkdir Payload
-          cp -R build/ios/Build/Products/Release-iphoneos/Onyx.app Payload/
-          zip -qry mtg-life-tracker.ipa Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/Reservoir.app Payload/
+          zip -qry reservoir.ipa Payload
 
       - uses: actions/upload-artifact@v7
         with:
-          name: mtg-life-tracker-ios
-          path: mtg-life-tracker.ipa
+          name: reservoir-ios
+          path: reservoir.ipa
           if-no-files-found: error
 
   # Every build of main becomes a release, so
-  # .../releases/latest/download/mtg-life-tracker.apk (or .ipa) always serves the newest build.
+  # .../releases/latest/download/reservoir.apk (or .ipa) always serves the newest build.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build-android, build-ios]
@@ -115,14 +120,14 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Life Tracker 1.0.${{ github.run_number }}
+          tag_name: v1.0.${{ env.BUILD_NUMBER }}
+          name: Reservoir 1.0.${{ env.BUILD_NUMBER }}
           body: |
-            **Android:** download **mtg-life-tracker.apk** below and open it on your phone to install.
+            **Android:** download **reservoir.apk** below and open it on your phone to install.
 
-            **iPhone and iPad:** download **mtg-life-tracker.ipa** below and install it with a sideloading tool such as
+            **iPhone and iPad:** download **reservoir.ipa** below and install it with a sideloading tool such as
             AltStore or Sideloadly, which signs it with your Apple ID. The app is unsigned, so it can't be opened directly.
           files: |
-            mtg-life-tracker.apk
-            mtg-life-tracker.ipa
+            reservoir.apk
+            reservoir.ipa
           fail_on_unmatched_files: true

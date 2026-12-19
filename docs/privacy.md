@@ -1,17 +1,17 @@
 ---
-title: Onyx privacy policy
+title: Reservoir privacy policy
 ---
 
-# Onyx privacy policy
+# Reservoir privacy policy
 
 Last updated: December 19, 2026
 
-**Onyx doesn't collect, share or sell any personal data.** It has no accounts, ads, analytics or tracking, and it doesn't
+**Reservoir doesn't collect, share or sell any personal data.** It has no accounts, ads, analytics or tracking, and it doesn't
 connect to the internet.
 
 ## What the app stores
 
-Onyx saves the current game and your settings on your device, so that you can pick up where you left off. This includes
+Reservoir saves the current game and your settings on your device, so that you can pick up where you left off. This includes
 any player names you type in, life totals, counters and the game's history. The developers can't see any of it.
 
 If you have device backups turned on, Google (Android) or Apple (iPhone) may include this data in your own backup. Their
@@ -26,7 +26,7 @@ this page is hosted by GitHub.
 
 ## Children
 
-Onyx collects no data from anyone, including children.
+Reservoir collects no data from anyone, including children.
 
 ## Changes
 
@@ -34,5 +34,5 @@ Any change to this policy will be posted on this page with a new date.
 
 ## Contact
 
-Questions? [Open an issue on GitHub](https://github.com/Aviouslyy/mtg-life-tracker/issues). Issues are public, so please
+Questions? [Open an issue on GitHub](https://github.com/arcavios/reservoir/issues). Issues are public, so please
 leave out personal details.

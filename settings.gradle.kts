@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "mtg-life-tracker"
+rootProject.name = "reservoir"
 include(":app", ":shared")

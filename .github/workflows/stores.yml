@@ -38,12 +38,12 @@ jobs:
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$PLAY_UPLOAD_KEYSTORE_FILE"
           ./gradlew bundleRelease -PversionCode=${{ github.run_number }}
-          cp app/build/outputs/bundle/release/app-release.aab onyx-google-play.aab
+          cp app/build/outputs/bundle/release/app-release.aab reservoir-google-play.aab
 
       # The key in the repository is public, so a bundle signed with it must never reach Google Play.
       - name: Check the signature
         run: |
-          bundle=$(keytool -printcert -jarfile onyx-google-play.aab | grep -m1 'SHA256:' | tr -d ' \t' || true)
+          bundle=$(keytool -printcert -jarfile reservoir-google-play.aab | grep -m1 'SHA256:' | tr -d ' \t' || true)
           public=$(keytool -list -v -keystore app/release.keystore -storepass lifetracker | grep -m1 'SHA256:' | tr -d ' \t' || true)
           echo "Signed with $bundle"
           if [ -z "$bundle" ] || [ -z "$public" ] || [ "$bundle" = "$public" ]; then
@@ -53,6 +53,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: onyx-google-play
-          path: onyx-google-play.aab
+          name: reservoir-google-play
+          path: reservoir-google-play.aab
           if-no-files-found: error
