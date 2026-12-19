@@ -1,27 +1,50 @@
-# Reservoir — MTG Life Counter
+# reservoir
 
-<img src="https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164" alt="The Magic card Aetherflux Reservoir" width="300">
+[![CI](https://img.shields.io/github/actions/workflow/status/arcavios/reservoir/build.yml?branch=main&logo=github&label=CI)](https://github.com/arcavios/reservoir/actions/workflows/build.yml?query=branch%3Amain)
+[![release](https://img.shields.io/github/v/release/arcavios/reservoir)](https://github.com/arcavios/reservoir/releases/latest)
+[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/arcavios/reservoir/blob/main/LICENSE)
+[![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-green)](https://github.com/arcavios/reservoir#installation)
 
-A polished, simple life counter for Magic: The Gathering on Android, iPhone and iPad.
+A polished, simple life counter for Magic: the Gathering on Android, iPhone and iPad.
 
-## Download
+## Features
+
+❤️ Life totals for 2 to 6 players, with panels that turn to face each player
+
+☠️ Counters for everything else
+
+- Poison, energy, experience and commander tax
+- Commander damage from each opponent
+- The monarch, the initiative and the City's Blessing
+
+💧 A tracker for mana and storm
+
+🎲 Dice, coin flips and a random player picker
+
+📜 A history of every change, and a saved game to come back to
+
+## Help
+
+The source code can be found [here](https://github.com/arcavios/reservoir).
+
+See [How to Use](#how-to-use) for all the controls, or the [support page](https://arcavios.github.io/reservoir/) for the
+basics. The app collects no data; see the [privacy policy](https://arcavios.github.io/reservoir/privacy).
+
+## Installation
 
 ### Android
 
-**[Download the latest APK](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.apk)**
-
-Open the downloaded file on your phone to install it. Android will ask you to allow installs from your
-browser or file manager the first time. Requires Android 8.0 or newer.
+Download the [latest APK](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.apk) and open it on your phone to install it. Android
+will ask you to allow installs from your browser or file manager the first time. Requires Android 8.0 or newer.
 
 ### iPhone and iPad
 
-**[Download the latest IPA](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.ipa)**
+Download the [latest IPA](https://github.com/arcavios/reservoir/releases/latest/download/reservoir.ipa). The app isn't signed by Apple, so iOS won't open
+the file directly. Install it with a sideloading tool such as [AltStore](https://altstore.io) or
+[Sideloadly](https://sideloadly.io), which signs it with your own Apple ID. With a free Apple ID the app stops opening
+after 7 days until you refresh it with the same tool. Requires iOS 16 or newer.
 
-The app isn't signed by Apple, so iOS won't open the file directly. Install it with a sideloading tool such as
-[AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io), which signs it with your own Apple ID. With a free
-Apple ID the app stops opening after 7 days until you refresh it with the same tool. Requires iOS 16 or newer.
-
-## How to use
+## How to Use
 
 The controls follow [Carbon](https://apps.apple.com/us/app/carbon-mtg-tabletop-utility/id1209153225),
 the MTG life counter a lot of players liked:
@@ -53,10 +76,9 @@ the app turns to landscape with both panels upright (so menus and the keyboard r
 three or more the phone lies between two rows of players. The screen stays on during a game, and the current game is
 saved if you leave the app.
 
-## Building
+## Contributing
 
-Every push is built by GitHub Actions (`.github/workflows/build.yml`), and every build of `main` is
-published as a GitHub release.
+Pull requests into `main` are built by GitHub Actions, and every build of `main` is published as a GitHub release.
 
 The two apps share one codebase, built with Compose Multiplatform:
 
@@ -92,13 +114,22 @@ two repository secrets:
 
 Raise the Play `versionName` in `app/build.gradle.kts` for each release. The build number goes up by itself.
 
+## Report a Bug
+
+If you find a bug 🐛 please open a [bug report](https://github.com/arcavios/reservoir/issues/new?labels=bug). If you have an idea for an improvement or new feature 🚀 please open a [feature request](https://github.com/arcavios/reservoir/issues/new?labels=enhancement).
+
 ## Credits
+
+The code is available under the [MIT License](LICENSE).
 
 The app uses the [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, licensed under the
 SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
 
-The card pictured above is Aetherflux Reservoir, illustrated by Cliff Childs. The image comes from
-[Scryfall](https://scryfall.com).
+Aetherflux Reservoir, pictured below, is illustrated by Cliff Childs. The image comes from [Scryfall](https://scryfall.com).
 
 Reservoir is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of
 the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+---
+
+![Aetherflux Reservoir](https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164)
