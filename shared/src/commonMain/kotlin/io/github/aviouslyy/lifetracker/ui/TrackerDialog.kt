@@ -58,10 +58,10 @@ fun TrackerDialog(state: GameState, onDismiss: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
-                        Text("TRACKER", color = TextSecondary, style = LabelStyle)
+                        Text("MANA", color = TextSecondary, style = LabelStyle)
                     }
                     RoundIconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close tracker", tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.Close, contentDescription = "Close mana", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
                 HorizontalDivider(color = Hairline)

@@ -190,7 +190,7 @@ fun GameMenuDialog(
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), onClick = onShowHistory)
-                Chip("Tracker", Modifier.weight(1f), onClick = onShowTracker)
+                Chip("Mana", Modifier.weight(1f), onClick = onShowTracker)
             }
         }
 
