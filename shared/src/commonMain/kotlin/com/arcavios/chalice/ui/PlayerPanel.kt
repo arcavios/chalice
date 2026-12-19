@@ -107,12 +107,6 @@ fun PlayerPanel(
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
-    val eliminated = state.isEliminated(seat)
-    val dim by animateFloatAsState(
-        targetValue = if (eliminated) 0.62f else 0f,
-        animationSpec = tween(500),
-        label = "eliminatedDim",
-    )
     val borderWidth by animateDpAsState(
         targetValue = if (highlight == Highlight.None) 0.dp else 3.dp,
         animationSpec = tween(120),
@@ -149,7 +143,6 @@ fun PlayerPanel(
             .rotateLayout(rotation)
             .clip(PanelShape)
             .background(playerColor(player.colorIndex))
-            .drawBehind { if (dim > 0f) drawRect(Color.Black.copy(alpha = dim)) }
             .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, Accent, PanelShape) else Modifier)
     ) {
         AnimatedContent(
@@ -190,7 +183,6 @@ fun PlayerPanel(
                 PanelMode.Life -> LifeView(
                     state = state,
                     seat = seat,
-                    eliminated = eliminated,
                     highlight = highlight,
                     delta = delta,
                     showDelta = deltaVisible && delta != 0,
@@ -207,7 +199,6 @@ fun PlayerPanel(
 private fun LifeView(
     state: GameState,
     seat: Int,
-    eliminated: Boolean,
     highlight: Highlight,
     delta: Int,
     showDelta: Boolean,
@@ -271,12 +262,10 @@ private fun LifeView(
 
         // The life change pill takes the place of the "+" hint while it shows.
         if (!sideTaps) Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
-        // The status pill sits below the total, in place of the portrait "−" hint.
+        // The randomly picked player gets a pill below the total, in place of the portrait "−" hint.
         when {
             highlight == Highlight.Chosen ->
-                StatusPill("", background = Accent, color = OnAccent, modifier = Modifier.offset(y = glyphOffset))
-            eliminated ->
-                StatusPill("OUT", background = Color.Black.copy(alpha = 0.35f), color = Color.White, modifier = Modifier.offset(y = glyphOffset))
+                ChosenPill(Modifier.offset(y = glyphOffset))
             !sideTaps -> Glyph("−", Modifier.offset(y = glyphOffset))
         }
 
@@ -360,14 +349,13 @@ private fun LifeView(
 }
 
 @Composable
-private fun StatusPill(text: String, background: Color, color: Color, modifier: Modifier = Modifier) {
+private fun ChosenPill(modifier: Modifier = Modifier) {
     Text(
-        text = text,
-        color = color,
+        text = "",
         style = LabelStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(background)
+            .background(Accent)
             .padding(horizontal = 14.dp, vertical = 6.dp),
     )
 }

@@ -66,10 +66,15 @@ class AppTest {
     }
 
     @Test
-    fun playersGoOutAtZeroLife() = game {
-        repeat(20) { tap(lifeHint("−", seat = 1)) }
-        sees("OUT")
-        screenshot("Board", "2 player out")
+    fun playersCanCarryOnBelowZeroLife() = game {
+        hold(lifeHint("−", seat = 1), millis = 3000)
+        repeat(5) { tap(lifeHint("−", seat = 1)) }
+        // The true minus sign, on the total as on the hints, which both stay.
+        sees("−2")
+        assertEquals(2, count(hasText("−")))
+        screenshot("Board", "2 below zero life")
+        repeat(3) { tap(lifeHint("+", seat = 1)) }
+        sees("1")
     }
 
     // A player's panel

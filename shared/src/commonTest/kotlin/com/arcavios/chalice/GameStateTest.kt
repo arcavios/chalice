@@ -71,29 +71,13 @@ class GameStateTest {
     }
 
     @Test
-    fun playersAreOutAtZeroLife() {
-        game.changeLife(0, -19)
-        assertFalse(game.isEliminated(0))
-        game.changeLife(0, -1)
-        assertTrue(game.isEliminated(0))
-    }
-
-    @Test
-    fun playersAreOutAtTenPoison() {
-        game.changeCounter(0, Counter.Poison, 9)
-        assertFalse(game.isEliminated(0))
-        game.changeCounter(0, Counter.Poison, 1)
-        assertTrue(game.isEliminated(0))
-    }
-
-    @Test
-    fun playersAreOutAtTwentyOneDamageFromOneCommander() {
-        game.newGame(playerCount = 3, startingLife = 40)
-        game.changeCommanderDamage(0, 1, 20)
-        game.changeCommanderDamage(0, 2, 1)
-        assertFalse(game.isEliminated(0))
-        game.changeCommanderDamage(0, 1, 1)
-        assertTrue(game.isEliminated(0))
+    fun playersCanCarryOnBelowZeroLife() {
+        game.changeLife(0, -20)
+        assertEquals(0, game.players[0].life)
+        game.changeCommanderDamage(0, 1, 5)
+        assertEquals(-5, game.players[0].life)
+        game.changeLife(0, 7)
+        assertEquals(2, game.players[0].life)
     }
 
     @Test

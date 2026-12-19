@@ -215,13 +215,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
-    fun isEliminated(seat: Int): Boolean {
-        val p = players[seat]
-        return p.life <= 0 ||
-            p.counter(Counter.Poison) >= LETHAL_POISON ||
-            p.commanderDamage.values.any { it >= LETHAL_COMMANDER_DAMAGE }
-    }
-
+    /** Life can go below zero, as some cards let a player carry on from there. */
     fun changeLife(seat: Int, amount: Int) {
         val player = players[seat]
         val life = (player.life + amount).coerceIn(MIN_LIFE, MAX_LIFE)
@@ -424,8 +418,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     companion object {
         const val MIN_PLAYERS = 2
         const val MAX_PLAYERS = 6
-        const val LETHAL_POISON = 10
-        const val LETHAL_COMMANDER_DAMAGE = 21
         private const val DEFAULT_TIMER_MINUTES = 50
         private const val MIN_TIMER_MINUTES = 1
         private const val MAX_TIMER_MINUTES = 240
