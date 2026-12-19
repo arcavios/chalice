@@ -15,5 +15,6 @@ interface GameStore {
         fun putLong(key: String, value: Long)
         fun putBoolean(key: String, value: Boolean)
         fun putString(key: String, value: String)
+        fun remove(key: String)
     }
 }

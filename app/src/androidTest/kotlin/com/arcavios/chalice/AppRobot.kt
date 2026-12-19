@@ -41,6 +41,12 @@ class AppRobot(private val compose: ComposeTestRule) {
         launch()
     }
 
+    /** Has Android rebuild the screen while the app stays open, as a switch to dark mode does. */
+    fun rebuild() {
+        scenario!!.recreate()
+        compose.waitForIdle()
+    }
+
     private fun launch() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()

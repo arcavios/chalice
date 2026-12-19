@@ -12,7 +12,8 @@ connect to the internet.
 ## What the app stores
 
 Chalice saves the current game and your settings on your device, so that you can pick up where you left off. This includes
-any player names you type in, life totals, counters and the game's history. The developers can't see any of it.
+life totals, counters and the game's history. The developers can't see any of it. Player names you type in are forgotten
+when the app closes.
 
 If you have device backups turned on, Google (Android) or Apple (iPhone) may include this data in your own backup. Their
 privacy policies cover those backups.

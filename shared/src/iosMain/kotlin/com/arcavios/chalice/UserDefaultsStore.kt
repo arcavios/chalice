@@ -20,6 +20,7 @@ class UserDefaultsStore(private val defaults: NSUserDefaults = NSUserDefaults.st
             override fun putLong(key: String, value: Long) = defaults.setObject(NSNumber.numberWithLongLong(value), key)
             override fun putBoolean(key: String, value: Boolean) = defaults.setObject(NSNumber.numberWithBool(value), key)
             override fun putString(key: String, value: String) = defaults.setObject(value, key)
+            override fun remove(key: String) = defaults.removeObjectForKey(key)
         }.block()
     }
 }

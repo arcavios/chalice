@@ -434,8 +434,25 @@ class AppTest {
         restart()
         tapLabel("Close menu")
         sees("21")
+        // Colors, like names, start over.
         openColors("Player 1")
+        label("Sapphire, selected").assertIsDisplayed()
+    }
+
+    @Test
+    fun namesAndColorsStayWhileTheAppIsOpen() = game {
+        openCounters("Player 1")
+        tapText("PLAYER 1")
+        nameField("Player 1").performTextReplacement("Ada")
+        tapLabel("Close players")
+        tapLabel("Change color")
+        tapLabel("Garnet")
+        rebuild()
+        openColors("Ada")
         label("Garnet, selected").assertIsDisplayed()
+        openMenu()
+        newGame()
+        sees("ADA")
     }
 
     /** A two-player game at 20 life, with the menu closed. */

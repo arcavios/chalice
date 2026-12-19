@@ -109,10 +109,8 @@ class GameStateTest {
     }
 
     @Test
-    fun everythingIsThereAfterARestart() {
+    fun theGameAndSettingsAreThereAfterARestart() {
         game.newGame(playerCount = 3, startingLife = 30)
-        game.renamePlayer(1, "Ada")
-        game.changeColor(1, 6)
         game.changeLife(1, -4)
         game.changeCounter(1, Counter.Experience, 2)
         game.changeCommanderDamage(1, 0, 3)
@@ -131,6 +129,25 @@ class GameStateTest {
         assertEquals(Orientation.Landscape, again.orientation)
         assertEquals(TapOrientation.Landscape, again.tapOrientation)
         assertEquals(55, again.timerMinutes)
+    }
+
+    @Test
+    fun namesAndColorsAreBackToNormalAfterARestart() {
+        game.renamePlayer(1, "Ada")
+        game.changeColor(1, 6)
+        game.changeLife(1, -4)
+        assertEquals(Player(name = "Player 2", life = 16, colorIndex = 1), launch().players[1])
+    }
+
+    @Test
+    fun namesAndColorsSavedByAnOlderVersionAreDeleted() {
+        store.edit {
+            putString("p0_name", "Ada")
+            putInt("p0_color", 6)
+        }
+        assertEquals(Player(name = "Player 1", life = 20, colorIndex = 0), launch().players[0])
+        assertNull(store.getString("p0_name", null))
+        assertEquals(-1, store.getInt("p0_color", -1))
     }
 
     @Test
@@ -236,5 +253,6 @@ private class MemoryStore : GameStore {
         override fun putLong(key: String, value: Long) { values[key] = value }
         override fun putBoolean(key: String, value: Boolean) { values[key] = value }
         override fun putString(key: String, value: String) { values[key] = value }
+        override fun remove(key: String) { values.remove(key) }
     }.block()
 }

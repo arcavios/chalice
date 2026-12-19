@@ -89,7 +89,8 @@ data class HistoryEntry(
 )
 
 /**
- * The whole game, backed by a [GameStore] so it survives the app being closed.
+ * The whole game, backed by a [GameStore] so it survives the app being closed. Only names and colors don't: the next
+ * game may be with other people.
  *
  * All [MAX_PLAYERS] seats are always kept, so switching the player count keeps names and colors.
  */
@@ -135,6 +136,16 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     }
 
     val history = mutableStateListOf<HistoryEntry>().apply { addAll(loadHistory()) }
+
+    init {
+        // Version 0.0.1 saved names and colors, which are no longer wanted.
+        prefs.edit {
+            for (i in 0 until MAX_PLAYERS) {
+                remove("p${i}_name")
+                remove("p${i}_color")
+            }
+        }
+    }
 
     /** Deliberately never saved: the tracker starts from 0 each time the app does. */
     private val trackers = mutableStateMapOf<Tracker, Int>()
@@ -272,12 +283,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     fun renamePlayer(seat: Int, name: String) {
         players[seat] = players[seat].copy(name = name)
-        save()
     }
 
     fun changeColor(seat: Int, colorIndex: Int) {
         players[seat] = players[seat].copy(colorIndex = colorIndex)
-        save()
     }
 
     /** Lays out a two-player game differently; takes effect at once and keeps the game going. */
@@ -348,9 +357,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             .associateWith { prefs.getInt("p${i}_cmd_$it", 0) }
             .filterValues { it != 0 }
         return Player(
-            name = prefs.getString("p${i}_name", null) ?: "Player ${i + 1}",
+            name = "Player ${i + 1}",
             life = prefs.getInt("p${i}_life", startingLife),
-            colorIndex = prefs.getInt("p${i}_color", i),
+            colorIndex = i,
             counters = counters,
             commanderDamage = commander,
             citysBlessing = prefs.getBoolean("p${i}_blessing", false),
@@ -405,9 +414,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             putLong(KEY_TIMER_EXPIRED_AT, timerExpiredAt ?: -1)
             putString(KEY_HISTORY, historyJson.toString())
             players.forEachIndexed { i, p ->
-                putString("p${i}_name", p.name)
                 putInt("p${i}_life", p.life)
-                putInt("p${i}_color", p.colorIndex)
                 putBoolean("p${i}_blessing", p.citysBlessing)
                 Counter.entries.forEach { putInt("p${i}_c_${it.name}", p.counter(it)) }
                 for (source in 0 until MAX_PLAYERS) putInt("p${i}_cmd_$source", p.commanderDamageFrom(source))
