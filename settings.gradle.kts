@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "reservoir"
+rootProject.name = "chalice"
 include(":app", ":shared")
