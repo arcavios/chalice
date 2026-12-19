@@ -35,7 +35,7 @@ class AppRobot(private val compose: ComposeTestRule) {
         launch()
     }
 
-    /** Closes the app and opens it again, keeping what it saved. */
+    /** Closes the app and opens it again, as a cold start. */
     fun restart() {
         close()
         launch()

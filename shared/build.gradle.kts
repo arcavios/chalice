@@ -35,7 +35,6 @@ kotlin {
             implementation("org.jetbrains.compose.material3:material3:1.13.0")
             implementation("org.jetbrains.compose.components:components-resources:1.13.0")
             implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
-            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

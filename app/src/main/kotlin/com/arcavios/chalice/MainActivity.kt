@@ -18,8 +18,8 @@ import com.arcavios.chalice.ui.LifeTrackerApp
 import com.arcavios.chalice.ui.LifeTrackerTheme
 
 /**
- * Keeps the game when Android rebuilds the activity, such as on a switch to dark mode. Names and colors are never
- * saved, so they would be lost in the middle of a game.
+ * Keeps the game when Android rebuilds the activity, such as on a switch to dark mode. The game is never saved, so it
+ * would otherwise start over.
  */
 class GameHolder(application: Application) : AndroidViewModel(application) {
     val state = GameState(SharedPreferencesStore(application.getSharedPreferences("game", Context.MODE_PRIVATE)))

@@ -427,20 +427,23 @@ class AppTest {
     // Saving
 
     @Test
-    fun theGameIsStillThereAfterARestart() = game {
-        tap(lifeHint("+", seat = 1))
-        openColors("Player 1")
-        tapLabel("Garnet")
-        restart()
-        tapLabel("Close menu")
-        sees("21")
-        // Colors, like names, start over.
-        openColors("Player 1")
-        label("Sapphire, selected").assertIsDisplayed()
+    fun aColdStartIsAFreshGameWithTheSameSettings() {
+        app.start()
+        app.newGame(life = 40)
+        app.tap(app.lifeHint("+", seat = 1))
+        app.sees("41")
+        app.openColors("Player 1")
+        app.tapLabel("Garnet")
+        app.restart()
+        app.tapLabel("Close menu")
+        assertEquals(2, app.count(hasText("40")))
+        app.openColors("Player 1")
+        app.label("Sapphire, selected").assertIsDisplayed()
     }
 
     @Test
-    fun namesAndColorsStayWhileTheAppIsOpen() = game {
+    fun theGameStaysWhileTheAppIsOpen() = game {
+        tap(lifeHint("+", seat = 1))
         openCounters("Player 1")
         tapText("PLAYER 1")
         nameField("Player 1").performTextReplacement("Ada")
@@ -448,6 +451,7 @@ class AppTest {
         tapLabel("Change color")
         tapLabel("Garnet")
         rebuild()
+        sees("21")
         openColors("Ada")
         label("Garnet, selected").assertIsDisplayed()
         openMenu()

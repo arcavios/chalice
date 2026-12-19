@@ -109,13 +109,8 @@ class GameStateTest {
     }
 
     @Test
-    fun theGameAndSettingsAreThereAfterARestart() {
+    fun settingsAreKeptAfterAColdStart() {
         game.newGame(playerCount = 3, startingLife = 30)
-        game.changeLife(1, -4)
-        game.changeCounter(1, Counter.Experience, 2)
-        game.changeCommanderDamage(1, 0, 3)
-        game.toggleMarker(Marker.Initiative, 1)
-        game.toggleCitysBlessing(1)
         game.changeOrientation(Orientation.Landscape)
         game.changeTapOrientation(TapOrientation.Landscape)
         game.changeTimerMinutes(5)
@@ -123,31 +118,36 @@ class GameStateTest {
         val again = launch()
         assertEquals(3, again.playerCount)
         assertEquals(30, again.startingLife)
-        assertEquals(game.players.toList(), again.players.toList())
-        assertEquals(game.history.toList(), again.history.toList())
-        assertEquals(1, again.initiative)
         assertEquals(Orientation.Landscape, again.orientation)
         assertEquals(TapOrientation.Landscape, again.tapOrientation)
         assertEquals(55, again.timerMinutes)
     }
 
     @Test
-    fun namesAndColorsAreBackToNormalAfterARestart() {
+    fun aColdStartIsAFreshGame() {
+        game.newGame(startingLife = 30)
         game.renamePlayer(1, "Ada")
         game.changeColor(1, 6)
         game.changeLife(1, -4)
-        assertEquals(Player(name = "Player 2", life = 16, colorIndex = 1), launch().players[1])
+        game.changeCounter(1, Counter.Experience, 2)
+        game.changeCommanderDamage(1, 0, 3)
+        game.toggleMarker(Marker.Monarch, 0)
+        game.toggleMarker(Marker.Initiative, 1)
+        game.toggleCitysBlessing(1)
+
+        val again = launch()
+        assertEquals(Player(name = "Player 2", life = 30, colorIndex = 1), again.players[1])
+        assertNull(again.monarch)
+        assertNull(again.initiative)
+        assertTrue(again.history.isEmpty())
     }
 
     @Test
-    fun namesAndColorsSavedByAnOlderVersionAreDeleted() {
-        store.edit {
-            putString("p0_name", "Ada")
-            putInt("p0_color", 6)
-        }
+    fun aGameSavedByAnOlderVersionIsDeleted() {
+        val old = listOf("p0_name", "p0_life", "p0_color", "p0_blessing", "p0_c_Poison", "p0_cmd_1", "monarch", "history")
+        store.edit { old.forEach { putString(it, "old") } }
         assertEquals(Player(name = "Player 1", life = 20, colorIndex = 0), launch().players[0])
-        assertNull(store.getString("p0_name", null))
-        assertEquals(-1, store.getInt("p0_color", -1))
+        for (key in old) assertNull(store.getString(key, null), key)
     }
 
     @Test
@@ -245,13 +245,11 @@ private class MemoryStore : GameStore {
 
     override fun getInt(key: String, default: Int) = values[key] as Int? ?: default
     override fun getLong(key: String, default: Long) = values[key] as Long? ?: default
-    override fun getBoolean(key: String, default: Boolean) = values[key] as Boolean? ?: default
     override fun getString(key: String, default: String?) = values[key] as String? ?: default
 
     override fun edit(block: GameStore.Editor.() -> Unit) = object : GameStore.Editor {
         override fun putInt(key: String, value: Int) { values[key] = value }
         override fun putLong(key: String, value: Long) { values[key] = value }
-        override fun putBoolean(key: String, value: Boolean) { values[key] = value }
         override fun putString(key: String, value: String) { values[key] = value }
         override fun remove(key: String) { values.remove(key) }
     }.block()
