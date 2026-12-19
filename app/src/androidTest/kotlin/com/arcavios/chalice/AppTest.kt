@@ -175,6 +175,26 @@ class AppTest {
     }
 
     @Test
+    fun newGamesDoNotPickAPlayer() {
+        app.start()
+        app.newGame()
+        // Long enough for a pick to have landed on someone, whose "−" would be hidden.
+        compose.mainClock.advanceTimeBy(2500)
+        assertEquals(2, app.count(hasText("−")))
+    }
+
+    @Test
+    fun aNewGameStopsAPick() = game {
+        openMenu()
+        tapText("player")
+        compose.mainClock.advanceTimeBy(2500)
+        assertEquals(1, count(hasText("−")))
+        openMenu()
+        newGame()
+        assertEquals(2, count(hasText("−")))
+    }
+
+    @Test
     fun aRandomPlayerIsPicked() = game {
         openMenu()
         tapText("player")

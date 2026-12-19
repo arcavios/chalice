@@ -131,7 +131,7 @@ fun LifeTrackerApp(state: GameState, version: String) {
             onNewGame = { count, life ->
                 state.newGame(count, life)
                 showMenu = false
-                pickRandomPlayer()
+                clearHighlight()
             },
             onPickPlayer = {
                 showMenu = false

@@ -51,13 +51,11 @@ class AppRobot(private val compose: ComposeTestRule) {
         scenario = null
     }
 
-    /** Starts a game and waits until a random player has been picked to go first. */
+    /** Starts a game from the open menu. */
     fun newGame(players: Int = 2, life: Int = 20) {
         tap(hasText("$players") and hasClickAction())
         tap(hasText("$life") and hasClickAction())
         tapText("NEW GAME")
-        compose.mainClock.advanceTimeBy(8000)
-        compose.waitForIdle()
     }
 
     fun openMenu() = tapLabel("Game menu")
