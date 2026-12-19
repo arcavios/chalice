@@ -6,19 +6,19 @@ plugins {
 // CI passes -PversionCode=<run number> so every published build can install over the last one.
 val buildNumber = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
 
-// The APK on GitHub (-Psideload=true) keeps the app's first ID, so it still updates the copies people already have.
-// Google Play gets an ID of its own, which can never change once it is uploaded.
+// The APK on GitHub (-Psideload=true) has an ID of its own, as it is signed with a different key than Google Play's.
+// The Google Play ID can never change once it is uploaded.
 val sideload = project.findProperty("sideload") == "true"
 
 // The private key for Google Play, which is never in the repository. Without it, Play builds come out unsigned.
 val playKeystore: String? = System.getenv("PLAY_UPLOAD_KEYSTORE_FILE")
 
 android {
-    namespace = "io.github.aviouslyy.lifetracker"
+    namespace = "com.arcavios.chalice"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
-        applicationId = if (sideload) "io.github.aviouslyy.lifetracker" else "com.arcavios.chalice"
+        applicationId = if (sideload) "com.arcavios.chalice.sideload" else "com.arcavios.chalice"
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber
