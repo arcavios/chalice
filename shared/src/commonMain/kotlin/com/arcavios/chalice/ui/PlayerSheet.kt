@@ -60,6 +60,7 @@ fun PlayerSheet(
     state: GameState,
     seat: Int,
     onLifeChanged: (Int) -> Unit,
+    onEditName: () -> Unit,
     onPickColor: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -91,14 +92,24 @@ fun PlayerSheet(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = player.name.uppercase(),
-                color = Color.White,
-                style = LabelStyle.copy(fontSize = 13.sp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            // As tall as the buttons beside it, to be as easy to tap.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = "Edit players", onClick = onEditName),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = player.name.uppercase(),
+                    color = Color.White,
+                    style = LabelStyle.copy(fontSize = 13.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
             RoundIconButton(onClick = onPickColor) {
                 Icon(painterResource(Res.drawable.ic_palette), contentDescription = "Change color", tint = Color.White, modifier = Modifier.size(20.dp))
             }

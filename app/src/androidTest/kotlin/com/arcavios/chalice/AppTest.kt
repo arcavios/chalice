@@ -304,6 +304,19 @@ class AppTest {
     }
 
     @Test
+    fun tappingANameInTheCountersOpensThePlayerList() = game {
+        openCounters("Player 1")
+        tapText("PLAYER 1")
+        sees("PLAYERS")
+        screenshot("Player list", "5 from the counters")
+        nameField("Player 1").performTextReplacement("Ada")
+        tapLabel("Close players")
+        // Back to the counters, with the new name.
+        sees("ADA")
+        label("Change color").assertIsDisplayed()
+    }
+
+    @Test
     fun colorsCanBePickedInThePlayerList() = game {
         openMenu()
         tapLabel("Edit players")

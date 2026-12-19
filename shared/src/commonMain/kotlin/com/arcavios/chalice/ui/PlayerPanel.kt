@@ -103,6 +103,7 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
+    onEditPlayers: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
@@ -168,6 +169,7 @@ fun PlayerPanel(
                     state = state,
                     seat = seat,
                     onLifeChanged = showDelta,
+                    onEditName = onEditPlayers,
                     onPickColor = { mode = PanelMode.Colors },
                     onClose = { mode = PanelMode.Life },
                 )
