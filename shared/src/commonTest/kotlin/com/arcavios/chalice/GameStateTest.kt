@@ -1,0 +1,256 @@
+package com.arcavios.chalice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The rules of the game and what is saved, without any screens. [AppTest] in the app module covers those. */
+class GameStateTest {
+    private val store = MemoryStore()
+    private var now = 1_000_000L
+    private var game = launch()
+
+    /** Opens the app on what has been saved so far. */
+    private fun launch() = GameState(store, clock = { now })
+
+    @Test
+    fun startsWithTwoPlayersAtTwenty() {
+        assertEquals(2, game.playerCount)
+        assertEquals(listOf(20, 20), game.players.take(2).map { it.life })
+        assertEquals("Player 1", game.players[0].name)
+    }
+
+    @Test
+    fun lifeStaysWithinItsLimits() {
+        game.changeLife(0, 100_000)
+        assertEquals(9999, game.players[0].life)
+        game.changeLife(0, -100_000)
+        assertEquals(-999, game.players[0].life)
+    }
+
+    @Test
+    fun quickChangesShareAHistoryLine() {
+        repeat(3) { game.changeLife(0, -1) }
+        assertEquals(listOf(-3 to 17), game.history.map { it.amount to it.valueAfter })
+        now += 3000
+        game.changeLife(0, -1)
+        assertEquals(listOf(-3, -1), game.history.map { it.amount })
+    }
+
+    @Test
+    fun changesThatCancelOutLeaveNoHistory() {
+        game.changeLife(0, 1)
+        game.changeLife(0, -1)
+        assertTrue(game.history.isEmpty())
+    }
+
+    @Test
+    fun historyNamesWhatChanged() {
+        assertEquals("Life", game.describe("life"))
+        assertEquals("Commander Tax", game.describe("CommanderTax"))
+        assertEquals("Commander damage from Player 2", game.describe("cmd:1"))
+    }
+
+    @Test
+    fun countersStopAtZero() {
+        game.changeCounter(0, Counter.Energy, -1)
+        assertEquals(0, game.players[0].counter(Counter.Energy))
+        assertTrue(game.history.isEmpty())
+    }
+
+    @Test
+    fun commanderDamageAlsoTakesLife() {
+        assertEquals(-5, game.changeCommanderDamage(0, 1, 5))
+        assertEquals(15, game.players[0].life)
+        assertEquals(2, game.changeCommanderDamage(0, 1, -2))
+        assertEquals(17, game.players[0].life)
+        assertEquals(3, game.players[0].commanderDamageFrom(1))
+    }
+
+    @Test
+    fun playersAreOutAtZeroLife() {
+        game.changeLife(0, -19)
+        assertFalse(game.isEliminated(0))
+        game.changeLife(0, -1)
+        assertTrue(game.isEliminated(0))
+    }
+
+    @Test
+    fun playersAreOutAtTenPoison() {
+        game.changeCounter(0, Counter.Poison, 9)
+        assertFalse(game.isEliminated(0))
+        game.changeCounter(0, Counter.Poison, 1)
+        assertTrue(game.isEliminated(0))
+    }
+
+    @Test
+    fun playersAreOutAtTwentyOneDamageFromOneCommander() {
+        game.newGame(playerCount = 3, startingLife = 40)
+        game.changeCommanderDamage(0, 1, 20)
+        game.changeCommanderDamage(0, 2, 1)
+        assertFalse(game.isEliminated(0))
+        game.changeCommanderDamage(0, 1, 1)
+        assertTrue(game.isEliminated(0))
+    }
+
+    @Test
+    fun onePlayerAtATimeHoldsAMarker() {
+        for (marker in Marker.entries) {
+            game.toggleMarker(marker, 0)
+            game.toggleMarker(marker, 1)
+            assertEquals(1, game.holder(marker))
+            game.toggleMarker(marker, 1)
+            assertNull(game.holder(marker))
+        }
+    }
+
+    @Test
+    fun aNewGameClearsTheGameButKeepsThePlayers() {
+        game.renamePlayer(0, "Ada")
+        game.changeColor(0, 4)
+        game.changeLife(0, -5)
+        game.changeCounter(0, Counter.Poison, 3)
+        game.changeCommanderDamage(0, 1, 2)
+        game.toggleMarker(Marker.Monarch, 0)
+        game.toggleCitysBlessing(0)
+        game.newGame(playerCount = 4, startingLife = 40)
+
+        assertEquals(4, game.playerCount)
+        assertEquals(Player(name = "Ada", life = 40, colorIndex = 4), game.players[0])
+        assertNull(game.monarch)
+        assertTrue(game.history.isEmpty())
+    }
+
+    @Test
+    fun everythingIsThereAfterARestart() {
+        game.newGame(playerCount = 3, startingLife = 30)
+        game.renamePlayer(1, "Ada")
+        game.changeColor(1, 6)
+        game.changeLife(1, -4)
+        game.changeCounter(1, Counter.Experience, 2)
+        game.changeCommanderDamage(1, 0, 3)
+        game.toggleMarker(Marker.Initiative, 1)
+        game.toggleCitysBlessing(1)
+        game.changeOrientation(Orientation.Landscape)
+        game.changeTapOrientation(TapOrientation.Landscape)
+        game.changeTimerMinutes(5)
+
+        val again = launch()
+        assertEquals(3, again.playerCount)
+        assertEquals(30, again.startingLife)
+        assertEquals(game.players.toList(), again.players.toList())
+        assertEquals(game.history.toList(), again.history.toList())
+        assertEquals(1, again.initiative)
+        assertEquals(Orientation.Landscape, again.orientation)
+        assertEquals(TapOrientation.Landscape, again.tapOrientation)
+        assertEquals(55, again.timerMinutes)
+    }
+
+    @Test
+    fun onlyTwoPlayersTurnToLandscape() {
+        game.changeOrientation(Orientation.Landscape)
+        assertTrue(game.landscape)
+        game.newGame(playerCount = 3)
+        assertFalse(game.landscape)
+    }
+
+    @Test
+    fun trackersCountUpFromZeroAndAreNotSaved() {
+        game.changeTracker(Tracker.Storm, -1)
+        assertEquals(0, game.tracked(Tracker.Storm))
+        game.changeTracker(Tracker.Storm, 4)
+        assertEquals(4, game.tracked(Tracker.Storm))
+        assertEquals(0, launch().tracked(Tracker.Storm))
+        game.resetTrackers()
+        assertEquals(0, game.tracked(Tracker.Storm))
+    }
+
+    @Test
+    fun timerMinutesStayWithinTheirLimits() {
+        game.changeTimerMinutes(-1000)
+        assertEquals(1, game.timerMinutes)
+        game.changeTimerMinutes(1000)
+        assertEquals(240, game.timerMinutes)
+    }
+
+    @Test
+    fun timerPausesAndResumes() {
+        game.startTimer()
+        now += 10 * MINUTE
+        assertEquals(40 * MINUTE, game.timerRemaining())
+        game.pauseTimer()
+        now += 10 * MINUTE
+        assertEquals(40 * MINUTE, game.timerRemaining())
+        game.startTimer()
+        now += MINUTE
+        assertEquals(39 * MINUTE, game.timerRemaining())
+        game.resetTimer()
+        assertNull(game.timerRemaining())
+    }
+
+    @Test
+    fun timerKeepsRunningWhileTheAppIsClosed() {
+        game.startTimer()
+        now += 20 * MINUTE
+        assertEquals(30 * MINUTE, launch().timerRemaining())
+    }
+
+    @Test
+    fun timerWarnsWhenItRunsOut() {
+        game.startTimer()
+        now += 50 * MINUTE - 1
+        game.checkTimer()
+        assertNull(game.timerExpiredAt)
+        now += 1
+        game.checkTimer()
+        assertEquals(now, game.timerExpiredAt)
+        assertNull(game.timerRemaining())
+        game.dismissTimerWarning()
+        assertNull(launch().timerExpiredAt)
+    }
+
+    @Test
+    fun timerDoesNotWarnLongAfterItRanOut() {
+        game.startTimer()
+        now += 56 * MINUTE
+        game.checkTimer()
+        assertNull(game.timerExpiredAt)
+        assertNull(game.timerRemaining())
+    }
+
+    @Test
+    fun anUnseenTimerWarningIsDropped() {
+        game.startTimer()
+        now += 50 * MINUTE
+        game.checkTimer()
+        now += 4 * MINUTE
+        game.dropOldTimerWarning()
+        assertNotNull(game.timerExpiredAt)
+        now += 2 * MINUTE
+        game.dropOldTimerWarning()
+        assertNull(game.timerExpiredAt)
+    }
+
+    private companion object {
+        const val MINUTE = 60_000L
+    }
+}
+
+private class MemoryStore : GameStore {
+    private val values = mutableMapOf<String, Any>()
+
+    override fun getInt(key: String, default: Int) = values[key] as Int? ?: default
+    override fun getLong(key: String, default: Long) = values[key] as Long? ?: default
+    override fun getBoolean(key: String, default: Boolean) = values[key] as Boolean? ?: default
+    override fun getString(key: String, default: String?) = values[key] as String? ?: default
+
+    override fun edit(block: GameStore.Editor.() -> Unit) = object : GameStore.Editor {
+        override fun putInt(key: String, value: Int) { values[key] = value }
+        override fun putLong(key: String, value: Long) { values[key] = value }
+        override fun putBoolean(key: String, value: Boolean) { values[key] = value }
+        override fun putString(key: String, value: String) { values[key] = value }
+    }.block()
+}

@@ -15,6 +15,8 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         // Off by default, but the fonts and images in composeResources need it to reach the APK.
         androidResources { enable = true }
+        // Runs commonTest on this computer, without a phone.
+        withHostTest {}
     }
     // iPhones and iPads, and the simulator on Apple silicon Macs. Xcode links this into the app in iosApp.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -34,6 +36,9 @@ kotlin {
             implementation("org.jetbrains.compose.components:components-resources:1.13.0")
             implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
         androidMain.dependencies {
             implementation("androidx.core:core-ktx:1.18.0")
