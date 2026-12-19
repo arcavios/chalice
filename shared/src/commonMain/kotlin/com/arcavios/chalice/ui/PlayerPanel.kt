@@ -14,8 +14,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,6 +52,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -64,14 +67,19 @@ import com.arcavios.chalice.Counter
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Marker
 import com.arcavios.chalice.TapOrientation
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class Highlight { None, Cycling, Chosen }
 
-internal const val SMALL_STEP = 1
-internal const val BIG_STEP = 10
 private const val DELTA_VISIBLE_MS = 1500L
+
+/** Holding steps after this long, then again after each gap. Every gap is shorter than the last, down to a limit. */
+private const val HOLD_START_MS = 400L
+private const val HOLD_FIRST_GAP_MS = 300f
+private const val HOLD_GAP_FACTOR = 0.9f
+private const val HOLD_SHORTEST_GAP_MS = 100f
 
 private val PanelShape = RoundedCornerShape(22.dp)
 
@@ -84,7 +92,7 @@ private sealed interface PanelMode {
 
 /**
  * One player's area, modelled on Carbon: tap above the life total to gain 1 and below it to lose 1,
- * press and hold for 10. Swipe down (or tap the name) to open this player's counters.
+ * or hold to keep going. Swipe down (or tap the name) to open this player's counters.
  *
  * [rotation] turns the whole panel (0, 90, 180 or 270 degrees) so it faces the player's seat.
  */
@@ -234,10 +242,10 @@ private fun LifeView(
         // on the left half and gain it on the right.
         val sideTaps = state.tapOrientation == TapOrientation.Landscape
         val gain = @Composable { modifier: Modifier ->
-            TapZone(onTap = { onLifeChange(SMALL_STEP) }, onLongPress = { onLifeChange(BIG_STEP) }, modifier = modifier)
+            TapZone(onStep = { onLifeChange(1) }, modifier = modifier)
         }
         val lose = @Composable { modifier: Modifier ->
-            TapZone(onTap = { onLifeChange(-SMALL_STEP) }, onLongPress = { onLifeChange(-BIG_STEP) }, modifier = modifier)
+            TapZone(onStep = { onLifeChange(-1) }, modifier = modifier)
         }
         if (sideTaps) {
             Row(Modifier.fillMaxSize()) {
@@ -431,14 +439,10 @@ internal fun Glyph(symbol: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Tap for one step, or hold to keep stepping: slowly at first, then faster up to a limit. */
 @Composable
-internal fun TapZone(
-    onTap: () -> Unit,
-    onLongPress: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
+internal fun TapZone(onStep: () -> Unit, modifier: Modifier = Modifier) {
+    val currentOnStep by rememberUpdatedState(onStep)
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val flash = remember { Animatable(0f) }
@@ -447,21 +451,38 @@ internal fun TapZone(
         modifier
             .drawBehind { drawRect(Color.White.copy(alpha = flash.value)) }
             .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        scope.launch { flash.snapTo(0.08f) }
-                        tryAwaitRelease()
-                        scope.launch { flash.animateTo(0f, tween(320)) }
-                    },
-                    onTap = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        currentOnTap()
-                    },
-                    onLongPress = {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    scope.launch { flash.snapTo(0.08f) }
+                    var holding: Job? = null
+                    try {
+                        val up = withTimeout(HOLD_START_MS) { waitForUpOrCancellation() }
+                        if (up != null) {
+                            up.consume()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            currentOnStep()
+                        }
+                    } catch (_: PointerEventTimeoutCancellationException) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentOnLongPress()
-                    },
-                )
+                        holding = scope.launch {
+                            var gap = HOLD_FIRST_GAP_MS
+                            while (true) {
+                                currentOnStep()
+                                delay(gap.toLong())
+                                gap = (gap * HOLD_GAP_FACTOR).coerceAtLeast(HOLD_SHORTEST_GAP_MS)
+                            }
+                        }
+                        // Consumed, so that a finger drifting while it holds doesn't also swipe the counters open.
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.id == down.id && it.pressed })
+                    } finally {
+                        holding?.cancel()
+                        scope.launch { flash.animateTo(0f, tween(320)) }
+                    }
+                }
             }
     )
 }

@@ -87,7 +87,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     }
 }
 
-/** Works like the mana counters: tap the right half to add a minute and the left half to remove one, or hold for 10. */
+/** Works like the mana counters: tap the right half to add a minute and the left half to remove one, or hold to keep going. */
 @Composable
 private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     Box(

@@ -94,7 +94,7 @@ fun TrackerDialog(state: GameState, onDismiss: () -> Unit) {
     }
 }
 
-/** Works like a life total: tap the right half to add 1 and the left half to remove 1, or hold for 10. */
+/** Works like a life total: tap the right half to add 1 and the left half to remove 1, or hold to keep going. */
 @Composable
 private fun TrackerTile(tracker: Tracker, value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -128,17 +128,16 @@ private fun TrackerTile(tracker: Tracker, value: Int, onChange: (Int) -> Unit, m
     }
 }
 
-/** Half of a tile: tap to change its number by 1, or hold for 10. */
+/** Half of a tile: tap to change its number by 1, or hold to keep going. */
 @Composable
 internal fun StepZone(description: String, step: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     TapZone(
-        onTap = { onChange(step * SMALL_STEP) },
-        onLongPress = { onChange(step * BIG_STEP) },
+        onStep = { onChange(step) },
         modifier = modifier
             .fillMaxHeight()
             .semantics {
                 contentDescription = description
-                onClick { onChange(step * SMALL_STEP); true }
+                onClick { onChange(step); true }
             },
     )
 }
