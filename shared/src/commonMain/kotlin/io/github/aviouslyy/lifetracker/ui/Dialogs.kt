@@ -342,7 +342,7 @@ private fun Wordmark() {
         Spacer(Modifier.width(14.dp))
         // Grows to fill the space beside the mark, which a narrow phone has much less of.
         Text(
-            "RESERVOIR",
+            "CHALICE",
             color = Accent,
             autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 28.sp, stepSize = 0.5.sp),
             fontWeight = FontWeight.SemiBold,

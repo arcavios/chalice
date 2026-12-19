@@ -23,11 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val PRIVACY_POLICY_URL = "https://arcavios.github.io/reservoir/privacy"
+private const val PRIVACY_POLICY_URL = "https://arcavios.github.io/chalice/privacy"
 
 /** The wording Wizards of the Coast's Fan Content Policy asks for. */
 private const val FAN_CONTENT_NOTICE =
-    "Reservoir is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. " +
+    "Chalice is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. " +
         "Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
 
 /** The app's version, legal notice and privacy policy, opened from the settings. */
@@ -54,7 +54,7 @@ fun AboutDialog(version: String, onDismiss: () -> Unit) {
                 }
                 HorizontalDivider(color = Hairline)
 
-                Text("Reservoir $version", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text("Chalice $version", fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text(FAN_CONTENT_NOTICE, color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
                 Chip("Privacy Policy", Modifier.fillMaxWidth()) {
                     // Fails on a device without a browser, where there is nothing to open.

@@ -15,8 +15,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "0A1B2C3D4E5F607182900002"
-               BuildableName = "Reservoir.app"
-               BlueprintName = "Reservoir"
+               BuildableName = "Chalice.app"
+               BlueprintName = "Chalice"
                ReferencedContainer = "container:iosApp.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -36,8 +36,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "0A1B2C3D4E5F607182900002"
-               BuildableName = "Reservoir.app"
-               BlueprintName = "Reservoir"
+               BuildableName = "Chalice.app"
+               BlueprintName = "Chalice"
                ReferencedContainer = "container:iosApp.xcodeproj">
             </BuildableReference>
       </BuildableProductRunnable>

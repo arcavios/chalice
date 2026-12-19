@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ env.BUILD_NUMBER }}
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk reservoir.apk
+        run: cp app/build/outputs/apk/release/app-release.apk chalice.apk
 
       # Unsigned and not kept: this only shows that the Google Play version still builds (see stores.yml).
       - name: Check the Google Play bundle
@@ -52,8 +52,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: reservoir
-          path: reservoir.apk
+          name: chalice
+          path: chalice.apk
           if-no-files-found: error
 
   # The iOS IPA. It is unsigned, so whoever installs it signs it with their own Apple ID.
@@ -83,7 +83,7 @@ jobs:
         run: |
           xcodebuild build \
             -project iosApp/iosApp.xcodeproj \
-            -scheme Reservoir \
+            -scheme Chalice \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/ios \
@@ -95,17 +95,17 @@ jobs:
       - name: Package IPA
         run: |
           mkdir Payload
-          cp -R build/ios/Build/Products/Release-iphoneos/Reservoir.app Payload/
-          zip -qry reservoir.ipa Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/Chalice.app Payload/
+          zip -qry chalice.ipa Payload
 
       - uses: actions/upload-artifact@v7
         with:
-          name: reservoir-ios
-          path: reservoir.ipa
+          name: chalice-ios
+          path: chalice.ipa
           if-no-files-found: error
 
   # Every build of main becomes a release, so
-  # .../releases/latest/download/reservoir.apk (or .ipa) always serves the newest build.
+  # .../releases/latest/download/chalice.apk (or .ipa) always serves the newest build.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [build-android, build-ios]
@@ -121,13 +121,13 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v1.0.${{ env.BUILD_NUMBER }}
-          name: Reservoir 1.0.${{ env.BUILD_NUMBER }}
+          name: Chalice 1.0.${{ env.BUILD_NUMBER }}
           body: |
-            **Android:** download **reservoir.apk** below and open it on your phone to install.
+            **Android:** download **chalice.apk** below and open it on your phone to install.
 
-            **iPhone and iPad:** download **reservoir.ipa** below and install it with a sideloading tool such as
+            **iPhone and iPad:** download **chalice.ipa** below and install it with a sideloading tool such as
             AltStore or Sideloadly, which signs it with your Apple ID. The app is unsigned, so it can't be opened directly.
           files: |
-            reservoir.apk
-            reservoir.ipa
+            chalice.apk
+            chalice.ipa
           fail_on_unmatched_files: true
