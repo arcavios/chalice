@@ -23,5 +23,6 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 - The screen tests run on the app's own clock, so wait with `compose.mainClock.advanceTimeBy(...)`, not by sleeping.
 - The second command downloads and starts the phone itself, then puts the screenshots on one page:
   `app/build/screenshots/index.html`. It needs Java 17 and the Android SDK.
-- `.github/workflows/test.yml` runs both on every new pull request and every push to one. Its **screenshots** artifact is the same page.
+- `.github/workflows/test.yml` runs them as **unit tests** and **test android** on every new pull request and every push
+  to one. Its **screenshots** artifact is the same page.
 - iOS is built for every pull request, but not tested.
