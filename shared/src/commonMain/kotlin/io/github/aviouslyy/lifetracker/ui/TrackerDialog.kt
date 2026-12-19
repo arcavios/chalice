@@ -41,7 +41,7 @@ import io.github.aviouslyy.lifetracker.resources.Res
 import io.github.aviouslyy.lifetracker.resources.ic_bolt
 import org.jetbrains.compose.resources.painterResource
 
-private val TileShape = RoundedCornerShape(16.dp)
+internal val TileShape = RoundedCornerShape(16.dp)
 
 /** Mana of each color plus the storm count. The values outlive this dialog, but not the app. */
 @Composable
@@ -128,8 +128,9 @@ private fun TrackerTile(tracker: Tracker, value: Int, onChange: (Int) -> Unit, m
     }
 }
 
+/** Half of a tile: tap to change its number by 1, or hold for 10. */
 @Composable
-private fun StepZone(description: String, step: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun StepZone(description: String, step: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
     TapZone(
         onTap = { onChange(step * SMALL_STEP) },
         onLongPress = { onChange(step * BIG_STEP) },

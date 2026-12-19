@@ -147,6 +147,64 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     fun resetTrackers() = trackers.clear()
 
+    /** How long the timer runs for, in minutes. Kept for the next time it is started. */
+    var timerMinutes by mutableIntStateOf(
+        prefs.getInt(KEY_TIMER_MINUTES, DEFAULT_TIMER_MINUTES).coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
+    )
+        private set
+
+    /** When the running timer reaches 0, or null while it isn't running. Being a time, it holds while the app is closed. */
+    var timerEndsAt by mutableStateOf(loadTime(KEY_TIMER_ENDS_AT))
+        private set
+
+    /** The milliseconds left on a paused timer, or null if it isn't paused. */
+    var timerPausedAt by mutableStateOf(loadTime(KEY_TIMER_PAUSED_AT))
+        private set
+
+    /** When the timer reached 0, until the players have dismissed the warning. */
+    var timerExpiredAt by mutableStateOf(loadTime(KEY_TIMER_EXPIRED_AT))
+        private set
+
+    /** The milliseconds left on a running or paused timer, or null if there is none. */
+    fun timerRemaining(): Long? = timerEndsAt?.let { (it - clock()).coerceAtLeast(0) } ?: timerPausedAt
+
+    fun changeTimerMinutes(amount: Int) {
+        timerMinutes = (timerMinutes + amount).coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
+        save()
+    }
+
+    /** Starts the timer, from where it was paused if it was. */
+    fun startTimer() {
+        timerEndsAt = clock() + (timerPausedAt ?: (timerMinutes * 60_000L))
+        timerPausedAt = null
+        save()
+    }
+
+    fun pauseTimer() {
+        timerPausedAt = timerRemaining()
+        timerEndsAt = null
+        save()
+    }
+
+    fun resetTimer() {
+        timerEndsAt = null
+        timerPausedAt = null
+        save()
+    }
+
+    /** Ends the running timer if its time is up. That may have been a while ago, if the app was closed. */
+    fun checkTimer() {
+        val endsAt = timerEndsAt ?: return
+        if (clock() < endsAt) return
+        timerExpiredAt = endsAt
+        resetTimer()
+    }
+
+    fun dismissTimerWarning() {
+        timerExpiredAt = null
+        save()
+    }
+
     fun isEliminated(seat: Int): Boolean {
         val p = players[seat]
         return p.life <= 0 ||
@@ -303,6 +361,8 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         }
     }.getOrDefault(emptyList())
 
+    private fun loadTime(key: String): Long? = prefs.getLong(key, -1).takeIf { it >= 0 }
+
     private fun loadOrientation(): Orientation = when (val saved = prefs.getString(KEY_ORIENTATION, null)) {
         // Saved before the orientations were renamed.
         "HeadToHead" -> Orientation.Portrait
@@ -330,6 +390,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             putInt(KEY_MONARCH, monarch ?: -1)
             putInt(KEY_INITIATIVE, initiative ?: -1)
             putLong(KEY_STARTED_AT, startedAt)
+            putInt(KEY_TIMER_MINUTES, timerMinutes)
+            putLong(KEY_TIMER_ENDS_AT, timerEndsAt ?: -1)
+            putLong(KEY_TIMER_PAUSED_AT, timerPausedAt ?: -1)
+            putLong(KEY_TIMER_EXPIRED_AT, timerExpiredAt ?: -1)
             putString(KEY_HISTORY, historyJson.toString())
             players.forEachIndexed { i, p ->
                 putString("p${i}_name", p.name)
@@ -347,6 +411,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         const val MAX_PLAYERS = 6
         const val LETHAL_POISON = 10
         const val LETHAL_COMMANDER_DAMAGE = 21
+        private const val DEFAULT_TIMER_MINUTES = 50
+        private const val MIN_TIMER_MINUTES = 1
+        private const val MAX_TIMER_MINUTES = 240
         private const val MIN_LIFE = -999
         private const val MAX_LIFE = 9999
         private const val MAX_COUNTER = 999
@@ -361,6 +428,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val KEY_MONARCH = "monarch"
         private const val KEY_INITIATIVE = "initiative"
         private const val KEY_STARTED_AT = "started_at"
+        private const val KEY_TIMER_MINUTES = "timer_minutes"
+        private const val KEY_TIMER_ENDS_AT = "timer_ends_at"
+        private const val KEY_TIMER_PAUSED_AT = "timer_paused_at"
+        private const val KEY_TIMER_EXPIRED_AT = "timer_expired_at"
         private const val KEY_HISTORY = "history"
     }
 }

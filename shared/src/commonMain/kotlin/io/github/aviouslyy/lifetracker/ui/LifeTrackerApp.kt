@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,11 +46,20 @@ fun LifeTrackerApp(state: GameState, version: String) {
     var showMenu by rememberSaveable { mutableStateOf(true) }
     var showHistory by remember { mutableStateOf(false) }
     var showTracker by remember { mutableStateOf(false) }
+    var showTimer by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Int?>(null) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
     var cycling by remember { mutableStateOf(false) }
     var pickJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(state.timerEndsAt) {
+        while (state.timerEndsAt != null) {
+            state.checkTimer()
+            // Checks every second instead of waiting for the end, as a wait stands still while the device sleeps.
+            delay((state.timerRemaining() ?: break).coerceIn(1, 1000))
+        }
+    }
 
     fun clearHighlight() {
         pickJob?.cancel()
@@ -130,6 +140,10 @@ fun LifeTrackerApp(state: GameState, version: String) {
                 showMenu = false
                 showTracker = true
             },
+            onShowTimer = {
+                showMenu = false
+                showTimer = true
+            },
             onDismiss = { showMenu = false },
         )
     }
@@ -142,6 +156,10 @@ fun LifeTrackerApp(state: GameState, version: String) {
         TrackerDialog(state = state, onDismiss = { showTracker = false })
     }
 
+    if (showTimer) {
+        TimerDialog(state = state, onDismiss = { showTimer = false })
+    }
+
     editing?.let { index ->
         EditPlayerDialog(
             player = state.players[index],
@@ -151,6 +169,11 @@ fun LifeTrackerApp(state: GameState, version: String) {
             },
             onDismiss = { editing = null },
         )
+    }
+
+    // Last, so that it opens on top of anything else.
+    state.timerExpiredAt?.let { expiredAt ->
+        TimerExpiredDialog(expiredAt = expiredAt, onDismiss = state::dismissTimerWarning)
     }
 }
 

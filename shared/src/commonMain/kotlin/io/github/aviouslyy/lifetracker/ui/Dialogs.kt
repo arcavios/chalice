@@ -107,6 +107,7 @@ fun GameMenuDialog(
     onPickPlayer: () -> Unit,
     onShowHistory: () -> Unit,
     onShowTracker: () -> Unit,
+    onShowTimer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     // Settings only take effect on NEW GAME; dismissing the menu discards them.
@@ -191,6 +192,7 @@ fun GameMenuDialog(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), onClick = onShowHistory)
                 Chip("Mana", Modifier.weight(1f), onClick = onShowTracker)
+                Chip("Timer", Modifier.weight(1f), onClick = onShowTimer)
             }
         }
 
@@ -608,7 +610,7 @@ internal fun Chip(text: String, modifier: Modifier = Modifier, onClick: () -> Un
     }
 }
 
-private fun formatDuration(millis: Long): String {
+internal fun formatDuration(millis: Long): String {
     val totalSeconds = (millis / 1000).coerceAtLeast(0)
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
