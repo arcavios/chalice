@@ -27,7 +27,9 @@ class PhoneRobot(private val compose: ComposeTestRule) {
 
     /** Opens the app as if newly installed. */
     fun start() {
-        // Android's own tip about full-screen apps would cover this one, and an emulator hides its keyboard.
+        // Android's own tip about full-screen apps would cover this one, and an emulator hides its keyboard. Android reads the
+        // first setting a moment later, and if the app is full screen before then the tip still shows, so closeMessages() also
+        // closes the tip.
         shell("settings put secure immersive_mode_confirmations confirmed")
         shell("settings put secure show_ime_with_hard_keyboard 1")
         instrumentation.targetContext.getSharedPreferences("game", Context.MODE_PRIVATE).edit().clear().commit()
@@ -47,7 +49,7 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     }
 
     private fun launch() {
-        closeOthersMessage()
+        closeMessages()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
     }
@@ -92,7 +94,7 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     /** Saves the screen once it has stopped moving. [group] is its heading in the gallery. */
     fun screenshot(group: String, title: String) {
         compose.waitForIdle()
-        closeOthersMessage()
+        closeMessages()
         var shot = instrumentation.uiAutomation.takeScreenshot()
         waitFor("a still screen for $title") {
             SystemClock.sleep(100)
@@ -111,23 +113,27 @@ class PhoneRobot(private val compose: ComposeTestRule) {
         val end = SystemClock.uptimeMillis() + 90_000
         while (!condition()) {
             check(SystemClock.uptimeMillis() < end) { "Timed out waiting for $what. On top: ${windowOnTop()}" }
-            closeOthersMessage()
+            closeMessages()
             SystemClock.sleep(50)
         }
     }
 
     /**
-     * On a slow computer, other parts of Android can stop responding, such as the home screen. Android's message about it
-     * covers the app and takes its taps, so this closes it. One about this app stays, and fails the test.
+     * Closes Android's own windows that cover the app and take its focus:
+     * - Its tip about full-screen apps, with "Got it", after which Android doesn't show it again.
+     * - On a slow computer, its message that another part of Android stopped responding, such as the home screen, with
+     *   "Close app". Android then starts that part again. One about this app stays, and fails the test.
      */
-    private fun closeOthersMessage() {
+    private fun closeMessages() {
         val window = windowOnTop()
+        if ("ImmersiveModeConfirmation" in window) return click("android:id/ok")
         val app = window.substringAfter("Application Not Responding: ", "").ifEmpty { window.substringAfter("Application Error: ", "") }
-        if (app.isNotEmpty() && instrumentation.targetContext.packageName !in app) {
-            // Its "Close app" button. Android then starts that part again.
-            instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/aerr_close")
-                ?.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        }
+        if (app.isNotEmpty() && instrumentation.targetContext.packageName !in app) click("android:id/aerr_close")
+    }
+
+    private fun click(viewId: String) {
+        instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId(viewId)
+            ?.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
     private fun windowOnTop() = shell("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus=" in it }.orEmpty().trim()
