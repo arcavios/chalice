@@ -96,7 +96,7 @@ jobs:
   # Puts all the Android screenshots on one page, and passes only if every Android test did. main requires this one.
   test-android:
     name: test android
-    needs: screens-android
+    needs: [unit-tests-android, screens-android]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -131,8 +131,8 @@ jobs:
       - name: Check that every Android test passed
         if: ${{ !cancelled() }}
         run: |
-          echo "Screens: ${{ needs.screens-android.result }}"
-          [ "${{ needs.screens-android.result }}" = success ]
+          echo "Rules: ${{ needs.unit-tests-android.result }}, screens: ${{ needs.screens-android.result }}"
+          [ "${{ needs.unit-tests-android.result }}" = success ] && [ "${{ needs.screens-android.result }}" = success ]
 
   # The same rules on a virtual iPhone, which only a Mac can run.
   unit-tests-ios:
