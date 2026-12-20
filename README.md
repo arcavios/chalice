@@ -9,7 +9,7 @@ A simple life tracker for Magic: the Gathering on Android, iPhone and iPad.
 
 ## Features
 
-❤️ Life totals for 2 to 6 players, with panels that turn to face each player
+❤️ Life totals for 2 to 6 players
 
 🧮 Counters for everything else
 
@@ -20,6 +20,8 @@ A simple life tracker for Magic: the Gathering on Android, iPhone and iPad.
 💧 A tracker for mana and storm
 
 🎲 Dice, coin flips and a random player picker
+
+⏲️ A round timer
 
 ## Help
 
