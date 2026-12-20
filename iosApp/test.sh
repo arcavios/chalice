@@ -25,6 +25,12 @@ trap 'xcrun simctl shutdown "$phone" 2>/dev/null || true' EXIT
 xcode build-for-testing
 # Not during the build: GitHub's Macs are too small for both, which made the build four times slower.
 xcrun simctl bootstatus "$phone" -b > /dev/null
+# A phone that has just started stays busy for a while, and on a slow computer that loses taps. Waits until it is quiet, but
+# not forever.
+busy() { ps -Ao %cpu=,command= | awk '/CoreSimulator.*RuntimeRoot/ { sum += $1 } END { print int(sum) }'; }
+SECONDS=0
+while [ "$(busy)" -gt 20 ] && [ $SECONDS -lt 300 ]; do sleep 2; done
+echo "The phone was quiet after $SECONDS seconds, using $(busy)% of a processor."
 # Otherwise a tip about typing covers the keyboard the first time it opens.
 xcrun simctl spawn "$phone" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 

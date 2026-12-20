@@ -35,6 +35,25 @@ final class PhoneRobot {
     private func launch(_ settings: [String: String], locale: String) {
         app.launchArguments = ["-AppleLocale", locale, "-AppleLanguages", "(en)"] + settings.flatMap { ["-\($0.key)", $0.value] }
         app.launch()
+        waitUntilTapsArrive()
+    }
+
+    /// On a slow computer, iOS can lose taps just after the app opens. Opens the settings until that works, then closes them.
+    private func waitUntilTapsArrive() {
+        let end = Date().addingTimeInterval(Self.timeout)
+        // The timer's warning covers the menu.
+        while !button("Settings").exists {
+            if button("OK").exists { return }
+            guard Date() < end else { return XCTFail("the app didn't open") }
+        }
+        while !button("Close settings").exists {
+            guard Date() < end else { return XCTFail("the app doesn't react to taps") }
+            waitUntilStill()
+            if button("Settings").exists { middle(button("Settings")).tap() }
+            _ = button("Close settings").waitForExistence(timeout: 5)
+        }
+        tap("Close settings")
+        sees("Settings")
     }
 
     /// Switches to the home screen and back.

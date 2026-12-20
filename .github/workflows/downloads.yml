@@ -1,0 +1,50 @@
+name: Save downloads
+
+# Keeps what the tests download for later pull requests, which can't use each other's. Every merge into main runs it, but it
+# stops right away unless a library or build file changed. It runs no tests, and the release doesn't wait for it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  save-downloads-android:
+    name: save downloads android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        id: setup
+        with:
+          cache: tests
+          save: true
+
+      - name: Download what the tests need
+        if: steps.setup.outputs.current != 'true'
+        run: ./gradlew prepareTestsAndroid
+
+  save-downloads-ios:
+    name: save downloads ios
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        id: setup
+        with:
+          cache: tests
+          save: true
+
+      - name: Download what the tests need
+        if: steps.setup.outputs.current != 'true'
+        run: ./gradlew prepareTestsIos

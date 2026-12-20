@@ -58,13 +58,21 @@ compose.resources {
 // Both phones' tests save their screenshots here, for screenshots-page.sh to put on one page.
 fun screenshots(phone: String) = layout.buildDirectory.dir("screenshots/$phone").get().asFile
 
+// The Android that Robolectric runs the tests on, for the sdk in ScreenTest.android.kt. Robolectric would download it by
+// itself, but Gradle tries again when that fails, and GitHub keeps what Gradle downloads.
+val robolectricAndroid = configurations.create("robolectricAndroid") { isCanBeConsumed = false }
+dependencies { robolectricAndroid("org.robolectric:android-all-instrumented:15-robolectric-14663667-2-i7") }
+
 tasks.withType<Test>().configureEach {
+    inputs.files(robolectricAndroid)
+    doFirst {
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.dependency.dir", robolectricAndroid.singleFile.parent)
+    }
     val folder = screenshots("android")
     outputs.dir(folder)
     doFirst { folder.listFiles()?.forEach { it.delete() } }
     environment("SCREENSHOTS_DIR", folder.path)
-    // Robolectric downloads Android by itself. Here, GitHub keeps it with everything else Gradle downloads.
-    systemProperty("maven.repo.local", gradle.gradleUserHomeDir.resolve("caches/robolectric").path)
 }
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     val folder = screenshots("ios")
@@ -72,4 +80,15 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     doFirst { folder.listFiles()?.forEach { it.delete() } }
     // The simulator passes on variables with this prefix, without it.
     environment("SIMCTL_CHILD_SCREENSHOTS_DIR", folder.path)
+}
+
+// Downloads and builds what the tests need, without running them (see downloads.yml).
+tasks.register("prepareTestsAndroid") {
+    val needed = files(robolectricAndroid, provider { tasks.named<Test>("testAndroidHostTest").get().classpath })
+    dependsOn(needed)
+    // Only asking for the files downloads them.
+    doLast { needed.files }
+}
+tasks.register("prepareTestsIos") {
+    dependsOn("linkDebugTestIosSimulatorArm64", "linkDebugFrameworkIosSimulatorArm64")
 }

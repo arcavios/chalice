@@ -39,6 +39,8 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   Any of these can also be run by hand for any branch, from GitHub's Actions page.
 - Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
   between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
+- Pull requests can only use downloads kept by `main`, which runs no tests. So after each merge, `downloads.yml` keeps what
+  the tests need, if a library or build file changed. `prepareTestsAndroid` and `prepareTestsIos` in Gradle fetch it.
 
 ## Names
 

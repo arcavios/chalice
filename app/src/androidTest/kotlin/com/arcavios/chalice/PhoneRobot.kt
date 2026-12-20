@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
@@ -46,6 +47,7 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     }
 
     private fun launch() {
+        closeOthersMessage()
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
     }
@@ -90,6 +92,7 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     /** Saves the screen once it has stopped moving. [group] is its heading in the gallery. */
     fun screenshot(group: String, title: String) {
         compose.waitForIdle()
+        closeOthersMessage()
         var shot = instrumentation.uiAutomation.takeScreenshot()
         waitFor("a still screen for $title") {
             SystemClock.sleep(100)
@@ -107,10 +110,27 @@ class PhoneRobot(private val compose: ComposeTestRule) {
         // Only reached when something is wrong, so it is long enough for the slowest computer.
         val end = SystemClock.uptimeMillis() + 90_000
         while (!condition()) {
-            check(SystemClock.uptimeMillis() < end) { "Timed out waiting for $what" }
+            check(SystemClock.uptimeMillis() < end) { "Timed out waiting for $what. On top: ${windowOnTop()}" }
+            closeOthersMessage()
             SystemClock.sleep(50)
         }
     }
+
+    /**
+     * On a slow computer, other parts of Android can stop responding, such as the home screen. Android's message about it
+     * covers the app and takes its taps, so this closes it. One about this app stays, and fails the test.
+     */
+    private fun closeOthersMessage() {
+        val window = windowOnTop()
+        val app = window.substringAfter("Application Not Responding: ", "").ifEmpty { window.substringAfter("Application Error: ", "") }
+        if (app.isNotEmpty() && instrumentation.targetContext.packageName !in app) {
+            // Its "Close app" button. Android then starts that part again.
+            instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/aerr_close")
+                ?.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+    }
+
+    private fun windowOnTop() = shell("dumpsys window").lineSequence().firstOrNull { "mCurrentFocus=" in it }.orEmpty().trim()
 
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))

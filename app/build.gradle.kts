@@ -93,3 +93,11 @@ val screenshotsPage = tasks.register<Exec>("screenshotsPage") {
     commandLine("./screenshots-page.sh", "android", "shared/build/screenshots/android", "app/build/outputs/managed_device_android_test_additional_output")
 }
 tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(screenshotsPage) }
+
+// Downloads and builds what the tests on a phone need, without running them (see downloads.yml).
+tasks.register("prepareTestsAndroid") {
+    dependsOn("assembleDebug", "assembleDebugAndroidTest")
+    // What Gradle runs them with, which it otherwise only downloads once they start.
+    val runner = configurations.named { it == "unified-test-platform-gradle-work-action" }
+    doLast { runner.forEach { it.files } }
+}
