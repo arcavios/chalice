@@ -11,7 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.arcavios.chalice.Tracker
+import com.arcavios.chalice.Mana
 import com.arcavios.chalice.resources.Res
 import com.arcavios.chalice.resources.outfit_bold
 import com.arcavios.chalice.resources.outfit_extrabold
@@ -34,7 +34,7 @@ val Gain = Color(0xFF8FD6A8)
 val Loss = Color(0xFFF19A9A)
 
 // Shared resources can only be loaded while composing, so the theme loads the typeface once and hands it down.
-private val LocalOutfit = staticCompositionLocalOf<FontFamily> { error("No LifeTrackerTheme") }
+private val LocalOutfit = staticCompositionLocalOf<FontFamily> { error("No ChaliceTheme") }
 
 val Outfit: FontFamily
     @Composable get() = LocalOutfit.current
@@ -82,18 +82,18 @@ val PlayerColors = listOf(
 fun playerColor(index: Int): Color = PlayerColors[index.mod(PlayerColors.size)].color
 
 /** The mana colors are the mana symbols on the Ravnica basic lands (and Edge of Eternities' Wastes). */
-fun trackerColor(tracker: Tracker): Color = when (tracker) {
-    Tracker.White -> Color(0xFFF8F9FC)
-    Tracker.Blue -> Color(0xFF365CB6)
-    Tracker.Black -> Color(0xFF0B0F0D)
-    Tracker.Red -> Color(0xFFD63020)
-    Tracker.Green -> Color(0xFF235C39)
-    Tracker.Colorless -> Color(0xFFA09384)
-    Tracker.Storm -> Color(0xFFB8741F) // The Amber player color.
+fun manaColor(mana: Mana): Color = when (mana) {
+    Mana.White -> Color(0xFFF8F9FC)
+    Mana.Blue -> Color(0xFF365CB6)
+    Mana.Black -> Color(0xFF0B0F0D)
+    Mana.Red -> Color(0xFFD63020)
+    Mana.Green -> Color(0xFF235C39)
+    Mana.Colorless -> Color(0xFFA09384)
+    Mana.Storm -> Color(0xFFB8741F) // The Amber player color.
 }
 
 @Composable
-fun LifeTrackerTheme(content: @Composable () -> Unit) {
+fun ChaliceTheme(content: @Composable () -> Unit) {
     val family = outfitFamily()
     fun TextStyle.outfit() = copy(fontFamily = family)
     val base = Typography()

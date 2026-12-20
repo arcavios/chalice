@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Orientation
 import com.arcavios.chalice.resources.Res
@@ -40,16 +43,28 @@ import kotlin.random.Random
 private val Gap = 6.dp
 
 @Composable
-fun LifeTrackerApp(state: GameState, version: String) {
+fun ChaliceApp(state: GameState, version: String) {
     // The menu doubles as the game setup screen, so it opens whenever the app starts.
     var showMenu by rememberSaveable { mutableStateOf(true) }
     var showHistory by remember { mutableStateOf(false) }
-    var showTracker by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Int?>(null) }
+    var showMana by remember { mutableStateOf(false) }
+    var showTimer by remember { mutableStateOf(false) }
+    var showPlayerList by remember { mutableStateOf(false) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
     var cycling by remember { mutableStateOf(false) }
     var pickJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(state.timerEndsAt) {
+        while (state.timerEndsAt != null) {
+            state.checkTimer()
+            // Checks every second instead of waiting for the end, as a wait stands still while the device sleeps.
+            delay((state.timerRemaining() ?: break).coerceIn(1, 1000))
+        }
+    }
+
+    // The timer can also run out behind a locked screen or another app, with the warning left waiting.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { state.dropOldTimerWarning() }
 
     fun clearHighlight() {
         pickJob?.cancel()
@@ -90,9 +105,9 @@ fun LifeTrackerApp(state: GameState, version: String) {
                 highlight = when {
                     highlighted != index -> Highlight.None
                     cycling -> Highlight.Cycling
-                    else -> Highlight.Chosen
+                    else -> Highlight.Picked
                 },
-                onEdit = { editing = index },
+                onOpenPlayerList = { showPlayerList = true },
                 modifier = modifier,
             )
         }
@@ -116,19 +131,25 @@ fun LifeTrackerApp(state: GameState, version: String) {
             onNewGame = { count, life ->
                 state.newGame(count, life)
                 showMenu = false
-                pickRandomPlayer()
+                clearHighlight()
             },
             onPickPlayer = {
                 showMenu = false
                 pickRandomPlayer()
             },
+            // The menu stays open behind the list.
+            onShowPlayerList = { showPlayerList = true },
             onShowHistory = {
                 showMenu = false
                 showHistory = true
             },
-            onShowTracker = {
+            onShowMana = {
                 showMenu = false
-                showTracker = true
+                showMana = true
+            },
+            onShowTimer = {
+                showMenu = false
+                showTimer = true
             },
             onDismiss = { showMenu = false },
         )
@@ -138,19 +159,21 @@ fun LifeTrackerApp(state: GameState, version: String) {
         HistoryDialog(state = state, onDismiss = { showHistory = false })
     }
 
-    if (showTracker) {
-        TrackerDialog(state = state, onDismiss = { showTracker = false })
+    if (showMana) {
+        ManaDialog(state = state, onDismiss = { showMana = false })
     }
 
-    editing?.let { index ->
-        EditPlayerDialog(
-            player = state.players[index],
-            onSave = { name, colorIndex ->
-                state.updatePlayer(index, name, colorIndex)
-                editing = null
-            },
-            onDismiss = { editing = null },
-        )
+    if (showTimer) {
+        TimerDialog(state = state, onDismiss = { showTimer = false })
+    }
+
+    if (showPlayerList) {
+        PlayerListDialog(state = state, onDismiss = { showPlayerList = false })
+    }
+
+    // Last, so that it opens on top of anything else.
+    state.timerExpiredAt?.let { expiredAt ->
+        TimerExpiredDialog(expiredAt = expiredAt, onDismiss = state::dismissTimerWarning)
     }
 }
 

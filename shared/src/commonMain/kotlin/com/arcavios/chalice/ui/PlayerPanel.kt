@@ -14,8 +14,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,10 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,10 +50,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -64,27 +67,33 @@ import com.arcavios.chalice.Counter
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Marker
 import com.arcavios.chalice.TapOrientation
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Highlight { None, Cycling, Chosen }
+enum class Highlight { None, Cycling, Picked }
 
-internal const val SMALL_STEP = 1
-internal const val BIG_STEP = 10
 private const val DELTA_VISIBLE_MS = 1500L
+
+/** Holding steps after this long, then again after each gap. Every gap is shorter than the last, down to a limit. */
+private const val HOLD_START_MS = 400L
+private const val HOLD_FIRST_GAP_MS = 300f
+private const val HOLD_GAP_FACTOR = 0.85f
+private const val HOLD_SHORTEST_GAP_MS = 60f
 
 private val PanelShape = RoundedCornerShape(22.dp)
 
-/** What a panel is showing: the life total, the counters sheet, or a picker to pass a [Marker] on. */
+/** What a panel is showing: the life total, the counters sheet, the colors, or a picker to pass a [Marker] on. */
 private sealed interface PanelMode {
     data object Life : PanelMode
-    data object Sheet : PanelMode
+    data object Counters : PanelMode
+    data object Colors : PanelMode
     data class Pass(val marker: Marker) : PanelMode
 }
 
 /**
  * One player's area, modelled on Carbon: tap above the life total to gain 1 and below it to lose 1,
- * press and hold for 10. Swipe down (or tap the name) to open this player's counters.
+ * or hold to keep going. Swipe down (or tap the name) to open this player's counters.
  *
  * [rotation] turns the whole panel (0, 90, 180 or 270 degrees) so it faces the player's seat.
  */
@@ -94,16 +103,10 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
-    onEdit: () -> Unit,
+    onOpenPlayerList: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
-    val eliminated = state.isEliminated(seat)
-    val dim by animateFloatAsState(
-        targetValue = if (eliminated) 0.62f else 0f,
-        animationSpec = tween(500),
-        label = "eliminatedDim",
-    )
     val borderWidth by animateDpAsState(
         targetValue = if (highlight == Highlight.None) 0.dp else 3.dp,
         animationSpec = tween(120),
@@ -140,8 +143,9 @@ fun PlayerPanel(
             .rotateLayout(rotation)
             .clip(PanelShape)
             .background(playerColor(player.colorIndex))
-            .drawBehind { if (dim > 0f) drawRect(Color.Black.copy(alpha = dim)) }
             .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, Accent, PanelShape) else Modifier)
+            // The outline alone says nothing to a screen reader.
+            .semantics { if (highlight == Highlight.Picked) stateDescription = "Picked" }
     ) {
         AnimatedContent(
             targetState = mode,
@@ -156,11 +160,20 @@ fun PlayerPanel(
             modifier = Modifier.fillMaxSize(),
         ) { current ->
             when (current) {
-                PanelMode.Sheet -> PlayerSheet(
+                PanelMode.Counters -> CountersSheet(
                     state = state,
                     seat = seat,
                     onLifeChanged = showDelta,
-                    onEdit = onEdit,
+                    onOpenPlayerList = onOpenPlayerList,
+                    onPickColor = { mode = PanelMode.Colors },
+                    onClose = { mode = PanelMode.Life },
+                )
+                PanelMode.Colors -> ColorSheet(
+                    selected = player.colorIndex,
+                    onPick = {
+                        state.changeColor(seat, it)
+                        mode = PanelMode.Life
+                    },
                     onClose = { mode = PanelMode.Life },
                 )
                 is PanelMode.Pass -> PassMarkerSheet(
@@ -172,12 +185,10 @@ fun PlayerPanel(
                 PanelMode.Life -> LifeView(
                     state = state,
                     seat = seat,
-                    eliminated = eliminated,
-                    highlight = highlight,
                     delta = delta,
                     showDelta = deltaVisible && delta != 0,
                     onLifeChange = changeLife,
-                    onOpenSheet = { mode = PanelMode.Sheet },
+                    onOpenCounters = { mode = PanelMode.Counters },
                     onPassMarker = { mode = PanelMode.Pass(it) },
                 )
             }
@@ -189,19 +200,17 @@ fun PlayerPanel(
 private fun LifeView(
     state: GameState,
     seat: Int,
-    eliminated: Boolean,
-    highlight: Highlight,
     delta: Int,
     showDelta: Boolean,
     onLifeChange: (Int) -> Unit,
-    onOpenSheet: () -> Unit,
+    onOpenCounters: () -> Unit,
     onPassMarker: (Marker) -> Unit,
 ) {
     val player = state.players[seat]
     // In a landscape two-player game, player 2's left edge meets player 1's on the centre line under the medallion,
     // so their badges swap to the right edge to stay on the outside.
     val badgesAtEnd = state.landscape && seat == 1
-    val currentOnOpenSheet by rememberUpdatedState(onOpenSheet)
+    val currentOnOpenCounters by rememberUpdatedState(onOpenCounters)
     val deltaAlpha by animateFloatAsState(
         targetValue = if (showDelta) 1f else 0f,
         animationSpec = tween(if (showDelta) 80 else 400),
@@ -211,7 +220,7 @@ private fun LifeView(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            // Carbon's gesture: pull down on a player to reach their counters.
+            // Pull down on a player to reach their counters.
             .pointerInput(Unit) {
                 val threshold = 40.dp.toPx()
                 var dragged = 0f
@@ -221,7 +230,7 @@ private fun LifeView(
                         change.consume()
                         dragged += amount
                     },
-                    onDragEnd = { if (dragged > threshold) currentOnOpenSheet() },
+                    onDragEnd = { if (dragged > threshold) currentOnOpenCounters() },
                 )
             },
         contentAlignment = Alignment.Center,
@@ -234,10 +243,10 @@ private fun LifeView(
         // on the left half and gain it on the right.
         val sideTaps = state.tapOrientation == TapOrientation.Landscape
         val gain = @Composable { modifier: Modifier ->
-            TapZone(onTap = { onLifeChange(SMALL_STEP) }, onLongPress = { onLifeChange(BIG_STEP) }, modifier = modifier)
+            TapZone(onStep = { onLifeChange(1) }, modifier = modifier)
         }
         val lose = @Composable { modifier: Modifier ->
-            TapZone(onTap = { onLifeChange(-SMALL_STEP) }, onLongPress = { onLifeChange(-BIG_STEP) }, modifier = modifier)
+            TapZone(onStep = { onLifeChange(-1) }, modifier = modifier)
         }
         if (sideTaps) {
             Row(Modifier.fillMaxSize()) {
@@ -251,15 +260,10 @@ private fun LifeView(
             }
         }
 
-        // The life change pill takes the place of the "+" hint while it shows.
-        if (!sideTaps) Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
-        // The status pill sits below the total, in place of the portrait "−" hint.
-        when {
-            highlight == Highlight.Chosen ->
-                StatusPill("", background = Accent, color = OnAccent, modifier = Modifier.offset(y = glyphOffset))
-            eliminated ->
-                StatusPill("OUT", background = Color.Black.copy(alpha = 0.35f), color = Color.White, modifier = Modifier.offset(y = glyphOffset))
-            !sideTaps -> Glyph("−", Modifier.offset(y = glyphOffset))
+        if (!sideTaps) {
+            // The life change pill takes the place of the "+" hint while it shows.
+            Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
+            Glyph("−", Modifier.offset(y = glyphOffset))
         }
 
         // With side taps the hints sit either side of the total and move out as it widens.
@@ -280,7 +284,7 @@ private fun LifeView(
                 label = "life",
             ) { life ->
                 Text(
-                    text = if (life < 0) "−${-life}" else life.toString(),
+                    text = formatNumber(life),
                     color = Color.White,
                     fontSize = lifeSize,
                     fontWeight = FontWeight.SemiBold,
@@ -296,7 +300,7 @@ private fun LifeView(
 
         // Above the total, but below the medallion, which can reach into the middle of a panel's top edge.
         Text(
-            text = if (delta >= 0) "+$delta" else "−${-delta}",
+            text = formatChange(delta),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
@@ -334,24 +338,11 @@ private fun LifeView(
                 .padding(8.dp)
                 .widthIn(max = maxWidth * 0.36f)
                 .clip(RoundedCornerShape(50))
-                .clickable(onClick = onOpenSheet)
+                .clickable(onClick = onOpenCounters)
                 .background(Color.Black.copy(alpha = 0.16f))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
-}
-
-@Composable
-private fun StatusPill(text: String, background: Color, color: Color, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        color = color,
-        style = LabelStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(background)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    )
 }
 
 /**
@@ -403,13 +394,7 @@ private fun Badge(text: String, dot: Color? = null, accent: Boolean = false, onC
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (dot != null) {
-            Box(
-                Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(dot)
-                    .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-            )
+            PlayerDot(dot, 9.dp)
         }
         Text(
             text = text,
@@ -431,14 +416,10 @@ internal fun Glyph(symbol: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Tap for one step, or hold to keep stepping: slowly at first, then faster up to a limit. */
 @Composable
-internal fun TapZone(
-    onTap: () -> Unit,
-    onLongPress: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
+internal fun TapZone(onStep: () -> Unit, modifier: Modifier = Modifier) {
+    val currentOnStep by rememberUpdatedState(onStep)
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val flash = remember { Animatable(0f) }
@@ -447,21 +428,38 @@ internal fun TapZone(
         modifier
             .drawBehind { drawRect(Color.White.copy(alpha = flash.value)) }
             .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        scope.launch { flash.snapTo(0.08f) }
-                        tryAwaitRelease()
-                        scope.launch { flash.animateTo(0f, tween(320)) }
-                    },
-                    onTap = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        currentOnTap()
-                    },
-                    onLongPress = {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    scope.launch { flash.snapTo(0.08f) }
+                    var holding: Job? = null
+                    try {
+                        val up = withTimeout(HOLD_START_MS) { waitForUpOrCancellation() }
+                        if (up != null) {
+                            up.consume()
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            currentOnStep()
+                        }
+                    } catch (_: PointerEventTimeoutCancellationException) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        currentOnLongPress()
-                    },
-                )
+                        holding = scope.launch {
+                            var gap = HOLD_FIRST_GAP_MS
+                            while (true) {
+                                currentOnStep()
+                                delay(gap.toLong())
+                                gap = (gap * HOLD_GAP_FACTOR).coerceAtLeast(HOLD_SHORTEST_GAP_MS)
+                            }
+                        }
+                        // Consumed, so that a finger drifting while it holds doesn't also swipe the counters open.
+                        do {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { it.consume() }
+                        } while (event.changes.any { it.id == down.id && it.pressed })
+                    } finally {
+                        holding?.cancel()
+                        scope.launch { flash.animateTo(0f, tween(320)) }
+                    }
+                }
             }
     )
 }

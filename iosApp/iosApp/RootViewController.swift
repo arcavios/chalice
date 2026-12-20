@@ -1,4 +1,4 @@
-import LifeTrackerKit
+import ChaliceKit
 import UIKit
 
 /// Hosts the shared Compose UI full screen and turns the screen the way the current game is laid out.

@@ -1,19 +1,32 @@
 package com.arcavios.chalice
 
+import android.app.Application
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.arcavios.chalice.ui.LifeTrackerApp
-import com.arcavios.chalice.ui.LifeTrackerTheme
+import androidx.lifecycle.AndroidViewModel
+import com.arcavios.chalice.ui.ChaliceApp
+import com.arcavios.chalice.ui.ChaliceTheme
+
+/**
+ * Keeps the game when Android rebuilds the activity, such as on a switch to dark mode. The game is never saved, so it
+ * would otherwise start over.
+ */
+class GameHolder(application: Application) : AndroidViewModel(application) {
+    val state = GameState(SharedPreferencesStore(application.getSharedPreferences("game", Context.MODE_PRIVATE)))
+}
 
 class MainActivity : ComponentActivity() {
+    private val game by viewModels<GameHolder>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,7 +35,7 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
-        val state = GameState(SharedPreferencesStore(getSharedPreferences("game", MODE_PRIVATE)))
+        val state = game.state
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         setContent {
             // Players sitting side by side lay the phone sideways in front of them, so the app (and with it
@@ -35,8 +48,8 @@ class MainActivity : ComponentActivity() {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
-            LifeTrackerTheme {
-                LifeTrackerApp(state, version)
+            ChaliceTheme {
+                ChaliceApp(state, version)
             }
         }
     }

@@ -181,7 +181,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
-					LifeTrackerKit,
+					ChaliceKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice;
 				PRODUCT_NAME = Chalice;
@@ -208,7 +208,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
-					LifeTrackerKit,
+					ChaliceKit,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice;
 				PRODUCT_NAME = Chalice;

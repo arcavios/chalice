@@ -7,15 +7,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.addJsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
-import kotlinx.serialization.json.put
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -51,8 +42,8 @@ enum class Marker(val label: String) {
     Initiative("Initiative"),
 }
 
-/** Table-wide counts in the tracker: floating mana of each color, and storm. */
-enum class Tracker(val label: String) {
+/** What the mana dialog counts for the whole table: floating mana of each color, and storm. */
+enum class Mana(val label: String) {
     White("White"),
     Blue("Blue"),
     Black("Black"),
@@ -89,7 +80,8 @@ data class HistoryEntry(
 )
 
 /**
- * The whole game, backed by a [GameStore] so it survives the app being closed.
+ * The whole game. Only the settings and the timer are kept in the [GameStore]: opening the app after it was closed
+ * starts a fresh game, as the next one may be with other people.
  *
  * All [MAX_PLAYERS] seats are always kept, so switching the player count keeps names and colors.
  */
@@ -110,20 +102,18 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         get() = playerCount == 2 && orientation == Orientation.Landscape
 
     /** A setting for every player and game, not part of the game itself. */
-    var tapOrientation by mutableStateOf(
-        TapOrientation.entries.firstOrNull { it.name == prefs.getString(KEY_TAP_ORIENTATION, null) } ?: TapOrientation.Portrait
-    )
+    var tapOrientation by mutableStateOf(loadEnum(KEY_TAP_ORIENTATION, TapOrientation.Portrait))
         private set
 
     /** Seat of the player who is the monarch, if anyone. */
-    var monarch by mutableStateOf(prefs.getInt(KEY_MONARCH, -1).takeIf { it >= 0 })
+    var monarch by mutableStateOf<Int?>(null)
         private set
 
     /** Seat of the player who has the initiative, if anyone. */
-    var initiative by mutableStateOf(prefs.getInt(KEY_INITIATIVE, -1).takeIf { it >= 0 })
+    var initiative by mutableStateOf<Int?>(null)
         private set
 
-    var startedAt by mutableLongStateOf(prefs.getLong(KEY_STARTED_AT, clock()))
+    var startedAt by mutableLongStateOf(clock())
         private set
 
     /** Changes on every new game so the UI can drop transient state such as the recent-change badge. */
@@ -131,35 +121,110 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private set
 
     val players = mutableStateListOf<Player>().apply {
-        for (i in 0 until MAX_PLAYERS) add(loadPlayer(i))
+        for (i in 0 until MAX_PLAYERS) add(Player(name = "Player ${i + 1}", life = startingLife, colorIndex = i))
     }
 
-    val history = mutableStateListOf<HistoryEntry>().apply { addAll(loadHistory()) }
+    val history = mutableStateListOf<HistoryEntry>()
 
-    /** Deliberately never saved: the tracker starts from 0 each time the app does. */
-    private val trackers = mutableStateMapOf<Tracker, Int>()
-
-    fun tracked(tracker: Tracker): Int = trackers[tracker] ?: 0
-
-    fun changeTracker(tracker: Tracker, amount: Int) {
-        trackers[tracker] = (tracked(tracker) + amount).coerceIn(0, MAX_COUNTER)
+    init {
+        // Version 0.0.1 saved the whole game.
+        prefs.edit {
+            for (key in listOf("monarch", "initiative", "started_at", "history")) remove(key)
+            for (i in 0 until MAX_PLAYERS) {
+                for (key in listOf("name", "life", "color", "blessing")) remove("p${i}_$key")
+                for (counter in Counter.entries) remove("p${i}_c_${counter.name}")
+                for (source in 0 until MAX_PLAYERS) remove("p${i}_cmd_$source")
+            }
+        }
     }
 
-    fun resetTrackers() = trackers.clear()
+    private val manaCounts = mutableStateMapOf<Mana, Int>()
 
-    fun isEliminated(seat: Int): Boolean {
-        val p = players[seat]
-        return p.life <= 0 ||
-            p.counter(Counter.Poison) >= LETHAL_POISON ||
-            p.commanderDamage.values.any { it >= LETHAL_COMMANDER_DAMAGE }
+    fun manaCount(mana: Mana): Int = manaCounts[mana] ?: 0
+
+    fun changeMana(mana: Mana, amount: Int) {
+        manaCounts[mana] = (manaCount(mana) + amount).coerceIn(0, MAX_COUNTER)
     }
 
+    fun resetMana() = manaCounts.clear()
+
+    /** How long the timer runs for, in minutes. Kept for the next time it is started. */
+    var timerMinutes by mutableIntStateOf(
+        prefs.getInt(KEY_TIMER_MINUTES, DEFAULT_TIMER_MINUTES).coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
+    )
+        private set
+
+    /** When the running timer reaches 0, or null while it isn't running. Being a time, it holds while the app is closed. */
+    var timerEndsAt by mutableStateOf(loadTime(KEY_TIMER_ENDS_AT))
+        private set
+
+    /** The milliseconds left on a paused timer, or null if it isn't paused. */
+    var timerPausedAt by mutableStateOf(loadTime(KEY_TIMER_PAUSED_AT))
+        private set
+
+    /** When the timer reached 0, until the players have dismissed the warning. */
+    var timerExpiredAt by mutableStateOf(loadTime(KEY_TIMER_EXPIRED_AT)?.takeIf(::isRecent))
+        private set
+
+    /** The milliseconds left on a running or paused timer, or null if there is none. */
+    fun timerRemaining(): Long? = timerEndsAt?.let { (it - clock()).coerceAtLeast(0) } ?: timerPausedAt
+
+    fun changeTimerMinutes(amount: Int) = enterTimerMinutes(timerMinutes + amount)
+
+    /** Sets the minutes to what was typed, or to the nearest allowed number. */
+    fun enterTimerMinutes(minutes: Int) {
+        timerMinutes = minutes.coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
+        save()
+    }
+
+    /** Starts the timer, from where it was paused if it was. */
+    fun startTimer() {
+        timerEndsAt = clock() + (timerPausedAt ?: (timerMinutes * 60_000L))
+        timerPausedAt = null
+        save()
+    }
+
+    fun pauseTimer() {
+        timerPausedAt = timerRemaining()
+        timerEndsAt = null
+        save()
+    }
+
+    fun resetTimer() {
+        timerEndsAt = null
+        timerPausedAt = null
+        save()
+    }
+
+    /**
+     * Ends the running timer if its time is up. If that was a while ago, because the app was closed or the phone
+     * locked, the game is most likely over, so there is no warning.
+     */
+    fun checkTimer() {
+        val endsAt = timerEndsAt ?: return
+        if (clock() < endsAt) return
+        timerExpiredAt = endsAt.takeIf(::isRecent)
+        resetTimer()
+    }
+
+    /** Drops a warning that has been waiting for a while. For when the players come back to the app. */
+    fun dropOldTimerWarning() {
+        if (timerExpiredAt?.let(::isRecent) == false) dismissTimerWarning()
+    }
+
+    private fun isRecent(expiredAt: Long) = clock() - expiredAt <= TIMER_WARNING_WINDOW_MS
+
+    fun dismissTimerWarning() {
+        timerExpiredAt = null
+        save()
+    }
+
+    /** Life can go below zero, as some cards let a player carry on from there. */
     fun changeLife(seat: Int, amount: Int) {
         val player = players[seat]
         val life = (player.life + amount).coerceIn(MIN_LIFE, MAX_LIFE)
         players[seat] = player.copy(life = life)
         log(seat, KIND_LIFE, amount, life)
-        save()
     }
 
     fun changeCounter(seat: Int, counter: Counter, amount: Int) {
@@ -168,7 +233,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         if (value == player.counter(counter)) return
         players[seat] = player.copy(counters = player.counters + (counter to value))
         log(seat, counter.name, value - player.counter(counter), value)
-        save()
     }
 
     /** Commander damage is also life loss, so this moves the life total the other way. Returns the life change. */
@@ -181,7 +245,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         val life = (player.life - applied).coerceIn(MIN_LIFE, MAX_LIFE)
         players[seat] = player.copy(life = life, commanderDamage = player.commanderDamage + (sourceSeat to value))
         log(seat, "$KIND_COMMANDER$sourceSeat", applied, value)
-        save()
         return -applied
     }
 
@@ -196,7 +259,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             Marker.Monarch -> monarch = seat
             Marker.Initiative -> initiative = seat
         }
-        save()
     }
 
     fun toggleMarker(marker: Marker, seat: Int) {
@@ -205,12 +267,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     fun toggleCitysBlessing(seat: Int) {
         players[seat] = players[seat].copy(citysBlessing = !players[seat].citysBlessing)
-        save()
     }
 
-    fun updatePlayer(seat: Int, name: String, colorIndex: Int) {
-        players[seat] = players[seat].copy(name = name, colorIndex = colorIndex)
-        save()
+    fun renamePlayer(seat: Int, name: String) {
+        players[seat] = players[seat].copy(name = name)
+    }
+
+    fun changeColor(seat: Int, colorIndex: Int) {
+        players[seat] = players[seat].copy(colorIndex = colorIndex)
     }
 
     /** Lays out a two-player game differently; takes effect at once and keeps the game going. */
@@ -273,95 +337,53 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         }
     }
 
-    private fun loadPlayer(i: Int): Player {
-        val counters = Counter.entries
-            .associateWith { prefs.getInt("p${i}_c_${it.name}", 0) }
-            .filterValues { it != 0 }
-        val commander = (0 until MAX_PLAYERS)
-            .associateWith { prefs.getInt("p${i}_cmd_$it", 0) }
-            .filterValues { it != 0 }
-        return Player(
-            name = prefs.getString("p${i}_name", null) ?: "Player ${i + 1}",
-            life = prefs.getInt("p${i}_life", startingLife),
-            colorIndex = prefs.getInt("p${i}_color", i),
-            counters = counters,
-            commanderDamage = commander,
-            citysBlessing = prefs.getBoolean("p${i}_blessing", false),
-        )
-    }
+    private fun loadTime(key: String): Long? = prefs.getLong(key, -1).takeIf { it >= 0 }
 
-    private fun loadHistory(): List<HistoryEntry> = runCatching {
-        Json.parseToJsonElement(prefs.getString(KEY_HISTORY, null) ?: "[]").jsonArray.map { element ->
-            val o = element.jsonObject.mapValues { it.value.jsonPrimitive }
-            HistoryEntry(
-                seat = o.getValue("s").int,
-                kind = o.getValue("k").content,
-                amount = o.getValue("a").int,
-                valueAfter = o.getValue("v").int,
-                time = o.getValue("t").long,
-            )
-        }
-    }.getOrDefault(emptyList())
+    private inline fun <reified T : Enum<T>> loadEnum(key: String, default: T): T =
+        enumValues<T>().firstOrNull { it.name == prefs.getString(key, null) } ?: default
 
-    private fun loadOrientation(): Orientation = when (val saved = prefs.getString(KEY_ORIENTATION, null)) {
+    private fun loadOrientation(): Orientation = when (prefs.getString(KEY_ORIENTATION, null)) {
         // Saved before the orientations were renamed.
         "HeadToHead" -> Orientation.Portrait
         "SideBySide" -> Orientation.Landscape
-        else -> Orientation.entries.firstOrNull { it.name == saved } ?: Orientation.Portrait
+        else -> loadEnum(KEY_ORIENTATION, Orientation.Portrait)
     }
 
     private fun save() {
-        val historyJson = buildJsonArray {
-            history.forEach { e ->
-                addJsonObject {
-                    put("s", e.seat)
-                    put("k", e.kind)
-                    put("a", e.amount)
-                    put("v", e.valueAfter)
-                    put("t", e.time)
-                }
-            }
-        }
         prefs.edit {
             putInt(KEY_COUNT, playerCount)
             putInt(KEY_START, startingLife)
             putString(KEY_ORIENTATION, orientation.name)
             putString(KEY_TAP_ORIENTATION, tapOrientation.name)
-            putInt(KEY_MONARCH, monarch ?: -1)
-            putInt(KEY_INITIATIVE, initiative ?: -1)
-            putLong(KEY_STARTED_AT, startedAt)
-            putString(KEY_HISTORY, historyJson.toString())
-            players.forEachIndexed { i, p ->
-                putString("p${i}_name", p.name)
-                putInt("p${i}_life", p.life)
-                putInt("p${i}_color", p.colorIndex)
-                putBoolean("p${i}_blessing", p.citysBlessing)
-                Counter.entries.forEach { putInt("p${i}_c_${it.name}", p.counter(it)) }
-                for (source in 0 until MAX_PLAYERS) putInt("p${i}_cmd_$source", p.commanderDamageFrom(source))
-            }
+            putInt(KEY_TIMER_MINUTES, timerMinutes)
+            putLong(KEY_TIMER_ENDS_AT, timerEndsAt ?: -1)
+            putLong(KEY_TIMER_PAUSED_AT, timerPausedAt ?: -1)
+            putLong(KEY_TIMER_EXPIRED_AT, timerExpiredAt ?: -1)
         }
     }
 
     companion object {
         const val MIN_PLAYERS = 2
         const val MAX_PLAYERS = 6
-        const val LETHAL_POISON = 10
-        const val LETHAL_COMMANDER_DAMAGE = 21
+        private const val DEFAULT_TIMER_MINUTES = 50
+        private const val MIN_TIMER_MINUTES = 1
+        private const val MAX_TIMER_MINUTES = 240
+        private const val TIMER_WARNING_WINDOW_MS = 5 * 60_000L
         private const val MIN_LIFE = -999
-        private const val MAX_LIFE = 9999
+        private const val MAX_LIFE = 999
         private const val MAX_COUNTER = 999
         private const val MAX_HISTORY = 300
         private const val MERGE_WINDOW_MS = 3000L
-        private const val KIND_LIFE = "life"
+        internal const val KIND_LIFE = "life"
         private const val KIND_COMMANDER = "cmd:"
         private const val KEY_COUNT = "player_count"
         private const val KEY_START = "starting_life"
         private const val KEY_ORIENTATION = "orientation"
         private const val KEY_TAP_ORIENTATION = "tap_orientation"
-        private const val KEY_MONARCH = "monarch"
-        private const val KEY_INITIATIVE = "initiative"
-        private const val KEY_STARTED_AT = "started_at"
-        private const val KEY_HISTORY = "history"
+        private const val KEY_TIMER_MINUTES = "timer_minutes"
+        private const val KEY_TIMER_ENDS_AT = "timer_ends_at"
+        private const val KEY_TIMER_PAUSED_AT = "timer_paused_at"
+        private const val KEY_TIMER_EXPIRED_AT = "timer_expired_at"
     }
 }
 
