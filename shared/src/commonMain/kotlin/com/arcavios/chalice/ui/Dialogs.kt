@@ -301,7 +301,7 @@ private fun RollResultDialog(
 ) {
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text(title.uppercase(), color = TextSecondary, style = LabelStyle)
+            DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
                 Text(
                     text = shown.text,
@@ -313,7 +313,7 @@ private fun RollResultDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            RollButtons("Close", onDismiss, againLabel, onAgain)
+            RollButton(againLabel, onAgain)
         }
     }
 }
@@ -324,6 +324,14 @@ private fun RollButtons(dismissLabel: String, onDismiss: () -> Unit, rollLabel: 
         TextButton(onClick = onDismiss) { Text(dismissLabel, color = TextSecondary) }
         Spacer(Modifier.width(8.dp))
         Button(onClick = onRoll, enabled = canRoll) { Text(rollLabel, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/** The button that rolls or flips, at the bottom right. The dialog's X closes it. */
+@Composable
+private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = true) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Button(onClick = onRoll, enabled = enabled) { Text(label, fontWeight = FontWeight.SemiBold) }
     }
 }
 
