@@ -214,11 +214,10 @@ jobs:
           name: test-reports-${{ matrix.part }}-ios
           path: build/ios-tests/results.xcresult
 
-  # Puts all the iPhone screenshots on one page, and passes only if every iPhone test did and Android has the same
-  # screenshots. main requires this one.
+  # Puts all the iPhone screenshots on one page, and passes only if every iPhone test did. main requires this one.
   test-ios:
     name: test ios
-    needs: [unit-tests-ios, screens-ios, screens-android]
+    needs: [unit-tests-ios, screens-ios]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -250,20 +249,26 @@ jobs:
           path: build/screenshots-ios
           if-no-files-found: error
 
-      # If the Android tests failed, "test android" already says so.
-      - uses: actions/download-artifact@v8
-        if: ${{ needs.screens-android.result == 'success' && needs.screens-ios.result == 'success' }}
-        with:
-          pattern: screenshots-part-*-android
-          path: build/screenshots-android
-          merge-multiple: true
-
-      - name: Check that both phones have the same screenshots
-        if: ${{ needs.screens-android.result == 'success' && needs.screens-ios.result == 'success' }}
-        run: ./compare-screenshots.sh
-
       - name: Check that every iPhone test passed
         if: ${{ !cancelled() }}
         run: |
           echo "Rules: ${{ needs.unit-tests-ios.result }}, screens: ${{ needs.screens-ios.result }}"
           [ "${{ needs.unit-tests-ios.result }}" = success ] && [ "${{ needs.screens-ios.result }}" = success ]
+
+  # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature.
+  compare-screenshots:
+    name: compare screenshots
+    needs: [test-android, test-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Each in a folder named after the download.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-{android,ios}
+          path: build
+
+      - name: Compare their names
+        run: ./compare-screenshots.sh

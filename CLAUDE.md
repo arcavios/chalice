@@ -23,8 +23,8 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 
 - **Both phones have the same screen tests and screenshots**, so change `AppTest.kt` and `AppTest.swift` together. Each has
   an `AppRobot` with the steps its tests share, such as opening a menu, holding a button or taking a screenshot.
-- `./compare-screenshots.sh` fails if only one phone has a screenshot, once both phones' tests have run. **test ios** runs
-  it too. A screenshot that belongs to one phone only is listed in that script.
+- `./compare-screenshots.sh` fails if only one phone has a screenshot, once both phones' tests have run. The
+  **compare screenshots** check runs it too. A screenshot that belongs to one phone only is listed in that script.
 - The Android tests run on the app's own clock, so wait with `compose.mainClock.advanceTimeBy(...)`, not by sleeping. The
   iPhone tests run in real time, so wait with the robot's `sees(...)`, and allow a range for anything that is held.
 - The screen tests start their phone themselves, then put the screenshots on one page:
