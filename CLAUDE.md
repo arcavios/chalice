@@ -17,11 +17,24 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 | What | Where | Run it |
 | --- | --- | --- |
 | Rules, limits and what is saved | `shared/src/commonTest/.../GameStateTest.kt` | `./gradlew :shared:testAndroidHostTest` |
-| Every screen, used on a virtual phone | `app/src/androidTest/.../AppTest.kt` | `./gradlew :app:pixel7DebugAndroidTest` |
+| The same rules on a virtual iPhone | The same file | `./gradlew :shared:iosSimulatorArm64Test` |
+| Every screen, used on a virtual Android phone | `app/src/androidTest/.../AppTest.kt` | `./gradlew :app:pixel7DebugAndroidTest` |
+| Every screen, used on a virtual iPhone | `iosApp/ChaliceUITests/AppTest.swift` | `iosApp/test.sh` |
 
-- `AppRobot.kt` has the steps the screen tests share, such as opening a menu, holding a button or taking a screenshot.
-- The screen tests run on the app's own clock, so wait with `compose.mainClock.advanceTimeBy(...)`, not by sleeping.
-- The second command downloads and starts the phone itself, then puts the screenshots on one page:
-  `app/build/screenshots/index.html`. It needs Java 17 and the Android SDK.
-- `.github/workflows/test.yml` runs them as **unit tests** and **test android** on every new pull request and every push
-  to one. Its **screenshots** artifact is the same page.
+- **Both phones have the same screen tests and screenshots**, so change `AppTest.kt` and `AppTest.swift` together. Each has
+  an `AppRobot` with the steps its tests share, such as opening a menu, holding a button or taking a screenshot.
+- `./compare-screenshots.sh` fails if only one phone has a screenshot, once both phones' tests have run. The
+  **compare screenshots** check runs it too. A screenshot that belongs to one phone only is listed in that script.
+- The Android tests run on the app's own clock, so wait with `compose.mainClock.advanceTimeBy(...)`, not by sleeping. The
+  iPhone tests run in real time, so wait with the robot's `sees(...)`, and allow a range for anything that is held.
+- The screen tests start their phone themselves, then put the screenshots on one page:
+  `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and the Android
+  SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
+- `.github/workflows/test.yml` runs them as **unit tests android**, **unit tests ios**, **test android** and **test ios** on every new pull request and
+  every push to one. Its **screenshots-android** and **screenshots-ios** artifacts are the same pages. The screen tests are
+  split over several computers there, so each test has to work without the others.
+
+## Names
+
+Anything that exists for both phones ends in `android` or `ios`, on both sides: checks, jobs, downloads and folders, such as
+**unit tests android** and **unit tests ios**. `main` requires some checks by name, so renaming one means updating that rule.

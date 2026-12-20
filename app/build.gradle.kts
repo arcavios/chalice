@@ -25,6 +25,11 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // -Ppart=1/2 runs only the first half of the screen tests.
+        (project.findProperty("part") as String?)?.let {
+            testInstrumentationRunnerArguments["filter"] = "com.arcavios.chalice.PartFilter"
+            testInstrumentationRunnerArguments["part"] = it
+        }
         // CI passes the version of the APK on GitHub. On Google Play, raise this by hand for each release.
         versionName = project.findProperty("versionName") as String? ?: "0.0.1"
     }
@@ -87,25 +92,5 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
-// Puts the screenshots the tests take on one page, app/build/screenshots/index.html, even if a test fails.
-val screenshotGallery = tasks.register<Sync>("screenshotGallery") {
-    from(layout.buildDirectory.dir("outputs/managed_device_android_test_additional_output")) { include("**/*--*.png") }
-    into(layout.buildDirectory.dir("screenshots"))
-    eachFile { path = name }
-    includeEmptyDirs = false
-    doLast {
-        val shots = destinationDir.listFiles { file -> file.extension == "png" }.orEmpty().sortedBy { it.name }
-        val page = shots.groupBy { it.name.substringBefore("--") }.entries.joinToString("\n") { (group, files) ->
-            "<h2>${group.replace('_', ' ')}</h2>\n" + files.joinToString("\n") { file ->
-                val title = file.nameWithoutExtension.substringAfter("--").replace('_', ' ').substringAfter(' ')
-                "<figure><a href=\"${file.name}\"><img src=\"${file.name}\" alt=\"$title\"></a><figcaption>$title</figcaption></figure>"
-            }
-        }
-        val style = "body{background:#1b1b20;color:#eee;font:15px system-ui;margin:32px}figure{display:inline-block;margin:0 24px 24px 0}" +
-            "img{max-height:520px;max-width:90vw;border:1px solid #444;border-radius:14px}figcaption{color:#bbb}"
-        destinationDir.resolve("index.html").writeText(
-            "<!doctype html><meta charset=\"utf-8\"><title>Chalice screenshots</title><style>$style</style>\n<h1>Chalice screenshots</h1>\n$page\n"
-        )
-    }
-}
-tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(screenshotGallery) }
+// The page with the screenshots the tests take, even if a test fails.
+tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(":screenshotsAndroid") }

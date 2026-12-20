@@ -81,6 +81,8 @@ fun PlayerListDialog(state: GameState, onDismiss: () -> Unit) {
 private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, onColor: () -> Unit) {
     val focus = LocalFocusManager.current
     var text by remember { mutableStateOf(name) }
+    // What it goes back to if the field is left blank.
+    var before by remember { mutableStateOf(name) }
 
     Row(
         Modifier
@@ -99,10 +101,10 @@ private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, on
         }
         BasicTextField(
             value = text,
-            // Saved while typing, so that closing the dialog any way keeps it. A blank name isn't saved.
+            // Saved while typing, so that closing the dialog any way keeps it.
             onValueChange = { new ->
                 text = new.take(MAX_NAME_LENGTH)
-                text.trim().takeIf { it.isNotEmpty() }?.let(onRename)
+                onRename(text.trim().ifEmpty { before })
             },
             singleLine = true,
             textStyle = TextStyle(fontFamily = Outfit, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium),
@@ -114,7 +116,7 @@ private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, on
                 .height(56.dp)
                 .semantics { contentDescription = "Name" }
                 // Shows the saved name again if it was left blank.
-                .onFocusChanged { if (!it.isFocused) text = name },
+                .onFocusChanged { if (it.isFocused) before = name else text = name },
             decorationBox = { field ->
                 Box(Modifier.fillMaxSize().padding(end = 16.dp), contentAlignment = Alignment.CenterStart) { field() }
             },

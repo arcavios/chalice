@@ -4,7 +4,9 @@ title: Chalice support
 
 # Chalice
 
-A simple life tracker for Magic: the Gathering, for Android. It's free, has no ads and works offline.
+A simple life tracker for Magic: the Gathering on Android, iPhone and iPad. It's free, has no ads and works offline.
+
+[How to install it](https://github.com/arcavios/chalice#installation)
 
 Found a problem, or have a question? [Open an issue on GitHub](https://github.com/arcavios/chalice/issues).
 Issues are public, so please leave out personal details.
