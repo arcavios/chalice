@@ -1,8 +1,7 @@
 name: Unit tests
 
 # Opening or reopening a pull request, and every push to its branch, runs the shared tests for both phones: the rules of the
-# app, and every feature on its screens. The tests on virtual phones take longer, so they run after merging (see build.yml),
-# or by hand for any branch (see test.yml).
+# app, and every feature on its screens. The tests on virtual phones take longer, so they are separate (see test.yml).
 on:
   pull_request:
   workflow_dispatch:
@@ -27,7 +26,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           cache: tests
-          save: true
 
       - name: Run the tests
         run: ./gradlew :shared:testAndroidHostTest
@@ -59,7 +57,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           cache: tests
-          save: true
 
       - name: Run the tests
         run: ./gradlew :shared:iosSimulatorArm64Test

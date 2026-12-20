@@ -32,10 +32,11 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   the Android SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
 - `./compare-screenshots.sh` fails if only one phone has a screenshot, once all tests have run. A screenshot that belongs to
   one phone only is listed in that script.
-- **Pull requests run the shared tests** (`unit-tests.yml`: **unit tests android** and **unit tests ios**). Nothing there
-  builds the apps, so after changing anything in `app` or `iosApp`, run the tests on a phone yourself before pushing.
-- **After merging**, `build.yml` builds both apps and runs `test.yml`: all the tests, then **compare screenshots**. The
-  release is only published if all of it passes. Both can also be run by hand for any branch, from GitHub's Actions page.
+- **Pull requests run all the tests**, and need them to pass: **unit tests android** and **unit tests ios**
+  (`unit-tests.yml`) run the shared tests. **integration tests android** and **integration tests ios** (`test.yml`) run those
+  and the tests on a phone, and then **compare screenshots** runs.
+- **After merging**, `build.yml` builds both apps and publishes the release if both build. No tests run again there.
+  Any of these can also be run by hand for any branch, from GitHub's Actions page.
 - Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
   between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
 
