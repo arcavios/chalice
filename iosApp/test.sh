@@ -11,10 +11,16 @@ output="$PWD/build/ios-tests"
 rm -rf "$output/screenshots" "$output/results.xcresult"
 mkdir -p "$output/screenshots"
 
+expected=0
 if [ -n "${PART:-}" ]; then
-  # Takes turns, so that every test is in one of the parts, new ones included.
-  for test in $(grep -oE 'func test[A-Za-z0-9_]+' iosApp/ChaliceUITests/AppTest.swift | awk -v part="${PART%/*}" -v parts="${PART#*/}" 'NR % parts == part % parts { print $2 }'); do
-    set -- "$@" "-only-testing:ChaliceUITests/AppTest/$test"
+  # Every test in every file takes a turn, so that new ones are always in one of the parts.
+  tests=$(awk -v part="${PART%/*}" -v parts="${PART#*/}" '
+    /class [A-Za-z0-9_]+ *: *XCTestCase/ { sub(/.*class /, ""); sub(/ *:.*/, ""); class = $0 }
+    /func test[A-Za-z0-9_]*\(/ { sub(/.*func /, ""); sub(/\(.*/, ""); if (++n % parts == part % parts) print class "/" $0 }
+  ' iosApp/ChaliceUITests/*.swift)
+  for test in $tests; do
+    set -- "$@" "-only-testing:ChaliceUITests/$test"
+    expected=$((expected + 1))
   done
 fi
 
@@ -41,6 +47,12 @@ status=0
 # xcodebuild passes TEST_RUNNER_ variables on to the tests, without the prefix.
 export TEST_RUNNER_SCREENSHOTS_DIR="$output/screenshots"
 xcode test-without-building -resultBundlePath "$output/results.xcresult" "$@" || status=$?
-xcrun xcresulttool get test-results summary --path "$output/results.xcresult" --compact || true
+summary=$(xcrun xcresulttool get test-results summary --path "$output/results.xcresult" --compact || true)
+echo "$summary"
+ran=$(echo "$summary" | grep -oE '"totalTestCount" ?: ?[0-9]+' | grep -oE '[0-9]+$' || true)
+if [ "$expected" -gt 0 ] && [ "${ran:-0}" -ne "$expected" ]; then
+  echo "error: ${ran:-0} of $expected tests ran. Is every file in ChaliceUITests part of the Xcode project?"
+  status=1
+fi
 ./gradlew --quiet screenshotsIos
 exit $status
