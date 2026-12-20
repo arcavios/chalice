@@ -59,7 +59,7 @@ class AppTest {
         hold(lifeHint("+", seat = 1), millis = 1000)
         sees("23")
         hold(lifeHint("−", seat = 0), millis = 3000)
-        sees("3")
+        sees("−7")
     }
 
     @Test
@@ -72,12 +72,11 @@ class AppTest {
     @Test
     fun playersCanCarryOnBelowZeroLife() = game {
         hold(lifeHint("−", seat = 1), millis = 3000)
-        repeat(5) { tap(lifeHint("−", seat = 1)) }
         // The true minus sign, on the total as on the hints, which both stay.
-        sees("−2")
+        sees("−7")
         assertEquals(2, count(hasText("−")))
         screenshot("Board", "2 below zero life")
-        repeat(3) { tap(lifeHint("+", seat = 1)) }
+        repeat(8) { tap(lifeHint("+", seat = 1)) }
         sees("1")
     }
 
@@ -264,12 +263,12 @@ class AppTest {
         tapLabel("Remove one White")
         hold(label("Add one Storm"), millis = 3000)
         sees("2")
-        sees("17")
+        sees("27")
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
         openMenu()
         tapText("Mana")
-        sees("17")
+        sees("27")
         tapText("Reset")
         assertEquals(Tracker.entries.size, count(hasText("0")))
     }

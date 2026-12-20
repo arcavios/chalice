@@ -80,8 +80,8 @@ private const val DELTA_VISIBLE_MS = 1500L
 /** Holding steps after this long, then again after each gap. Every gap is shorter than the last, down to a limit. */
 private const val HOLD_START_MS = 400L
 private const val HOLD_FIRST_GAP_MS = 300f
-private const val HOLD_GAP_FACTOR = 0.9f
-private const val HOLD_SHORTEST_GAP_MS = 100f
+private const val HOLD_GAP_FACTOR = 0.85f
+private const val HOLD_SHORTEST_GAP_MS = 60f
 
 private val PanelShape = RoundedCornerShape(22.dp)
 
