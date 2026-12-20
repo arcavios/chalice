@@ -159,14 +159,14 @@ class GameStateTest {
     }
 
     @Test
-    fun trackersCountUpFromZeroAndAreNotSaved() {
-        game.changeTracker(Tracker.Storm, -1)
-        assertEquals(0, game.tracked(Tracker.Storm))
-        game.changeTracker(Tracker.Storm, 4)
-        assertEquals(4, game.tracked(Tracker.Storm))
-        assertEquals(0, launch().tracked(Tracker.Storm))
-        game.resetTrackers()
-        assertEquals(0, game.tracked(Tracker.Storm))
+    fun manaCountsUpFromZeroAndIsNotSaved() {
+        game.changeMana(Mana.Storm, -1)
+        assertEquals(0, game.manaCount(Mana.Storm))
+        game.changeMana(Mana.Storm, 4)
+        assertEquals(4, game.manaCount(Mana.Storm))
+        assertEquals(0, launch().manaCount(Mana.Storm))
+        game.resetMana()
+        assertEquals(0, game.manaCount(Mana.Storm))
     }
 
     @Test

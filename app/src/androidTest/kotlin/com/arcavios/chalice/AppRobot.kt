@@ -66,6 +66,17 @@ class AppRobot(private val compose: ComposeTestRule) {
 
     fun openMenu() = tapLabel("Game menu")
 
+    fun openSettings() = openFromMenu { tapLabel("Settings") }
+    fun openPlayerList() = openFromMenu { tapLabel("Edit players") }
+    fun openHistory() = openFromMenu { tapText("History") }
+    fun openMana() = openFromMenu { tapText("Mana") }
+    fun openTimer() = openFromMenu { tapText("Timer") }
+
+    private fun openFromMenu(tapButton: () -> Unit) {
+        openMenu()
+        tapButton()
+    }
+
     /** Opens a player's counters from the badge with their name. */
     fun openCounters(name: String) = tapText(name.uppercase())
 
@@ -78,6 +89,8 @@ class AppRobot(private val compose: ComposeTestRule) {
 
     fun text(text: String) = compose.onNode(hasText(text))
     fun label(description: String) = compose.onNode(hasContentDescriptionExactly(description))
+    /** The only text field on screen. */
+    fun field() = compose.onNode(hasSetTextAction())
     fun nameField(name: String) = compose.onNode(hasSetTextAction() and hasText(name))
     fun tapText(text: String) = tap(hasText(text))
     fun tapLabel(description: String) = tap(hasContentDescriptionExactly(description))

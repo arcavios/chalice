@@ -2,8 +2,8 @@ package com.arcavios.chalice
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.ComposeUIViewController
-import com.arcavios.chalice.ui.LifeTrackerApp
-import com.arcavios.chalice.ui.LifeTrackerTheme
+import com.arcavios.chalice.ui.ChaliceApp
+import com.arcavios.chalice.ui.ChaliceTheme
 import platform.Foundation.NSBundle
 import platform.UIKit.UIViewController
 
@@ -18,8 +18,8 @@ fun MainViewController(onLandscapeChange: (Boolean) -> Unit): UIViewController {
     return ComposeUIViewController {
         val landscape = state.landscape
         LaunchedEffect(landscape) { onLandscapeChange(landscape) }
-        LifeTrackerTheme {
-            LifeTrackerApp(state, version)
+        ChaliceTheme {
+            ChaliceApp(state, version)
         }
     }
 }

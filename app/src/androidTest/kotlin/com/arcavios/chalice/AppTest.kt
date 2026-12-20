@@ -226,9 +226,9 @@ class AppTest {
         tapText("Close")
 
         tapText("dN")
-        compose.onNode(hasSetTextAction()).performTextReplacement("1")
+        field().performTextReplacement("1")
         text("Roll").assertIsNotEnabled()
-        compose.onNode(hasSetTextAction()).performTextReplacement("20")
+        field().performTextReplacement("20")
         screenshot("Menu", "3 die size")
         tapText("Roll")
         assertRolled("D20") { it.toInt() in 1..20 }
@@ -244,13 +244,11 @@ class AppTest {
 
     @Test
     fun historyListsWhatHappened() = game {
-        openMenu()
-        tapText("History")
+        openHistory()
         sees("Nothing has happened yet this game.")
         tapText("Close")
         tap(lifeHint("+", seat = 1))
-        openMenu()
-        tapText("History")
+        openHistory()
         sees("Life")
         sees("→ 21")
         screenshot("Menu", "4 history")
@@ -258,8 +256,7 @@ class AppTest {
 
     @Test
     fun manaAndStormAreCounted() = game {
-        openMenu()
-        tapText("Mana")
+        openMana()
         repeat(3) { tapLabel("Add one White") }
         tapLabel("Remove one White")
         hold(label("Add one Storm"), millis = 3000)
@@ -267,19 +264,17 @@ class AppTest {
         sees("27")
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
-        openMenu()
-        tapText("Mana")
+        openMana()
         sees("27")
         tapText("Reset")
-        assertEquals(Tracker.entries.size, count(hasText("0")))
+        assertEquals(Mana.entries.size, count(hasText("0")))
     }
 
     // The timer
 
     @Test
     fun theTimerStartsPausesAndResets() = game {
-        openMenu()
-        tapText("Timer")
+        openTimer()
         sees("50")
         tapLabel("Add one minute")
         sees("51")
@@ -298,28 +293,26 @@ class AppTest {
 
     @Test
     fun theTimersMinutesCanBeTyped() = game {
-        openMenu()
-        tapText("Timer")
-        val field = compose.onNode(hasSetTextAction())
+        openTimer()
         fun type(minutes: String) {
             // The middle neither adds nor removes a minute.
             tapText("MINUTES")
             waitForKeyboard(shown = true)
-            field.performTextReplacement(minutes)
+            field().performTextReplacement(minutes)
         }
         tapText("MINUTES")
         sees("50")
         waitForKeyboard(shown = true)
         // Typing replaces the number instead of adding to it.
-        field.performTextInput("90")
+        field().performTextInput("90")
         screenshot("Timer", "4 typing the minutes")
-        field.performImeAction()
+        field().performImeAction()
         waitForKeyboard(shown = false)
         sees("90")
 
         // A blank one isn't kept, and a long one is cut to the most the timer can do.
         type("")
-        field.performImeAction()
+        field().performImeAction()
         sees("90")
         type("999")
         tapLabel("Remove one minute")
@@ -337,7 +330,7 @@ class AppTest {
         app.tapText("Timer")
         app.tapText("MINUTES")
         app.waitForKeyboard(shown = true)
-        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        app.field().assertIsDisplayed()
         app.screenshot("Side by side", "5 typing the minutes")
     }
 
@@ -355,8 +348,7 @@ class AppTest {
 
     @Test
     fun namesAreTypedInThePlayerList() = game {
-        openMenu()
-        tapLabel("Edit players")
+        openPlayerList()
         screenshot("Player list", "1 two players")
         tap(nameField("Player 1"))
         waitForKeyboard(shown = true)
@@ -391,8 +383,7 @@ class AppTest {
 
     @Test
     fun colorsCanBePickedInThePlayerList() = game {
-        openMenu()
-        tapLabel("Edit players")
+        openPlayerList()
         tapLabel("Color of Player 2")
         sees("PLAYER 2'S COLOR")
         screenshot("Player list", "3 colors")
@@ -406,8 +397,7 @@ class AppTest {
     fun thePlayerListShowsEveryoneInTheGame() {
         app.start()
         app.newGame(players = 6)
-        app.openMenu()
-        app.tapLabel("Edit players")
+        app.openPlayerList()
         assertEquals(6, app.count(hasContentDescription("Color of", substring = true)))
         app.tap(app.nameField("Player 6"))
         app.waitForKeyboard(shown = true)
@@ -418,8 +408,7 @@ class AppTest {
 
     @Test
     fun twoPlayersCanSitSideBySide() = game {
-        openMenu()
-        tapLabel("Settings")
+        openSettings()
         tapText("Landscape")
         waitForLandscape()
         screenshot("Side by side", "1 settings")
@@ -441,8 +430,7 @@ class AppTest {
 
     @Test
     fun lifeCanBeTappedLeftAndRight() = game {
-        openMenu()
-        tapLabel("Settings")
+        openSettings()
         tapLabel("Landscape taps")
         tapLabel("Close settings")
         tapLabel("Close menu")
@@ -456,15 +444,13 @@ class AppTest {
     fun orientationIsOnlyForTwoPlayers() {
         app.start()
         app.newGame(players = 3)
-        app.openMenu()
-        app.tapLabel("Settings")
+        app.openSettings()
         app.sees("Only for 2-player games.")
     }
 
     @Test
     fun aboutShowsTheVersionAndPolicy() = game {
-        openMenu()
-        tapLabel("Settings")
+        openSettings()
         tapText("About")
         assertEquals(1, count(textMatching(Regex("Chalice \\d+\\.\\d+\\.\\d+"))))
         sees("Privacy Policy")

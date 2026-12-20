@@ -29,10 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +71,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Highlight { None, Cycling, Chosen }
+enum class Highlight { None, Cycling, Picked }
 
 private const val DELTA_VISIBLE_MS = 1500L
 
@@ -88,7 +86,7 @@ private val PanelShape = RoundedCornerShape(22.dp)
 /** What a panel is showing: the life total, the counters sheet, the colors, or a picker to pass a [Marker] on. */
 private sealed interface PanelMode {
     data object Life : PanelMode
-    data object Sheet : PanelMode
+    data object Counters : PanelMode
     data object Colors : PanelMode
     data class Pass(val marker: Marker) : PanelMode
 }
@@ -105,7 +103,7 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
-    onEditPlayers: () -> Unit,
+    onOpenPlayerList: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
@@ -147,7 +145,7 @@ fun PlayerPanel(
             .background(playerColor(player.colorIndex))
             .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, Accent, PanelShape) else Modifier)
             // The outline alone says nothing to a screen reader.
-            .semantics { if (highlight == Highlight.Chosen) stateDescription = "Picked" }
+            .semantics { if (highlight == Highlight.Picked) stateDescription = "Picked" }
     ) {
         AnimatedContent(
             targetState = mode,
@@ -162,11 +160,11 @@ fun PlayerPanel(
             modifier = Modifier.fillMaxSize(),
         ) { current ->
             when (current) {
-                PanelMode.Sheet -> PlayerSheet(
+                PanelMode.Counters -> CountersSheet(
                     state = state,
                     seat = seat,
                     onLifeChanged = showDelta,
-                    onEditName = onEditPlayers,
+                    onOpenPlayerList = onOpenPlayerList,
                     onPickColor = { mode = PanelMode.Colors },
                     onClose = { mode = PanelMode.Life },
                 )
@@ -190,7 +188,7 @@ fun PlayerPanel(
                     delta = delta,
                     showDelta = deltaVisible && delta != 0,
                     onLifeChange = changeLife,
-                    onOpenSheet = { mode = PanelMode.Sheet },
+                    onOpenCounters = { mode = PanelMode.Counters },
                     onPassMarker = { mode = PanelMode.Pass(it) },
                 )
             }
@@ -205,14 +203,14 @@ private fun LifeView(
     delta: Int,
     showDelta: Boolean,
     onLifeChange: (Int) -> Unit,
-    onOpenSheet: () -> Unit,
+    onOpenCounters: () -> Unit,
     onPassMarker: (Marker) -> Unit,
 ) {
     val player = state.players[seat]
     // In a landscape two-player game, player 2's left edge meets player 1's on the centre line under the medallion,
     // so their badges swap to the right edge to stay on the outside.
     val badgesAtEnd = state.landscape && seat == 1
-    val currentOnOpenSheet by rememberUpdatedState(onOpenSheet)
+    val currentOnOpenCounters by rememberUpdatedState(onOpenCounters)
     val deltaAlpha by animateFloatAsState(
         targetValue = if (showDelta) 1f else 0f,
         animationSpec = tween(if (showDelta) 80 else 400),
@@ -222,7 +220,7 @@ private fun LifeView(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            // Carbon's gesture: pull down on a player to reach their counters.
+            // Pull down on a player to reach their counters.
             .pointerInput(Unit) {
                 val threshold = 40.dp.toPx()
                 var dragged = 0f
@@ -232,7 +230,7 @@ private fun LifeView(
                         change.consume()
                         dragged += amount
                     },
-                    onDragEnd = { if (dragged > threshold) currentOnOpenSheet() },
+                    onDragEnd = { if (dragged > threshold) currentOnOpenCounters() },
                 )
             },
         contentAlignment = Alignment.Center,
@@ -262,9 +260,11 @@ private fun LifeView(
             }
         }
 
-        // The life change pill takes the place of the "+" hint while it shows.
-        if (!sideTaps) Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
-        if (!sideTaps) Glyph("−", Modifier.offset(y = glyphOffset))
+        if (!sideTaps) {
+            // The life change pill takes the place of the "+" hint while it shows.
+            Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
+            Glyph("−", Modifier.offset(y = glyphOffset))
+        }
 
         // With side taps the hints sit either side of the total and move out as it widens.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -284,7 +284,7 @@ private fun LifeView(
                 label = "life",
             ) { life ->
                 Text(
-                    text = if (life < 0) "−${-life}" else life.toString(),
+                    text = formatNumber(life),
                     color = Color.White,
                     fontSize = lifeSize,
                     fontWeight = FontWeight.SemiBold,
@@ -300,7 +300,7 @@ private fun LifeView(
 
         // Above the total, but below the medallion, which can reach into the middle of a panel's top edge.
         Text(
-            text = if (delta >= 0) "+$delta" else "−${-delta}",
+            text = formatChange(delta),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
@@ -338,7 +338,7 @@ private fun LifeView(
                 .padding(8.dp)
                 .widthIn(max = maxWidth * 0.36f)
                 .clip(RoundedCornerShape(50))
-                .clickable(onClick = onOpenSheet)
+                .clickable(onClick = onOpenCounters)
                 .background(Color.Black.copy(alpha = 0.16f))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         )
@@ -394,13 +394,7 @@ private fun Badge(text: String, dot: Color? = null, accent: Boolean = false, onC
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (dot != null) {
-            Box(
-                Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(dot)
-                    .border(1.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-            )
+            PlayerDot(dot, 9.dp)
         }
         Text(
             text = text,

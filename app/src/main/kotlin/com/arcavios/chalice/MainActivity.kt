@@ -14,8 +14,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.AndroidViewModel
-import com.arcavios.chalice.ui.LifeTrackerApp
-import com.arcavios.chalice.ui.LifeTrackerTheme
+import com.arcavios.chalice.ui.ChaliceApp
+import com.arcavios.chalice.ui.ChaliceTheme
 
 /**
  * Keeps the game when Android rebuilds the activity, such as on a switch to dark mode. The game is never saved, so it
@@ -48,8 +48,8 @@ class MainActivity : ComponentActivity() {
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 }
             }
-            LifeTrackerTheme {
-                LifeTrackerApp(state, version)
+            ChaliceTheme {
+                ChaliceApp(state, version)
             }
         }
     }

@@ -6,7 +6,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.LifeTracker">
+        android:theme="@style/Theme.Chalice">
         <!-- Lets the activity keep choosing its orientation on tablets, as on phones. Android ignores this
              from target SDK 37 on, so the layouts have to work in any orientation before targeting that. -->
         <property

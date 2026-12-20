@@ -1,0 +1,118 @@
+package com.arcavios.chalice.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.arcavios.chalice.GameState
+import com.arcavios.chalice.Mana
+import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_bolt
+import org.jetbrains.compose.resources.painterResource
+
+/** Mana of each color plus the storm count. The values outlive this dialog, but not the app. */
+@Composable
+fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
+    // A landscape screen is wide but short, so the counts sit side by side.
+    val landscape = isLandscape()
+    val columns = if (landscape) 3 else 1
+
+    BrandDialog(onDismiss = onDismiss) {
+        Column(
+            Modifier.padding(if (landscape) 20.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 20.dp),
+        ) {
+            DialogHeader("Mana", onDismiss)
+
+            // Scrolls on a short screen, so the Reset button always stays in view.
+            Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Mana.entries.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { mana ->
+                            ManaTile(
+                                mana = mana,
+                                value = state.manaCount(mana),
+                                onChange = { state.changeMana(mana, it) },
+                                modifier = Modifier.weight(1f).height(if (landscape) 44.dp else 52.dp),
+                            )
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+
+            Chip("Reset", Modifier.fillMaxWidth(), onClick = state::resetMana)
+        }
+    }
+}
+
+/** Works like a life total: tap the right half to add 1 and the left half to remove 1, or hold to keep going. */
+@Composable
+private fun ManaTile(mana: Mana, value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    StepTile(mana.label, onChange, modifier) {
+        // The badge is wider than most numbers, so the pair is nudged right to look centered. The nudge is the
+        // same for every number, which keeps the badges lined up and still as the count changes.
+        Row(Modifier.offset(x = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ManaBadge(mana) }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = value.toString(),
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                style = NumberStyle,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** A circle the size of a [RoundIconButton] in the mana's color. */
+@Composable
+private fun ManaBadge(mana: Mana) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(manaColor(mana))
+            // Keeps the black badge visible on the near-black tile.
+            .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+            .semantics { contentDescription = mana.label },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (mana == Mana.Storm) {
+            Icon(painterResource(Res.drawable.ic_bolt), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        }
+    }
+}

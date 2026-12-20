@@ -30,11 +30,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -101,8 +100,9 @@ fun GameMenuDialog(
     version: String,
     onNewGame: (playerCount: Int, startingLife: Int) -> Unit,
     onPickPlayer: () -> Unit,
+    onShowPlayerList: () -> Unit,
     onShowHistory: () -> Unit,
-    onShowTracker: () -> Unit,
+    onShowMana: () -> Unit,
     onShowTimer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -118,14 +118,9 @@ fun GameMenuDialog(
     var askDieSize by remember { mutableStateOf(false) }
     var lastDieSize by remember { mutableIntStateOf(DEFAULT_DIE_SIZE) }
     var showSettings by remember { mutableStateOf(false) }
-    var showPlayers by remember { mutableStateOf(false) }
 
     if (showSettings) {
         SettingsDialog(state = state, version = version, onDismiss = { showSettings = false })
-    }
-
-    if (showPlayers) {
-        PlayersDialog(state = state, onDismiss = { showPlayers = false })
     }
 
     if (askDieSize) {
@@ -192,7 +187,7 @@ fun GameMenuDialog(
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), onClick = onShowHistory)
-                Chip("Mana", Modifier.weight(1f), onClick = onShowTracker)
+                Chip("Mana", Modifier.weight(1f), onClick = onShowMana)
                 Chip("Timer", Modifier.weight(1f), onClick = onShowTimer)
             }
         }
@@ -203,38 +198,30 @@ fun GameMenuDialog(
     }
 
     BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (landscape) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(spacing),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { Wordmark() }
-                    RoundIconButton(onClick = { showPlayers = true }) {
-                        Icon(painterResource(Res.drawable.ic_group), contentDescription = "Edit players", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    RoundIconButton(onClick = { showSettings = true }) {
-                        Icon(Icons.Rounded.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    RoundIconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close menu", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                }
-                HorizontalDivider(color = Hairline)
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(if (landscape) 20.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Wordmark() }
+                RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
+                Spacer(Modifier.width(10.dp))
+                RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
+                Spacer(Modifier.width(10.dp))
+                CloseButton("Close menu", onDismiss)
+            }
+            HorizontalDivider(color = Hairline)
 
-                if (landscape) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing)) { gameSetup() }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing)) { actions() }
-                    }
-                } else {
-                    gameSetup()
-                    actions()
+            if (landscape) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing)) { gameSetup() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing)) { actions() }
                 }
+            } else {
+                gameSetup()
+                actions()
             }
         }
     }
@@ -263,7 +250,15 @@ internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
                 Modifier
                     .padding(24.dp)
                     .widthIn(max = maxWidth)
-            ) { content() }
+            ) {
+                Surface(
+                    shape = DialogShape,
+                    color = DialogSurface,
+                    contentColor = Color.White,
+                    border = BorderStroke(1.dp, Hairline),
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -276,29 +271,21 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
     val roll: () -> Unit = { sides?.let(onRoll) }
 
     BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("DIE SIZE", color = TextSecondary, style = LabelStyle)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
-                    label = { Text("Sides") },
-                    supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
-                    isError = text.isNotEmpty() && sides == null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { roll() }),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { roll() }, enabled = sides != null) {
-                        Text("Roll", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text("DIE SIZE", color = TextSecondary, style = LabelStyle)
+            OutlinedTextField(
+                value = text,
+                onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
+                label = { Text("Sides") },
+                supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
+                isError = text.isNotEmpty() && sides == null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { roll() }),
+                shape = SmallTileShape,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            RollButtons("Cancel", onDismiss, "Roll", roll, canRoll = sides != null)
         }
     }
 }
@@ -313,27 +300,30 @@ private fun RollResultDialog(
     onDismiss: () -> Unit,
 ) {
     BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text(title.uppercase(), color = TextSecondary, style = LabelStyle)
-                Crossfade(targetState = result, label = "roll") { shown ->
-                    Text(
-                        text = shown.text,
-                        color = Accent,
-                        fontSize = 56.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        style = NumberStyle,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Close", color = TextSecondary) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onAgain) { Text(againLabel, fontWeight = FontWeight.SemiBold) }
-                }
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text(title.uppercase(), color = TextSecondary, style = LabelStyle)
+            Crossfade(targetState = result, label = "roll") { shown ->
+                Text(
+                    text = shown.text,
+                    color = Accent,
+                    fontSize = 56.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    style = NumberStyle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+            RollButtons("Close", onDismiss, againLabel, onAgain)
         }
+    }
+}
+
+@Composable
+private fun RollButtons(dismissLabel: String, onDismiss: () -> Unit, rollLabel: String, onRoll: () -> Unit, canRoll: Boolean = true) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onDismiss) { Text(dismissLabel, color = TextSecondary) }
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = onRoll, enabled = canRoll) { Text(rollLabel, fontWeight = FontWeight.SemiBold) }
     }
 }
 
@@ -363,33 +353,31 @@ private fun Wordmark() {
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(Modifier.padding(vertical = 24.dp)) {
+        Column(Modifier.padding(vertical = 24.dp)) {
+            Text(
+                "HISTORY",
+                color = TextSecondary,
+                style = LabelStyle,
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            if (state.history.isEmpty()) {
                 Text(
-                    "HISTORY",
+                    "Nothing has happened yet this game.",
                     color = TextSecondary,
-                    style = LabelStyle,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                 )
-                Spacer(Modifier.height(12.dp))
-                if (state.history.isEmpty()) {
-                    Text(
-                        "Nothing has happened yet this game.",
-                        color = TextSecondary,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                    )
-                } else {
-                    // Shrinks to leave room for the Close button on a short landscape screen.
-                    LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
-                        items(state.history.asReversed()) { entry -> HistoryRow(state, entry) }
-                    }
+            } else {
+                // Shrinks to leave room for the Close button on a short landscape screen.
+                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
+                    items(state.history.asReversed()) { entry -> HistoryRow(state, entry) }
                 }
-                Spacer(Modifier.height(8.dp))
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
-                ) { Text("Close") }
             }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
+            ) { Text("Close") }
         }
     }
 }
@@ -398,7 +386,7 @@ fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
 private fun HistoryRow(state: GameState, entry: HistoryEntry) {
     val player = state.players[entry.seat]
     val amountColor = when {
-        entry.kind != "life" -> Color.White
+        entry.kind != GameState.KIND_LIFE -> Color.White
         entry.amount > 0 -> Gain
         else -> Loss
     }
@@ -428,31 +416,20 @@ private fun HistoryRow(state: GameState, entry: HistoryEntry) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = if (entry.amount > 0) "+${entry.amount}" else "−${-entry.amount}",
+                text = formatChange(entry.amount),
                 color = amountColor,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 style = NumberStyle,
             )
             Text(
-                text = "→ ${entry.valueAfter}",
+                text = "→ ${formatNumber(entry.valueAfter)}",
                 fontSize = 12.sp,
                 color = TextSecondary,
                 style = NumberStyle,
             )
         }
     }
-}
-
-@Composable
-internal fun BrandSurface(content: @Composable () -> Unit) {
-    Surface(
-        shape = DialogShape,
-        color = DialogSurface,
-        contentColor = Color.White,
-        border = BorderStroke(1.dp, Hairline),
-        content = content,
-    )
 }
 
 @Composable
@@ -478,9 +455,7 @@ internal fun <T> Segmented(
         Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.35f))
-            .border(1.dp, Hairline, RoundedCornerShape(16.dp))
+            .tile()
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -517,9 +492,7 @@ internal fun Chip(text: String, modifier: Modifier = Modifier, onClick: () -> Un
     Box(
         modifier
             .height(46.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Muted)
-            .border(1.dp, Hairline, RoundedCornerShape(14.dp))
+            .tile(SmallTileShape, Muted)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

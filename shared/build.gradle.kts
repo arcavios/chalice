@@ -21,7 +21,7 @@ kotlin {
     // iPhones and iPads, and the simulator on Apple silicon Macs. Xcode links this into the app in iosApp.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
-            baseName = "LifeTrackerKit"
+            baseName = "ChaliceKit"
             isStatic = true
             binaryOption("bundleId", "com.arcavios.chalice.kit")
         }

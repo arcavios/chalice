@@ -42,8 +42,8 @@ enum class Marker(val label: String) {
     Initiative("Initiative"),
 }
 
-/** Table-wide counts in the tracker: floating mana of each color, and storm. */
-enum class Tracker(val label: String) {
+/** What the mana dialog counts for the whole table: floating mana of each color, and storm. */
+enum class Mana(val label: String) {
     White("White"),
     Blue("Blue"),
     Black("Black"),
@@ -102,9 +102,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         get() = playerCount == 2 && orientation == Orientation.Landscape
 
     /** A setting for every player and game, not part of the game itself. */
-    var tapOrientation by mutableStateOf(
-        TapOrientation.entries.firstOrNull { it.name == prefs.getString(KEY_TAP_ORIENTATION, null) } ?: TapOrientation.Portrait
-    )
+    var tapOrientation by mutableStateOf(loadEnum(KEY_TAP_ORIENTATION, TapOrientation.Portrait))
         private set
 
     /** Seat of the player who is the monarch, if anyone. */
@@ -140,15 +138,15 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         }
     }
 
-    private val trackers = mutableStateMapOf<Tracker, Int>()
+    private val manaCounts = mutableStateMapOf<Mana, Int>()
 
-    fun tracked(tracker: Tracker): Int = trackers[tracker] ?: 0
+    fun manaCount(mana: Mana): Int = manaCounts[mana] ?: 0
 
-    fun changeTracker(tracker: Tracker, amount: Int) {
-        trackers[tracker] = (tracked(tracker) + amount).coerceIn(0, MAX_COUNTER)
+    fun changeMana(mana: Mana, amount: Int) {
+        manaCounts[mana] = (manaCount(mana) + amount).coerceIn(0, MAX_COUNTER)
     }
 
-    fun resetTrackers() = trackers.clear()
+    fun resetMana() = manaCounts.clear()
 
     /** How long the timer runs for, in minutes. Kept for the next time it is started. */
     var timerMinutes by mutableIntStateOf(
@@ -341,11 +339,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     private fun loadTime(key: String): Long? = prefs.getLong(key, -1).takeIf { it >= 0 }
 
-    private fun loadOrientation(): Orientation = when (val saved = prefs.getString(KEY_ORIENTATION, null)) {
+    private inline fun <reified T : Enum<T>> loadEnum(key: String, default: T): T =
+        enumValues<T>().firstOrNull { it.name == prefs.getString(key, null) } ?: default
+
+    private fun loadOrientation(): Orientation = when (prefs.getString(KEY_ORIENTATION, null)) {
         // Saved before the orientations were renamed.
         "HeadToHead" -> Orientation.Portrait
         "SideBySide" -> Orientation.Landscape
-        else -> Orientation.entries.firstOrNull { it.name == saved } ?: Orientation.Portrait
+        else -> loadEnum(KEY_ORIENTATION, Orientation.Portrait)
     }
 
     private fun save() {
@@ -373,7 +374,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val MAX_COUNTER = 999
         private const val MAX_HISTORY = 300
         private const val MERGE_WINDOW_MS = 3000L
-        private const val KIND_LIFE = "life"
+        internal const val KIND_LIFE = "life"
         private const val KIND_COMMANDER = "cmd:"
         private const val KEY_COUNT = "player_count"
         private const val KEY_START = "starting_life"

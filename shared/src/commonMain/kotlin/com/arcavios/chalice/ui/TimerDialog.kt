@@ -1,7 +1,5 @@
 package com.arcavios.chalice.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -9,21 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -62,56 +51,30 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     val running = state.timerEndsAt != null
     val started = running || state.timerPausedAt != null
 
-    BrandDialog(onDismiss = onDismiss) {
+    TitledDialog("Timer", onDismiss) {
         val keyboard = LocalSoftwareKeyboardController.current
-        BrandSurface {
-            Column(
-                Modifier
-                    // Scrolls the minutes into view above the keyboard, which leaves little room in landscape.
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (isLandscape()) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+        // Both are as tall as each other, so the dialog keeps its size when the timer starts.
+        if (started) {
+            Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { TimeLeft(state) }
+        } else {
+            MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (started) {
+                Chip("Reset", Modifier.weight(1f), onClick = state::resetTimer)
+            }
+            PrimaryButton(
+                when {
+                    running -> "Pause"
+                    started -> "Resume"
+                    else -> "Start"
+                },
+                Modifier.weight(1f),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        Text("TIMER", color = TextSecondary, style = LabelStyle)
-                    }
-                    RoundIconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close timer", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                }
-                HorizontalDivider(color = Hairline)
-
-                // Both are as tall as each other, so the dialog keeps its size when the timer starts.
-                if (started) {
-                    Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { TimeLeft(state) }
-                } else {
-                    MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (started) {
-                        Chip("Reset", Modifier.weight(1f), onClick = state::resetTimer)
-                    }
-                    Button(
-                        onClick = {
-                            // The minutes may still be being typed.
-                            keyboard?.hide()
-                            if (running) state.pauseTimer() else state.startTimer()
-                        },
-                        modifier = Modifier.weight(1f).height(46.dp),
-                    ) {
-                        Text(
-                            when {
-                                running -> "Pause"
-                                started -> "Resume"
-                                else -> "Start"
-                            },
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
+                // The minutes may still be being typed.
+                keyboard?.hide()
+                if (running) state.pauseTimer() else state.startTimer()
             }
         }
     }
@@ -135,15 +98,11 @@ private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, onEnter: (Int) ->
         onChange(amount)
     }
 
-    Box(
-        modifier
-            .clip(TileShape)
-            .background(Color.Black.copy(alpha = 0.35f))
-            .border(1.dp, Hairline, TileShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(Modifier.fillMaxSize()) {
-            StepZone("Remove one minute", -1, step, Modifier.weight(1f))
+    StepTile(
+        label = "minute",
+        onChange = step,
+        modifier = modifier,
+        between = {
             Column(
                 Modifier
                     .weight(1f)
@@ -164,11 +123,8 @@ private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, onEnter: (Int) ->
                 }
                 Text(if (minutes == 1) "MINUTE" else "MINUTES", color = TextSecondary, style = LabelStyle)
             }
-            StepZone("Add one minute", 1, step, Modifier.weight(1f))
-        }
-        Glyph("−", Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
-        Glyph("+", Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
-    }
+        },
+    )
 }
 
 /** Opens the keyboard with [minutes] selected, so that typing replaces it. */
@@ -232,22 +188,26 @@ private fun TimeLeft(state: GameState) {
 @Composable
 fun TimerExpiredDialog(expiredAt: Long, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = {}) {
-        BrandSurface {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("TIMER", color = TextSecondary, style = LabelStyle)
-                Text(
-                    "Timer expired at: ${formatTimeOfDay(expiredAt)}",
-                    color = Accent,
-                    fontSize = 24.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(46.dp)) {
-                    Text("OK", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text("TIMER", color = TextSecondary, style = LabelStyle)
+            Text(
+                "Timer expired at: ${formatTimeOfDay(expiredAt)}",
+                color = Accent,
+                fontSize = 24.sp,
+                lineHeight = 32.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            PrimaryButton("OK", Modifier.fillMaxWidth(), onDismiss)
         }
+    }
+}
+
+/** As tall as the [Chip] it can sit next to. */
+@Composable
+private fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = modifier.height(46.dp)) {
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

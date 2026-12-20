@@ -7,15 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,7 +30,6 @@ import com.arcavios.chalice.TapOrientation
  */
 @Composable
 fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
-    val landscape = isLandscape()
     val optionStyle = LabelStyle.copy(fontSize = 14.sp, letterSpacing = 0.3.sp)
     // Only two players can choose how they sit; more always use two facing rows.
     val twoPlayers = state.playerCount == 2
@@ -48,51 +39,32 @@ fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
         AboutDialog(version = version, onDismiss = { showAbout = false })
     }
 
-    BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (landscape) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(if (landscape) 16.dp else 20.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        Text("SETTINGS", color = TextSecondary, style = LabelStyle)
-                    }
-                    RoundIconButton(onClick = onDismiss) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close settings", tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
-                }
-                HorizontalDivider(color = Hairline)
-
-                Labeled("Orientation") {
-                    Segmented(
-                        options = Orientation.entries,
-                        selected = state.orientation,
-                        onSelect = state::changeOrientation,
-                        label = { it.label },
-                        textStyle = optionStyle,
-                        enabled = twoPlayers,
-                    )
-                    if (!twoPlayers) {
-                        Text("Only for 2-player games.", color = TextSecondary, fontSize = 13.sp)
-                    }
-                }
-
-                Labeled("Tap orientation") {
-                    Segmented(
-                        options = TapOrientation.entries,
-                        selected = state.tapOrientation,
-                        onSelect = state::changeTapOrientation,
-                        label = { "${it.label} taps" },
-                        icon = { option, color -> TapOrientationIcon(option, color) },
-                    )
-                }
-
-                Chip("About", Modifier.fillMaxWidth()) { showAbout = true }
+    TitledDialog("Settings", onDismiss) {
+        Labeled("Orientation") {
+            Segmented(
+                options = Orientation.entries,
+                selected = state.orientation,
+                onSelect = state::changeOrientation,
+                label = { it.label },
+                textStyle = optionStyle,
+                enabled = twoPlayers,
+            )
+            if (!twoPlayers) {
+                Text("Only for 2-player games.", color = TextSecondary, fontSize = 13.sp)
             }
         }
+
+        Labeled("Tap orientation") {
+            Segmented(
+                options = TapOrientation.entries,
+                selected = state.tapOrientation,
+                onSelect = state::changeTapOrientation,
+                label = { "${it.label} taps" },
+                icon = { option, color -> TapOrientationIcon(option, color) },
+            )
+        }
+
+        Chip("About", Modifier.fillMaxWidth()) { showAbout = true }
     }
 }
 

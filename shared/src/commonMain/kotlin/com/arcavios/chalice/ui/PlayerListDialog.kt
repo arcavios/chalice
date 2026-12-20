@@ -13,18 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,8 +48,7 @@ private val SwatchGap = 10.dp
 
 /** Everyone in the game: tap a color to change it, or a name to type a new one. */
 @Composable
-fun PlayersDialog(state: GameState, onDismiss: () -> Unit) {
-    val landscape = isLandscape()
+fun PlayerListDialog(state: GameState, onDismiss: () -> Unit) {
     var coloring by remember { mutableStateOf<Int?>(null) }
 
     coloring?.let { seat ->
@@ -69,25 +63,15 @@ fun PlayersDialog(state: GameState, onDismiss: () -> Unit) {
         )
     }
 
-    BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(if (landscape) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(if (landscape) 16.dp else 20.dp),
-            ) {
-                DialogHeader("PLAYERS", "Close players", onDismiss)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (seat in 0 until state.playerCount) {
-                        PlayerRow(
-                            name = state.players[seat].name,
-                            color = playerColor(state.players[seat].colorIndex),
-                            onRename = { state.renamePlayer(seat, it) },
-                            onColor = { coloring = seat },
-                        )
-                    }
-                }
+    TitledDialog("Players", onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (seat in 0 until state.playerCount) {
+                PlayerRow(
+                    name = state.players[seat].name,
+                    color = playerColor(state.players[seat].colorIndex),
+                    onRename = { state.renamePlayer(seat, it) },
+                    onColor = { coloring = seat },
+                )
             }
         }
     }
@@ -101,9 +85,7 @@ private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, on
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(TileShape)
-            .background(Color.Black.copy(alpha = 0.35f))
-            .border(1.dp, Hairline, TileShape),
+            .tile(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -113,13 +95,7 @@ private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, on
                 .semantics { contentDescription = "Color of $name" },
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape)
-            )
+            PlayerDot(color, 28.dp)
         }
         BasicTextField(
             value = text,
@@ -148,30 +124,9 @@ private fun PlayerRow(name: String, color: Color, onRename: (String) -> Unit, on
 
 @Composable
 private fun PlayerColorDialog(name: String, selected: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    BrandDialog(onDismiss = onDismiss) {
-        BrandSurface {
-            Column(
-                Modifier.padding(if (isLandscape()) 20.dp else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                DialogHeader("${name.uppercase()}'S COLOR", "Close colors", onDismiss)
-                ColorPicker(selected, onPick, Modifier.fillMaxWidth().height(170.dp))
-            }
-        }
+    TitledDialog("$name's color", onDismiss, closeDescription = "Close colors") {
+        ColorPicker(selected, onPick, Modifier.fillMaxWidth().height(170.dp))
     }
-}
-
-@Composable
-private fun DialogHeader(title: String, closeDescription: String, onClose: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) {
-            Text(title, color = TextSecondary, style = LabelStyle)
-        }
-        RoundIconButton(onClick = onClose) {
-            Icon(Icons.Rounded.Close, contentDescription = closeDescription, tint = Color.White, modifier = Modifier.size(22.dp))
-        }
-    }
-    HorizontalDivider(color = Hairline)
 }
 
 /** Every player color in two rows, as large as fits in the space given. */

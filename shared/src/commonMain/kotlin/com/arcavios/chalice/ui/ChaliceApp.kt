@@ -43,13 +43,13 @@ import kotlin.random.Random
 private val Gap = 6.dp
 
 @Composable
-fun LifeTrackerApp(state: GameState, version: String) {
+fun ChaliceApp(state: GameState, version: String) {
     // The menu doubles as the game setup screen, so it opens whenever the app starts.
     var showMenu by rememberSaveable { mutableStateOf(true) }
     var showHistory by remember { mutableStateOf(false) }
-    var showTracker by remember { mutableStateOf(false) }
+    var showMana by remember { mutableStateOf(false) }
     var showTimer by remember { mutableStateOf(false) }
-    var showPlayers by remember { mutableStateOf(false) }
+    var showPlayerList by remember { mutableStateOf(false) }
     var highlighted by remember { mutableStateOf<Int?>(null) }
     var cycling by remember { mutableStateOf(false) }
     var pickJob by remember { mutableStateOf<Job?>(null) }
@@ -105,9 +105,9 @@ fun LifeTrackerApp(state: GameState, version: String) {
                 highlight = when {
                     highlighted != index -> Highlight.None
                     cycling -> Highlight.Cycling
-                    else -> Highlight.Chosen
+                    else -> Highlight.Picked
                 },
-                onEditPlayers = { showPlayers = true },
+                onOpenPlayerList = { showPlayerList = true },
                 modifier = modifier,
             )
         }
@@ -137,13 +137,15 @@ fun LifeTrackerApp(state: GameState, version: String) {
                 showMenu = false
                 pickRandomPlayer()
             },
+            // The menu stays open behind the list.
+            onShowPlayerList = { showPlayerList = true },
             onShowHistory = {
                 showMenu = false
                 showHistory = true
             },
-            onShowTracker = {
+            onShowMana = {
                 showMenu = false
-                showTracker = true
+                showMana = true
             },
             onShowTimer = {
                 showMenu = false
@@ -157,16 +159,16 @@ fun LifeTrackerApp(state: GameState, version: String) {
         HistoryDialog(state = state, onDismiss = { showHistory = false })
     }
 
-    if (showTracker) {
-        TrackerDialog(state = state, onDismiss = { showTracker = false })
+    if (showMana) {
+        ManaDialog(state = state, onDismiss = { showMana = false })
     }
 
     if (showTimer) {
         TimerDialog(state = state, onDismiss = { showTimer = false })
     }
 
-    if (showPlayers) {
-        PlayersDialog(state = state, onDismiss = { showPlayers = false })
+    if (showPlayerList) {
+        PlayerListDialog(state = state, onDismiss = { showPlayerList = false })
     }
 
     // Last, so that it opens on top of anything else.
