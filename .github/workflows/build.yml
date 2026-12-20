@@ -26,6 +26,8 @@ jobs:
   build-android:
     name: build android
     runs-on: ubuntu-latest
+    # Holds the private signing key. Only main can use it, so pull requests are signed with a temporary debug key.
+    environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.name }}
     steps:
@@ -49,7 +51,22 @@ jobs:
         with:
           cache-provider: basic
 
+      - name: Get the signing key
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets to the release environment."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
       - name: Build release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease -Psideload=true -PversionCode=${{ env.BUILD_NUMBER }} -PversionName=${{ steps.version.outputs.name }}
 
       - name: Rename APK

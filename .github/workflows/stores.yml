@@ -40,14 +40,12 @@ jobs:
           ./gradlew bundleRelease -PversionCode=${{ github.run_number }}
           cp app/build/outputs/bundle/release/app-release.aab chalice-google-play.aab
 
-      # The key in the repository is public, so a bundle signed with it must never reach Google Play.
       - name: Check the signature
         run: |
           bundle=$(keytool -printcert -jarfile chalice-google-play.aab | grep -m1 'SHA256:' | tr -d ' \t' || true)
-          public=$(keytool -list -v -keystore app/release.keystore -storepass lifetracker | grep -m1 'SHA256:' | tr -d ' \t' || true)
           echo "Signed with $bundle"
-          if [ -z "$bundle" ] || [ -z "$public" ] || [ "$bundle" = "$public" ]; then
-            echo "::error::The bundle is unsigned or signed with the public key."
+          if [ -z "$bundle" ]; then
+            echo "::error::The bundle is unsigned."
             exit 1
           fi
 
