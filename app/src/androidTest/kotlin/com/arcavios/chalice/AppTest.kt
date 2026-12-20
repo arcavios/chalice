@@ -357,8 +357,9 @@ class AppTest {
         nameField("Ada").performImeAction()
         waitForKeyboard(shown = false)
 
-        // A blank name isn't kept, and a long one is cut short.
-        nameField("Player 2").performTextReplacement("")
+        // A blank name isn't kept, even when deleted letter by letter, and a long one is cut short.
+        nameField("Player 2").performTextReplacement("P")
+        nameField("P").performTextReplacement("")
         compose.onAllNodes(hasSetTextAction())[1].performImeAction()
         nameField("Player 2").assertIsDisplayed()
         nameField("Player 2").performTextReplacement("A name that is far too long")
