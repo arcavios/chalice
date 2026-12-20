@@ -24,12 +24,13 @@ import java.io.File
 class PhoneRobot(private val compose: ComposeTestRule) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private var scenario: ActivityScenario<MainActivity>? = null
+    private var closingFullScreenTip = false
 
     /** Opens the app as if newly installed. */
     fun start() {
         // Android's own tip about full-screen apps would cover this one, and an emulator hides its keyboard. Android reads the
-        // first setting a moment later, and if the app is full screen before then the tip still shows, so closeMessages() also
-        // closes the tip.
+        // first setting a moment later, and if the app is full screen before then the tip still shows, even after the setting
+        // is read, so closeMessages() also closes the tip.
         shell("settings put secure immersive_mode_confirmations confirmed")
         shell("settings put secure show_ime_with_hard_keyboard 1")
         instrumentation.targetContext.getSharedPreferences("game", Context.MODE_PRIVATE).edit().clear().commit()
@@ -120,15 +121,32 @@ class PhoneRobot(private val compose: ComposeTestRule) {
 
     /**
      * Closes Android's own windows that cover the app and take its focus:
-     * - Its tip about full-screen apps, with "Got it", after which Android doesn't show it again.
+     * - Its tip about full-screen apps. See [closeFullScreenTip].
      * - On a slow computer, its message that another part of Android stopped responding, such as the home screen, with
      *   "Close app". Android then starts that part again. One about this app stays, and fails the test.
      */
     private fun closeMessages() {
         val window = windowOnTop()
-        if ("ImmersiveModeConfirmation" in window) return click("android:id/ok")
+        if ("ImmersiveModeConfirmation" in window) return closeFullScreenTip()
+        if (closingFullScreenTip) {
+            // Closing the tip may have left the setting at no, which would show the tip again.
+            shell("settings put secure immersive_mode_confirmations confirmed")
+            closingFullScreenTip = false
+        }
         val app = window.substringAfter("Application Not Responding: ", "").ifEmpty { window.substringAfter("Application Error: ", "") }
         if (app.isNotEmpty() && instrumentation.targetContext.packageName !in app) click("android:id/aerr_close")
+    }
+
+    /**
+     * Android hides its tip about full-screen apps from accessibility, so its "Got it" can't be found to tap. But it closes
+     * the tip when the setting that it was seen changes from no to yes. Android reads the setting a moment after it changes,
+     * so this flips it each time it is called, and [waitFor] calls it until the tip is gone.
+     */
+    private fun closeFullScreenTip() {
+        closingFullScreenTip = true
+        val setting = "secure immersive_mode_confirmations"
+        if (shell("settings get $setting").trim() == "confirmed") shell("settings delete $setting")
+        else shell("settings put $setting confirmed")
     }
 
     private fun click(viewId: String) {
