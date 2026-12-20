@@ -272,7 +272,7 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
 
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("DIE SIZE", color = TextSecondary, style = LabelStyle)
+            DialogHeader("Die size", onDismiss)
             OutlinedTextField(
                 value = text,
                 onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
@@ -285,7 +285,7 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
                 shape = SmallTileShape,
                 modifier = Modifier.fillMaxWidth(),
             )
-            RollButtons("Cancel", onDismiss, "Roll", roll, canRoll = sides != null)
+            RollButton("Roll", roll, enabled = sides != null)
         }
     }
 }
@@ -315,15 +315,6 @@ private fun RollResultDialog(
             }
             RollButton(againLabel, onAgain)
         }
-    }
-}
-
-@Composable
-private fun RollButtons(dismissLabel: String, onDismiss: () -> Unit, rollLabel: String, onRoll: () -> Unit, canRoll: Boolean = true) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = onDismiss) { Text(dismissLabel, color = TextSecondary) }
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = onRoll, enabled = canRoll) { Text(rollLabel, fontWeight = FontWeight.SemiBold) }
     }
 }
 

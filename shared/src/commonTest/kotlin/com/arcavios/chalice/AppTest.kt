@@ -246,7 +246,9 @@ class AppTest : ScreenTest() {
         label("Close d20").assertIsDisplayed()
         tapText("Roll Again")
         sees("DIE SIZE")
-        tapText("Cancel")
+        assertEquals(0, count(hasText("Cancel")), "an X, not a Cancel button")
+        tapLabel("Close die size")
+        assertEquals(0, count(hasText("DIE SIZE")))
 
         tapText("coin")
         assertRolled("COIN") { it == "heads" || it == "tails" }
