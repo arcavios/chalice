@@ -262,7 +262,9 @@ class AppTest : ScreenTest() {
     fun historyListsWhatHappened() = game {
         openHistory()
         sees("Nothing has happened yet this game.")
-        tapText("Close")
+        assertEquals(0, count(hasText("Close")), "an X, not a Close button")
+        tapLabel("Close history")
+        assertEquals(0, count(hasText("HISTORY")))
         tap(lifeHint("+", seat = 1))
         openHistory()
         sees("Life")

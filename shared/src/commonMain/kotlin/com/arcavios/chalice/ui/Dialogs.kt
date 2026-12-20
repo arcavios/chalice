@@ -36,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -353,12 +352,9 @@ private fun Wordmark() {
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.padding(vertical = 24.dp)) {
-            Text(
-                "HISTORY",
-                color = TextSecondary,
-                style = LabelStyle,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                DialogHeader("History", onDismiss)
+            }
             Spacer(Modifier.height(12.dp))
             if (state.history.isEmpty()) {
                 Text(
@@ -367,16 +363,11 @@ fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                 )
             } else {
-                // Shrinks to leave room for the Close button on a short landscape screen.
+                // Shrinks to keep the header on a short landscape screen.
                 LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
                     items(state.history.asReversed()) { entry -> HistoryRow(state, entry) }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
-            ) { Text("Close") }
         }
     }
 }
