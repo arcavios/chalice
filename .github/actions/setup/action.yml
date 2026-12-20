@@ -9,6 +9,11 @@ inputs:
     description: Whether this job keeps what it downloaded for later runs. Only for a job that needs all of it.
     default: "false"
 
+outputs:
+  current:
+    description: Whether the downloads kept from earlier are exactly the ones the build files ask for now.
+    value: ${{ steps.save.outputs.cache-hit || steps.restore.outputs.cache-hit }}
+
 runs:
   using: composite
   steps:
@@ -25,7 +30,8 @@ runs:
 
     # After a build file changes, this starts from the newest older copy and only downloads what is new.
     # On a Mac it includes the iPhone compiler and the libraries it prepares, which take minutes to prepare again.
-    - if: ${{ inputs.save == 'true' }}
+    - id: save
+      if: ${{ inputs.save == 'true' }}
       uses: actions/cache@v6
       with:
         path: |
@@ -35,7 +41,8 @@ runs:
         key: ${{ inputs.cache }}-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
         restore-keys: ${{ inputs.cache }}-${{ runner.os }}-
 
-    - if: ${{ inputs.save != 'true' }}
+    - id: restore
+      if: ${{ inputs.save != 'true' }}
       uses: actions/cache/restore@v6
       with:
         path: |

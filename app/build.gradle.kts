@@ -25,11 +25,6 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // -Ppart=1/2 runs only the first half of the screen tests.
-        (project.findProperty("part") as String?)?.let {
-            testInstrumentationRunnerArguments["filter"] = "com.arcavios.chalice.PartFilter"
-            testInstrumentationRunnerArguments["part"] = it
-        }
         // CI passes the version of the APK on GitHub. On Google Play, raise this by hand for each release.
         versionName = project.findProperty("versionName") as String? ?: "0.0.1"
     }
@@ -95,6 +90,14 @@ dependencies {
 // The page with the screenshots the tests take, even if a test fails.
 val screenshotsPage = tasks.register<Exec>("screenshotsPage") {
     workingDir = rootDir
-    commandLine("./screenshots-page.sh", "android", "app/build/outputs/managed_device_android_test_additional_output")
+    commandLine("./screenshots-page.sh", "android", "shared/build/screenshots/android", "app/build/outputs/managed_device_android_test_additional_output")
 }
 tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(screenshotsPage) }
+
+// Downloads and builds what the tests on a phone need, without running them (see downloads.yml).
+tasks.register("prepareTestsAndroid") {
+    dependsOn("assembleDebug", "assembleDebugAndroidTest")
+    // What Gradle runs them with, which it otherwise only downloads once they start.
+    val runner = configurations.named { it == "unified-test-platform-gradle-work-action" }
+    doLast { runner.forEach { it.files } }
+}

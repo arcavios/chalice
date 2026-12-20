@@ -19,7 +19,7 @@ different=$(
 )
 if [ -n "$different" ]; then
   echo "$different"
-  echo "Add the missing screenshot to the other phone's AppTest, or list it as an exception in compare-screenshots.sh."
+  echo "Add the missing screenshot to the other phone's PhoneTest, or list it as an exception in compare-screenshots.sh."
   exit 1
 fi
 echo "Both phones have the same $(echo "$android" | wc -l | tr -d ' ') screenshots."

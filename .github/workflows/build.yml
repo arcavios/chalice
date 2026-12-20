@@ -1,6 +1,7 @@
 name: Build apps
 
-# Merging into main builds both apps and tests every screen (see test.yml). If it all passes, they become a GitHub release.
+# Merging into main builds both apps. If both build, they become a GitHub release. The tests ran before merging, on the pull
+# request (see unit-tests.yml and test.yml).
 # To only build another branch, use "Run workflow" on GitHub's Actions page. The apps are then downloadable artifacts.
 on:
   push:
@@ -120,16 +121,11 @@ jobs:
           path: chalice.ipa
           if-no-files-found: error
 
-  # Every screen on both phones, before anything is released.
-  test:
-    if: github.event_name == 'push'
-    uses: ./.github/workflows/test.yml
-
-  # Every merge that passes the tests becomes a release, so
+  # Every merge that builds becomes a release, so
   # .../releases/latest/download/chalice.apk (or .ipa) always serves the newest build.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-android, build-ios, test]
+    needs: [build-android, build-ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -2,7 +2,6 @@ package com.arcavios.chalice
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
@@ -12,36 +11,22 @@ import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
- * Every feature of the app, used on a phone. The tests also take the screenshots for the gallery.
- * The rules behind the screens are covered by GameStateTest in the shared module.
+ * Every feature of the app, used on both phones. The tests also take the screenshots for the gallery.
+ * The rules behind the screens are in GameStateTest, and what only a real phone can do is in each phone's PhoneTest.
  */
-@RunWith(AndroidJUnit4::class)
-class AppTest {
-    @get:Rule
-    val compose = createEmptyComposeRule()
-    private val app = AppRobot(compose)
-
+class AppTest : ScreenTest() {
     /** The panel of the randomly picked player, which has an outline. */
     private val picked = hasStateDescription("Picked")
-
-    @After
-    fun close() = app.close()
 
     // Life totals
 
@@ -56,6 +41,21 @@ class AppTest {
     }
 
     @Test
+    fun aRecentLifeChangeFades() = game {
+        tap(lifeHint("+", seat = 1))
+        // It stays on screen as invisible text, so this compares what is drawn.
+        val shown = picture()
+        play(500)
+        assertContentEquals(shown, picture())
+        play(1500)
+        val faded = picture()
+        assertFalse(shown.contentEquals(faded), "it is gone")
+        play(1000)
+        assertContentEquals(faded, picture())
+        sees("21")
+    }
+
+    @Test
     fun holdingKeepsChangingLifeFaster() = game {
         hold(lifeHint("+", seat = 1), millis = 1000)
         sees("23")
@@ -67,7 +67,7 @@ class AppTest {
     fun aDriftingHoldDoesNotOpenTheCounters() = game {
         hold(lifeHint("+", seat = 1), millis = 2000, drift = 300f)
         assertEquals(0, count(hasContentDescription("Change color")))
-        assertEquals(1, count(hasText("20")))
+        sees(1, "20")
     }
 
     @Test
@@ -75,7 +75,7 @@ class AppTest {
         hold(lifeHint("−", seat = 1), millis = 3000)
         // The true minus sign, on the total as on the hints, which both stay.
         sees("−7")
-        assertEquals(2, count(hasText("−")))
+        sees(2, "−")
         screenshot("Board", "2 below zero life")
         repeat(8) { tap(lifeHint("+", seat = 1)) }
         sees("1")
@@ -85,23 +85,26 @@ class AppTest {
 
     @Test
     fun swipingDownOpensTheCounters() = game {
-        text("PLAYER 2").assertIsDisplayed()
-        compose.onAllNodes(hasText("20"))[1].performTouchInput { swipeDown(endY = bottom + 200f, durationMillis = 200) }
-        compose.waitForIdle()
+        sees("PLAYER 2")
+        all(hasText("20"))[1].performTouchInput { swipeDown(endY = bottom + 200f, durationMillis = 200) }
+        play()
         label("Change color").assertIsDisplayed()
     }
 
     @Test
     fun countersShowAsBadges() = game {
         openCounters("Player 2")
-        // Poison, energy, experience, commander tax, then commander damage from player 1.
-        for (row in 0..4) {
+        fun add(row: Int) {
             counterButton("+", row).performScrollTo()
+            play()
             tap(counterButton("+", row))
         }
-        counterButton("+", 1).performScrollTo()
-        tap(counterButton("+", 1))
-        tap(text("City's Blessing").performScrollTo())
+        // Poison, energy, experience, commander tax, then commander damage from player 1.
+        for (row in 0..4) add(row)
+        add(1)
+        text("City's Blessing").performScrollTo()
+        play()
+        tapText("City's Blessing")
         screenshot("Player panel", "1 counters")
         tapLabel("Close")
         for (badge in listOf("POISON  1", "ENERGY  2", "EXP  1", "TAX  1", "CMDR  1", "BLESSING")) sees(badge)
@@ -115,14 +118,14 @@ class AppTest {
         openCounters("Player 2")
         tapText("Monarch")
         tapLabel("Close")
-        assertTrue("player 2 has it", isOnBottomPanel("MONARCH"))
+        assertTrue(isOnBottomPanel("MONARCH"), "player 2 has it")
         tapText("MONARCH")
         screenshot("Player panel", "3 pass the monarch")
         tapText("Player 1")
-        assertTrue("player 1 has it", !isOnBottomPanel("MONARCH"))
+        assertFalse(isOnBottomPanel("MONARCH"), "player 1 has it")
         tapText("MONARCH")
         tapText("Nobody")
-        assertEquals(0, count(hasText("MONARCH")))
+        sees(0, "MONARCH")
     }
 
     @Test
@@ -137,11 +140,12 @@ class AppTest {
     fun colorsOpenFacingTheirPlayer() = game {
         openColors("Player 1")
         openColors("Player 2")
-        val (top, bottom) = List(2) { compose.onAllNodes(hasContentDescription("Emerald"))[it] to compose.onAllNodes(hasContentDescription("Amethyst"))[it] }
+        val (topEmerald, bottomEmerald) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }
+        val (topAmethyst, bottomAmethyst) = List(2) { bounds(all(hasContentDescription("Amethyst"))[it]) }
         // Each picker is in its own half of the screen, and reads left to right for the player sitting there.
-        assertTrue(bounds(top.first).bottom < bounds(bottom.first).top)
-        assertTrue("upside down for the top player", bounds(top.first).left > bounds(top.second).left)
-        assertTrue("upright for the bottom player", bounds(bottom.first).left < bounds(bottom.second).left)
+        assertTrue(topEmerald.bottom < bottomEmerald.top)
+        assertTrue(topEmerald.left > topAmethyst.left, "upside down for the top player")
+        assertTrue(bottomEmerald.left < bottomAmethyst.left, "upright for the bottom player")
         screenshot("Player panel", "4 colors")
     }
 
@@ -149,68 +153,73 @@ class AppTest {
     fun pickingAColorClosesThePicker() = game {
         openColors("Player 1")
         tapLabel("Jade")
-        assertEquals(2, count(hasText("20")))
+        sees(2, "20")
+        // Without the ripple of the tap.
+        play(1000)
         screenshot("Player panel", "5 after picking jade")
         openColors("Player 1")
         label("Jade, selected").assertIsDisplayed()
         tapLabel("Close")
-        assertEquals(2, count(hasText("20")))
+        sees(2, "20")
     }
 
     // The main menu
 
     @Test
-    fun theMenuOpensWithTheApp() {
-        app.start()
-        app.sees("NEW GAME")
-        app.screenshot("Menu", "1 main menu")
-        app.tapLabel("Close menu")
-        assertEquals(0, app.count(hasText("NEW GAME")))
-        app.openMenu()
-        app.sees("NEW GAME")
+    fun theMenuOpensWithTheApp() = app {
+        sees("NEW GAME")
+        screenshot("Menu", "1 main menu")
+        tapLabel("Close menu")
+        sees(0, "NEW GAME")
+        openMenu()
+        sees("NEW GAME")
     }
 
     @Test
-    fun newGamesTakeTheChosenPlayersAndLife() {
-        app.start()
+    fun newGamesTakeTheChosenPlayersAndLife() = app {
         for (players in 3..6) {
-            app.newGame(players, life = if (players % 2 == 0) 40 else 30)
-            assertEquals(players, app.count(hasText(if (players % 2 == 0) "40" else "30")))
-            app.openColors("Player 1")
-            app.openColors("Player $players")
-            app.screenshot("Player counts", "$players players")
-            app.openMenu()
+            val life = if (players % 2 == 0) 40 else 30
+            newGame(players, life)
+            sees(players, "$life")
+            openColors("Player 1")
+            openColors("Player $players")
+            screenshot("Player counts", "$players players")
+            openMenu()
         }
     }
 
     @Test
-    fun newGamesDoNotPickAPlayer() {
-        app.start()
-        app.newGame()
-        // Long enough for a pick to have landed on someone.
-        compose.mainClock.advanceTimeBy(2500)
-        assertEquals(0, app.count(picked))
-    }
-
-    @Test
-    fun aNewGameStopsAPick() = game {
-        openMenu()
-        tapText("player")
-        compose.mainClock.advanceTimeBy(2500)
+    fun aRandomPlayerIsPickedForAMoment() = game {
+        pickAPlayer()
+        play(2500)
         assertEquals(1, count(picked))
-        openMenu()
-        newGame()
+        screenshot("Board", "3 random player")
+        play(4000)
         assertEquals(0, count(picked))
     }
 
     @Test
-    fun aRandomPlayerIsPicked() = game {
+    fun newGamesDoNotPickAPlayer() = app {
+        newGame()
+        // Long enough for a pick to have landed on someone.
+        play(2500)
+        assertEquals(0, count(picked))
+    }
+
+    @Test
+    fun aNewGameStopsAPick() = game {
+        // Before it lands on someone.
+        pickAPlayer()
         openMenu()
-        tapText("player")
-        compose.mainClock.advanceTimeBy(2500)
+        newGame()
+        play(2500)
+        assertEquals(0, count(picked))
+        // And after.
+        pickAPlayer()
+        play(2500)
         assertEquals(1, count(picked))
-        screenshot("Board", "3 random player")
-        compose.mainClock.advanceTimeBy(4000)
+        openMenu()
+        newGame()
         assertEquals(0, count(picked))
     }
 
@@ -226,9 +235,9 @@ class AppTest {
         tapText("Close")
 
         tapText("dN")
-        field().performTextReplacement("1")
+        type(field(), "1")
         text("Roll").assertIsNotEnabled()
-        field().performTextReplacement("20")
+        type(field(), "20")
         screenshot("Menu", "3 die size")
         tapText("Roll")
         assertRolled("D20") { it.toInt() in 1..20 }
@@ -267,7 +276,7 @@ class AppTest {
         openMana()
         sees("27")
         tapText("Reset")
-        assertEquals(Mana.entries.size, count(hasText("0")))
+        sees(Mana.entries.size, "0")
     }
 
     // The timer
@@ -282,11 +291,16 @@ class AppTest {
         sees("48")
         screenshot("Timer", "1 setting the minutes")
         tapText("Start")
-        assertEquals(1, count(textMatching(Regex("4[78]:\\d\\d"))))
+        sees("48:00")
+        later(61_000)
+        sees("46:59")
         tapText("Pause")
+        later(60_000)
+        sees("46:59")
         screenshot("Timer", "2 paused")
         tapText("Resume")
-        sees("Pause")
+        later(60_000)
+        sees(Regex("45:5\\d"))
         tapText("Reset")
         sees("48")
     }
@@ -294,54 +308,53 @@ class AppTest {
     @Test
     fun theTimersMinutesCanBeTyped() = game {
         openTimer()
-        fun type(minutes: String) {
-            // The middle neither adds nor removes a minute.
-            tapText("MINUTES")
-            waitForKeyboard(shown = true)
-            field().performTextReplacement(minutes)
-        }
+        // The middle neither adds nor removes a minute.
         tapText("MINUTES")
         sees("50")
-        waitForKeyboard(shown = true)
-        // Typing replaces the number instead of adding to it.
-        field().performTextInput("90")
-        screenshot("Timer", "4 typing the minutes")
-        field().performImeAction()
-        waitForKeyboard(shown = false)
+        type(field(), "90")
+        pressDone(field())
         sees("90")
 
         // A blank one isn't kept, and a long one is cut to the most the timer can do.
-        type("")
-        field().performImeAction()
+        tapText("MINUTES")
+        type(field(), "")
+        pressDone(field())
         sees("90")
-        type("999")
+        tapText("MINUTES")
+        type(field(), "999")
         tapLabel("Remove one minute")
         sees("239")
-        type("5")
+        tapText("MINUTES")
+        type(field(), "5")
         tapText("Start")
-        waitForKeyboard(shown = false)
-        assertEquals(1, count(textMatching(Regex("5:00|4:5\\d"))))
+        sees("5:00")
     }
 
     @Test
-    fun theTimersMinutesCanBeTypedSideBySide() {
-        app.start { putString("orientation", "Landscape") }
-        app.waitForLandscape()
-        app.tapText("Timer")
-        app.tapText("MINUTES")
-        app.waitForKeyboard(shown = true)
-        app.field().assertIsDisplayed()
-        app.screenshot("Side by side", "5 typing the minutes")
-    }
-
-    @Test
-    fun theTimerWarnsWhenItRunsOut() {
-        app.start { putLong("timer_ends_at", System.currentTimeMillis() - 1000) }
+    fun theTimerWarnsWhenItRunsOut() = game {
         val warning = hasText("Timer expired at:", substring = true)
-        assertEquals(1, app.count(warning))
-        app.screenshot("Timer", "3 expired")
-        app.tapText("OK")
-        assertEquals(0, app.count(warning))
+        openTimer()
+        tapText("Start")
+        tapLabel("Close timer")
+        later(49 * MINUTE)
+        assertEquals(0, count(warning))
+        later(MINUTE)
+        assertEquals(1, count(warning))
+        play()
+        screenshot("Timer", "3 expired")
+        tapText("OK")
+        assertEquals(0, count(warning))
+    }
+
+    @Test
+    fun theTimerKeepsRunningWhileTheAppIsClosed() = game {
+        openTimer()
+        tapText("Start")
+        later(MINUTE)
+        restart()
+        tapText("Timer")
+        sees(Regex("48:5\\d"))
+        sees("Pause")
     }
 
     // The player list
@@ -350,19 +363,15 @@ class AppTest {
     fun namesAreTypedInThePlayerList() = game {
         openPlayerList()
         screenshot("Player list", "1 two players")
-        tap(nameField("Player 1"))
-        waitForKeyboard(shown = true)
-        screenshot("Player list", "2 typing")
-        nameField("Player 1").performTextReplacement("Ada")
-        nameField("Ada").performImeAction()
-        waitForKeyboard(shown = false)
+        type(nameField("Player 1"), "Ada")
+        pressDone(nameField("Ada"))
 
         // A blank name isn't kept, even when deleted letter by letter, and a long one is cut short.
-        nameField("Player 2").performTextReplacement("P")
-        nameField("P").performTextReplacement("")
-        compose.onAllNodes(hasSetTextAction())[1].performImeAction()
+        type(nameField("Player 2"), "P")
+        type(nameField("P"), "")
+        pressDone(all(hasSetTextAction())[1])
         nameField("Player 2").assertIsDisplayed()
-        nameField("Player 2").performTextReplacement("A name that is far too long")
+        type(nameField("Player 2"), "A name that is far too long")
         nameField("A name that is far t").assertIsDisplayed()
         tapLabel("Close players")
         tapLabel("Close menu")
@@ -375,7 +384,7 @@ class AppTest {
         tapText("PLAYER 1")
         sees("PLAYERS")
         screenshot("Player list", "5 from the counters")
-        nameField("Player 1").performTextReplacement("Ada")
+        type(nameField("Player 1"), "Ada")
         tapLabel("Close players")
         // Back to the counters, with the new name.
         sees("ADA")
@@ -389,43 +398,42 @@ class AppTest {
         sees("PLAYER 2'S COLOR")
         screenshot("Player list", "3 colors")
         tapLabel("Amber")
-        assertEquals(0, count(hasText("PLAYER 2'S COLOR")))
+        sees(0, "PLAYER 2'S COLOR")
         tapLabel("Color of Player 2")
         label("Amber, selected").assertIsDisplayed()
     }
 
     @Test
-    fun thePlayerListShowsEveryoneInTheGame() {
-        app.start()
-        app.newGame(players = 6)
-        app.openPlayerList()
-        assertEquals(6, app.count(hasContentDescription("Color of", substring = true)))
-        app.tap(app.nameField("Player 6"))
-        app.waitForKeyboard(shown = true)
-        app.screenshot("Player list", "4 six players")
+    fun thePlayerListShowsEveryoneInTheGame() = app {
+        newGame(players = 6)
+        openPlayerList()
+        assertEquals(6, count(hasContentDescription("Color of", substring = true)))
     }
 
     // Settings
 
     @Test
-    fun twoPlayersCanSitSideBySide() = game {
+    fun sittingSideBySideTurnsTheScreen() = game {
+        assertFalse(wantsLandscape)
         openSettings()
         tapText("Landscape")
-        waitForLandscape()
+        assertTrue(wantsLandscape)
+        tapText("Portrait")
+        assertFalse(wantsLandscape)
+    }
+
+    @Test
+    fun twoPlayersCanSitSideBySide() = app(saved = { putString("orientation", "Landscape") }, landscape = true) {
+        screenshot("Side by side", "2 main menu")
+        tapLabel("Settings")
         screenshot("Side by side", "1 settings")
         tapLabel("Close settings")
-        screenshot("Side by side", "2 main menu")
-        tapLabel("Edit players")
-        tap(nameField("Player 2"))
-        waitForKeyboard(shown = true)
-        nameField("Player 2").assertIsDisplayed()
-        screenshot("Side by side", "3 typing a name")
-        nameField("Player 2").performImeAction()
-        waitForKeyboard(shown = false)
-        tapLabel("Close players")
         tapLabel("Close menu")
         openColors("Player 1")
         openColors("Player 2")
+        val (left, right) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }
+        assertTrue(left.right < right.left)
+        assertEquals(left.top, right.top, "both are upright")
         screenshot("Side by side", "4 colors")
     }
 
@@ -442,18 +450,17 @@ class AppTest {
     }
 
     @Test
-    fun orientationIsOnlyForTwoPlayers() {
-        app.start()
-        app.newGame(players = 3)
-        app.openSettings()
-        app.sees("Only for 2-player games.")
+    fun orientationIsOnlyForTwoPlayers() = app {
+        newGame(players = 3)
+        openSettings()
+        sees("Only for 2-player games.")
     }
 
     @Test
     fun aboutShowsTheVersionAndPolicy() = game {
         openSettings()
         tapText("About")
-        assertEquals(1, count(textMatching(Regex("Chalice \\d+\\.\\d+\\.\\d+"))))
+        sees("Chalice 1.2.3")
         sees("Privacy Policy")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
         screenshot("Menu", "6 about")
@@ -462,55 +469,54 @@ class AppTest {
     // Saving
 
     @Test
-    fun aColdStartIsAFreshGameWithTheSameSettings() {
-        app.start()
-        app.newGame(life = 40)
-        app.tap(app.lifeHint("+", seat = 1))
-        app.sees("41")
-        app.openColors("Player 1")
-        app.tapLabel("Garnet")
-        app.restart()
-        app.tapLabel("Close menu")
-        assertEquals(2, app.count(hasText("40")))
-        app.openColors("Player 1")
-        app.label("Sapphire, selected").assertIsDisplayed()
+    fun aColdStartIsAFreshGameWithTheSameSettings() = app {
+        newGame(life = 40)
+        tap(lifeHint("+", seat = 1))
+        sees("41")
+        openColors("Player 1")
+        tapLabel("Garnet")
+        restart()
+        tapLabel("Close menu")
+        sees(2, "40")
+        openColors("Player 1")
+        label("Sapphire, selected").assertIsDisplayed()
     }
 
     @Test
-    fun theGameStaysWhileTheAppIsOpen() = game {
-        tap(lifeHint("+", seat = 1))
-        openCounters("Player 1")
-        tapText("PLAYER 1")
-        nameField("Player 1").performTextReplacement("Ada")
+    fun aNewGameKeepsTheNames() = game {
+        openPlayerList()
+        type(nameField("Player 1"), "Ada")
         tapLabel("Close players")
-        tapLabel("Change color")
-        tapLabel("Garnet")
-        rebuild()
-        sees("21")
-        openColors("Ada")
-        label("Garnet, selected").assertIsDisplayed()
-        openMenu()
         newGame()
         sees("ADA")
     }
 
+    /** The app as it opens, with anything [saved] already in place. */
+    private fun app(saved: GameStore.Editor.() -> Unit = {}, landscape: Boolean = false, test: AppRobot.() -> Unit) =
+        runOnPhone(landscape) {
+            AppRobot(this).apply {
+                store.edit(saved)
+                start()
+                test()
+            }
+        }
+
     /** A two-player game at 20 life, with the menu closed. */
-    private fun game(test: AppRobot.() -> Unit) {
-        app.start()
-        app.tapLabel("Close menu")
-        app.test()
+    private fun game(test: AppRobot.() -> Unit) = app {
+        tapLabel("Close menu")
+        test()
     }
 
-    private fun isOnBottomPanel(text: String) = app.bounds(app.text(text)).top > app.bounds(app.label("Game menu")).center.y
+    private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 
-    private fun assertRolled(title: String, valid: (String) -> Boolean) {
+    private fun AppRobot.assertRolled(title: String, valid: (String) -> Boolean) {
         // The result sits in a container of its own, below the title.
-        val results = compose.onAllNodes(hasParent(hasAnySibling(hasText(title))) and !hasClickAction()).fetchSemanticsNodes()
+        val results = all(hasParent(hasAnySibling(hasText(title))) and !hasClickAction()).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.single()?.text }
-        assertTrue("$title gave $results", results.size == 1 && valid(results.single()))
+        assertTrue(results.size == 1 && valid(results.single()), "$title gave $results")
     }
 
-    private fun textMatching(pattern: Regex) = SemanticsMatcher("text matches $pattern") { node ->
-        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { pattern.matches(it.text) }
+    private companion object {
+        const val MINUTE = 60_000L
     }
 }
