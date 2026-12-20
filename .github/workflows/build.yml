@@ -41,15 +41,10 @@ jobs:
           last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
           echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup
         with:
-          distribution: temurin
-          java-version: 17
-
-      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
+          cache: build
+          save: true
 
       - name: Get the signing key
         if: github.ref == 'refs/heads/main'
@@ -97,21 +92,10 @@ jobs:
           last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
           echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup
         with:
-          distribution: temurin
-          java-version: 17
-
-      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
-
-      # The Kotlin/Native compiler, which Gradle downloads separately.
-      - uses: actions/cache@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
+          cache: build
+          save: true
 
       - name: Build release app
         run: |

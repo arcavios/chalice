@@ -33,13 +33,12 @@ xcode() {
     -derivedDataPath "$output" 2>&1 | { grep -v IDELaunchParametersSnapshot || true; }
 }
 
-# A phone of its own, so the tests leave the others alone. It starts while the app is being built.
+# A phone of its own, so the tests leave the others alone.
 xcrun simctl list devices available | grep "^ *$phone (" > /dev/null || xcrun simctl create "$phone" "iPhone 17"
 trap 'xcrun simctl shutdown "$phone" 2>/dev/null || true' EXIT
-xcrun simctl bootstatus "$phone" -b > /dev/null &
-starting=$!
 xcode build-for-testing
-wait $starting
+# Not during the build: GitHub's Macs are too small for both, which made the build four times slower.
+xcrun simctl bootstatus "$phone" -b > /dev/null
 # Otherwise a tip about typing covers the keyboard the first time it opens.
 xcrun simctl spawn "$phone" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 
@@ -54,5 +53,5 @@ if [ "$expected" -gt 0 ] && [ "${ran:-0}" -ne "$expected" ]; then
   echo "error: ${ran:-0} of $expected tests ran. Is every file in ChaliceUITests part of the Xcode project?"
   status=1
 fi
-./gradlew --quiet screenshotsIos
+./screenshots-page.sh ios "$output/screenshots"
 exit $status

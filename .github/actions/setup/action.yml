@@ -1,0 +1,46 @@
+name: Set up
+description: Java, Gradle and everything they download, which is kept between runs.
+
+inputs:
+  cache:
+    description: Which downloads to use, "tests" or "build". They need different libraries.
+    required: true
+  save:
+    description: Whether this job keeps what it downloaded for later runs. Only for a job that needs all of it.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 17
+
+    # Checks the Gradle wrapper. Its own cache finds nothing once a build file changes, so the steps below are used instead.
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic
+        cache-disabled: true
+
+    # After a build file changes, this starts from the newest older copy and only downloads what is new.
+    # On a Mac it includes the iPhone compiler and the libraries it prepares, which take minutes to prepare again.
+    - if: ${{ inputs.save == 'true' }}
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.konan
+        key: ${{ inputs.cache }}-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: ${{ inputs.cache }}-${{ runner.os }}-
+
+    - if: ${{ inputs.save != 'true' }}
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.konan
+        key: ${{ inputs.cache }}-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: ${{ inputs.cache }}-${{ runner.os }}-
