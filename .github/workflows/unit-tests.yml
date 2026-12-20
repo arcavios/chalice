@@ -1,0 +1,60 @@
+name: Unit tests
+
+# Opening or reopening a pull request, and every push to its branch, tests the rules of the app. The screen tests take much
+# longer, so they run after merging (see build.yml), or by hand for any branch (see test.yml).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its tests still running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The rules, limits and what is saved, without a phone.
+  unit-tests-android:
+    name: unit tests android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          cache: tests
+          save: true
+
+      - name: Run the tests
+        run: ./gradlew :shared:testAndroidHostTest
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: unit-test-reports-android
+          path: shared/build/reports/tests
+
+  # The same rules on a virtual iPhone, which only a Mac can run.
+  unit-tests-ios:
+    name: unit tests ios
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          cache: tests
+          save: true
+
+      - name: Run the tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: unit-test-reports-ios
+          path: shared/build/reports/tests

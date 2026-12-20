@@ -1,21 +1,19 @@
 name: Build apps
 
-# Pull requests into main build both apps and offer them as downloadable artifacts.
-# Merging into main builds again and publishes a GitHub release with both.
+# Merging into main builds both apps and tests every screen (see test.yml). If it all passes, they become a GitHub release.
+# To only build another branch, use "Run workflow" on GitHub's Actions page. The apps are then downloadable artifacts.
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a PR cancels its build still running; builds of main always finish.
+# One at a time, so that releases come out in order. A build that has started always finishes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 # Always goes up, as Android only installs an update with a higher number.
 env:
@@ -26,7 +24,7 @@ jobs:
   build-android:
     name: build android
     runs-on: ubuntu-latest
-    # Holds the private signing key. Only main can use it, so pull requests are signed with a temporary debug key.
+    # Holds the private signing key. Only main can use it, so other branches are signed with a temporary debug key.
     environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.name }}
@@ -122,17 +120,23 @@ jobs:
           path: chalice.ipa
           if-no-files-found: error
 
-  # Every build of main becomes a release, so
+  # Every screen on both phones, before anything is released.
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/test.yml
+
+  # Every merge that passes the tests becomes a release, so
   # .../releases/latest/download/chalice.apk (or .ipa) always serves the newest build.
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-android, build-ios]
+    needs: [build-android, build-ios, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: chalice-{android,ios}
           merge-multiple: true
 
       - name: Publish release
