@@ -25,4 +25,3 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   `app/build/screenshots/index.html`. It needs Java 17 and the Android SDK.
 - `.github/workflows/test.yml` runs them as **unit tests** and **test android** on every new pull request and every push
   to one. Its **screenshots** artifact is the same page.
-- iOS is built for every pull request, but not tested.

@@ -45,12 +45,6 @@ after 7 days until you refresh it with the same tool. Requires iOS 16 or newer.
 
 If you find a bug 🐛 please open a [bug report](https://github.com/arcavios/chalice/issues/new?labels=bug). If you have an idea for an improvement or new feature 🚀 please open a [feature request](https://github.com/arcavios/chalice/issues/new?labels=enhancement).
 
-## Development
-
-Every change to a pull request runs the tests on a virtual phone and saves screenshots of the whole app, which you can download from the
-**screenshots** artifact of the [latest runs](https://github.com/arcavios/chalice/actions/workflows/test.yml). Changes to the app
-come with changes to its tests; [CLAUDE.md](CLAUDE.md) explains how to write and run them.
-
 ## Credits
 
 The code is available under the [MIT License](LICENSE).
