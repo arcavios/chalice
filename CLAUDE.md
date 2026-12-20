@@ -14,34 +14,28 @@ Every feature of the app is tested, and stays that way. In the same commit as a 
 
 Don't delete, skip or loosen a test just to make it pass. Run the tests and look at the screenshots before pushing.
 
-| What | Where | Run it |
-| --- | --- | --- |
-| Rules, limits and what is saved | `shared/src/commonTest/.../GameStateTest.kt` | `./gradlew :shared:testAndroidHostTest` |
-| The same rules on a virtual iPhone | The same file | `./gradlew :shared:iosSimulatorArm64Test` |
-| Anything that depends on time, on a virtual iPhone | `shared/src/iosTest/.../TimingTest.kt` | `./gradlew :shared:iosSimulatorArm64Test` |
-| Every screen, used on a virtual Android phone | `app/src/androidTest/.../AppTest.kt` | `./gradlew :app:pixel7DebugAndroidTest` |
-| Every screen, used on a virtual iPhone | `iosApp/ChaliceUITests/AppTest.swift` | `iosApp/test.sh` |
+| What | Where | Android | iPhone |
+| --- | --- | --- | --- |
+| Rules, limits and what is saved | `shared/src/commonTest/.../GameStateTest.kt` | `./gradlew :shared:testAndroidHostTest` | `./gradlew :shared:iosSimulatorArm64Test` |
+| Every feature, on its screens | `shared/src/commonTest/.../AppTest.kt` | The same command | The same command |
+| What only a real phone can show | `PhoneTest.kt` in `app`, `PhoneTest.swift` in `iosApp` | `./gradlew :app:pixel7DebugAndroidTest` | `iosApp/test.sh` |
 
-- **Both phones have the same screen tests and screenshots**, so change `AppTest.kt` and `AppTest.swift` together, and
-  `TimingTest.kt` for timing. Each `AppTest` has an `AppRobot` with the steps its tests share, such as opening a menu,
-  holding a button or taking a screenshot.
-- `./compare-screenshots.sh` fails if only one phone has a screenshot, once both phones' tests have run. The
-  **compare screenshots** check runs it too. A screenshot that belongs to one phone only is listed in that script.
-- **No test may depend on how fast the computer is.** Never sleep for a fixed time, count what happened in a few seconds, or
-  look for something that fades in real time.
-  - **On Android**, `AppTest.kt` controls the app's clock, so it tests timing too: `compose.mainClock.advanceTimeBy(...)`.
-  - **On iPhone**, `AppTest.swift` uses the real app in real time. Wait with the robot's `sees(...)`, hold a button until
-    something happens with `hold(...) { ... }`, and use `game(highlightsStay: true)` for anything that fades. Test the
-    timing itself in `TimingTest.kt`, which controls the clock.
-- The screen tests start their phone themselves, then put the screenshots on one page:
-  `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and the Android
-  SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
-- **Pull requests only run the unit tests** (`unit-tests.yml`: **unit tests android** and **unit tests ios**). Nothing there
-  builds the apps or opens a screen, so run both phones' screen tests yourself before pushing a change to the app.
-- **After merging**, `build.yml` builds both apps and runs `test.yml`: every screen test, then **compare screenshots**. The
+- **Almost every test belongs in `AppTest.kt`.** It is written once and runs for both phones, in seconds. Its `AppRobot` has
+  the steps the tests share, such as opening a menu, holding a button or taking a screenshot.
+- **`PhoneTest` is only for the phone itself:** the keyboard, turning the screen, what is really saved, and leaving the app.
+  Change the Kotlin and Swift ones together.
+- **No test may depend on how fast the computer is.** In `AppTest.kt` the clock only moves when a test says so, with
+  `play(...)` or `later(...)`, so test anything with timing there. In `PhoneTest`, wait for something to happen. Never sleep
+  for a fixed time, count what happened in a few seconds, or look for something that fades.
+- The tests on a phone start it themselves, then put all the screenshots on one page, with the ones from the shared tests if
+  those ran first: `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and
+  the Android SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
+- `./compare-screenshots.sh` fails if only one phone has a screenshot, once all tests have run. A screenshot that belongs to
+  one phone only is listed in that script.
+- **Pull requests run the shared tests** (`unit-tests.yml`: **unit tests android** and **unit tests ios**). Nothing there
+  builds the apps, so after changing anything in `app` or `iosApp`, run the tests on a phone yourself before pushing.
+- **After merging**, `build.yml` builds both apps and runs `test.yml`: all the tests, then **compare screenshots**. The
   release is only published if all of it passes. Both can also be run by hand for any branch, from GitHub's Actions page.
-- `test.yml` offers the same pages of screenshots as **screenshots-android** and **screenshots-ios**. It splits the screen
-  tests over several computers, so each test has to work without the others.
 - Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
   between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
 

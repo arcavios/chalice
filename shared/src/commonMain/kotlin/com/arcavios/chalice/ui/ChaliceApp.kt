@@ -42,11 +42,8 @@ import kotlin.random.Random
 
 private val Gap = 6.dp
 
-/**
- * The whole app. [highlightsFade] is only off for tests that need more time to see a recent life change or a picked player.
- */
 @Composable
-fun ChaliceApp(state: GameState, version: String, highlightsFade: Boolean = true) {
+fun ChaliceApp(state: GameState, version: String) {
     // The menu doubles as the game setup screen, so it opens whenever the app starts.
     var showMenu by rememberSaveable { mutableStateOf(true) }
     var showHistory by remember { mutableStateOf(false) }
@@ -88,10 +85,8 @@ fun ChaliceApp(state: GameState, version: String, highlightsFade: Boolean = true
                 delay(50L + step * 6L)
             }
             cycling = false
-            if (highlightsFade) {
-                delay(3500)
-                highlighted = null
-            }
+            delay(3500)
+            highlighted = null
         }
     }
 
@@ -112,7 +107,6 @@ fun ChaliceApp(state: GameState, version: String, highlightsFade: Boolean = true
                     cycling -> Highlight.Cycling
                     else -> Highlight.Picked
                 },
-                highlightsFade = highlightsFade,
                 onOpenPlayerList = { showPlayerList = true },
                 modifier = modifier,
             )

@@ -7,14 +7,14 @@
 	objects = {
 		0A1B2C3D4E5F60718290001E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900014 /* AppDelegate.swift */; };
 		0A1B2C3D4E5F60718290001F /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900015 /* RootViewController.swift */; };
-		0A1B2C3D4E5F607182900040 /* AppTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900042 /* AppTest.swift */; };
-		0A1B2C3D4E5F607182900041 /* AppRobot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900043 /* AppRobot.swift */; };
+		0A1B2C3D4E5F607182900040 /* PhoneTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900042 /* PhoneTest.swift */; };
+		0A1B2C3D4E5F607182900041 /* PhoneRobot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900043 /* PhoneRobot.swift */; };
 		0A1B2C3D4E5F607182900020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900017 /* Assets.xcassets */; };
 
 		0A1B2C3D4E5F607182900003 /* Chalice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chalice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1B2C3D4E5F607182900044 /* ChaliceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChaliceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		0A1B2C3D4E5F607182900042 /* AppTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTest.swift; sourceTree = "<group>"; };
-		0A1B2C3D4E5F607182900043 /* AppRobot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRobot.swift; sourceTree = "<group>"; };
+		0A1B2C3D4E5F607182900042 /* PhoneTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneTest.swift; sourceTree = "<group>"; };
+		0A1B2C3D4E5F607182900043 /* PhoneRobot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRobot.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900014 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900015 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -43,8 +43,8 @@
 		0A1B2C3D4E5F607182900045 /* ChaliceUITests */ = {
 			isa = PBXGroup;
 			children = (
-				0A1B2C3D4E5F607182900042 /* AppTest.swift */,
-				0A1B2C3D4E5F607182900043 /* AppRobot.swift */,
+				0A1B2C3D4E5F607182900042 /* PhoneTest.swift */,
+				0A1B2C3D4E5F607182900043 /* PhoneRobot.swift */,
 			);
 			path = ChaliceUITests;
 			sourceTree = "<group>";
@@ -162,8 +162,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0A1B2C3D4E5F607182900040 /* AppTest.swift in Sources */,
-				0A1B2C3D4E5F607182900041 /* AppRobot.swift in Sources */,
+				0A1B2C3D4E5F607182900040 /* PhoneTest.swift in Sources */,
+				0A1B2C3D4E5F607182900041 /* PhoneRobot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

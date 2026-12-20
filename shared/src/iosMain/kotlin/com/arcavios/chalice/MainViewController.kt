@@ -5,7 +5,6 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.arcavios.chalice.ui.ChaliceApp
 import com.arcavios.chalice.ui.ChaliceTheme
 import platform.Foundation.NSBundle
-import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIViewController
 
 /**
@@ -16,13 +15,11 @@ import platform.UIKit.UIViewController
 fun MainViewController(onLandscapeChange: (Boolean) -> Unit): UIViewController {
     val state = GameState(UserDefaultsStore())
     val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
-    // Only the tests in iosApp set this.
-    val highlightsStay = NSUserDefaults.standardUserDefaults.boolForKey("highlights_stay")
     return ComposeUIViewController {
         val landscape = state.landscape
         LaunchedEffect(landscape) { onLandscapeChange(landscape) }
         ChaliceTheme {
-            ChaliceApp(state, version, highlightsFade = !highlightsStay)
+            ChaliceApp(state, version)
         }
     }
 }

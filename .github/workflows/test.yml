@@ -1,8 +1,8 @@
 name: Test apps
 
-# Uses every feature on a virtual Android phone and a virtual iPhone, and offers the screenshots as downloadable artifacts.
-# Every merge into main runs it before the release (see build.yml). To run it for another branch, use "Run workflow" on
-# GitHub's Actions page.
+# Every test on both phones, and all the screenshots on one page for each, as downloadable artifacts: the shared tests, then
+# what only a real phone can show. Every merge into main runs it before the release (see build.yml). To run it for another
+# branch, use "Run workflow" on GitHub's Actions page.
 on:
   workflow_call:
   workflow_dispatch:
@@ -11,15 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  # Every screen, used on a virtual Android phone. Split over two computers to finish sooner.
-  screens-android:
-    name: screens ${{ matrix.part }} android
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
+  test-android:
+    name: test android
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -35,65 +30,32 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Run the shared tests
+        run: ./gradlew :shared:testAndroidHostTest
+
       # The runner has no graphics card, so the phone's screen is drawn in software.
-      - name: Run the tests
-        run: >
-          ./gradlew :app:pixel7DebugAndroidTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-          -Ppart=${{ matrix.part }}/${{ strategy.job-total }}
+      - name: Run the tests on a virtual phone
+        if: ${{ !cancelled() }}
+        run: ./gradlew :app:pixel7DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
-        with:
-          name: screenshots-part-${{ matrix.part }}-android
-          path: build/screenshots-android/*.png
-          if-no-files-found: error
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: test-reports-${{ matrix.part }}-android
-          path: app/build/reports/androidTests
-
-  # Puts all the Android screenshots on one page, and passes only if every Android test did.
-  test-android:
-    name: test android
-    needs: screens-android
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: screenshots-part-*-android
-          path: build/parts
-          merge-multiple: true
-
-      - name: Put the screenshots on one page
-        run: ./screenshots-page.sh android build/parts
-
-      - uses: actions/upload-artifact@v7
         with:
           name: screenshots-android
           path: build/screenshots-android
           if-no-files-found: error
 
-      - name: Check that every Android test passed
-        if: ${{ !cancelled() }}
-        run: |
-          echo "Screens: ${{ needs.screens-android.result }}"
-          [ "${{ needs.screens-android.result }}" = success ]
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: test-reports-android
+          path: |
+            shared/build/reports/tests
+            app/build/reports/androidTests
 
-  # The same screens on a virtual iPhone, split over two Macs to take half as long.
-  screens-ios:
-    name: screens ${{ matrix.part }} ios
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
+  # Only a Mac can run a virtual iPhone.
+  test-ios:
+    name: test ios
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -104,55 +66,27 @@ jobs:
           cache: tests
           save: true
 
-      - name: Run the tests
+      - name: Run the shared tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - name: Run the tests on a virtual phone
+        if: ${{ !cancelled() }}
         run: iosApp/test.sh
-        env:
-          PART: ${{ matrix.part }}/${{ strategy.job-total }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
-        with:
-          name: screenshots-part-${{ matrix.part }}-ios
-          path: build/ios-tests/screenshots
-          if-no-files-found: error
-          retention-days: 1
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: test-reports-${{ matrix.part }}-ios
-          path: build/ios-tests/results.xcresult
-
-  # Puts all the iPhone screenshots on one page, and passes only if every iPhone test did.
-  test-ios:
-    name: test ios
-    needs: screens-ios
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: screenshots-part-*-ios
-          path: build/parts
-          merge-multiple: true
-
-      - name: Put the screenshots on one page
-        run: ./screenshots-page.sh ios build/parts
-
-      - uses: actions/upload-artifact@v7
         with:
           name: screenshots-ios
           path: build/screenshots-ios
           if-no-files-found: error
 
-      - name: Check that every iPhone test passed
-        if: ${{ !cancelled() }}
-        run: |
-          echo "Screens: ${{ needs.screens-ios.result }}"
-          [ "${{ needs.screens-ios.result }}" = success ]
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: test-reports-ios
+          path: |
+            shared/build/reports/tests
+            build/ios-tests/results.xcresult
 
   # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature.
   compare-screenshots:

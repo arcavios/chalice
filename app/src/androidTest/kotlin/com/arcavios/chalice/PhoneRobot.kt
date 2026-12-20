@@ -1,17 +1,15 @@
 package com.arcavios.chalice
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -22,16 +20,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 
 /** Uses the app like a player would, and takes screenshots of the whole phone, keyboard included. */
-class AppRobot(private val compose: ComposeTestRule) {
+class PhoneRobot(private val compose: ComposeTestRule) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private var scenario: ActivityScenario<MainActivity>? = null
 
-    /** Opens the app as if newly installed, with anything [saved] already in place. */
-    fun start(saved: SharedPreferences.Editor.() -> Unit = {}) {
+    /** Opens the app as if newly installed. */
+    fun start() {
         // Android's own tip about full-screen apps would cover this one, and an emulator hides its keyboard.
         shell("settings put secure immersive_mode_confirmations confirmed")
         shell("settings put secure show_ime_with_hard_keyboard 1")
-        instrumentation.targetContext.getSharedPreferences("game", Context.MODE_PRIVATE).edit().clear().apply(saved).commit()
+        instrumentation.targetContext.getSharedPreferences("game", Context.MODE_PRIVATE).edit().clear().commit()
         launch()
     }
 
@@ -57,85 +55,36 @@ class AppRobot(private val compose: ComposeTestRule) {
         scenario = null
     }
 
-    /** Starts a game from the open menu. */
-    fun newGame(players: Int = 2, life: Int = 20) {
-        tap(hasText("$players") and hasClickAction())
-        tap(hasText("$life") and hasClickAction())
-        tapText("NEW GAME")
-    }
-
     fun openMenu() = tapLabel("Game menu")
 
-    fun openSettings() = openFromMenu { tapLabel("Settings") }
-    fun openPlayerList() = openFromMenu { tapLabel("Edit players") }
-    fun openHistory() = openFromMenu { tapText("History") }
-    fun openMana() = openFromMenu { tapText("Mana") }
-    fun openTimer() = openFromMenu { tapText("Timer") }
-
-    private fun openFromMenu(tapButton: () -> Unit) {
-        openMenu()
-        tapButton()
-    }
-
-    /** Opens a player's counters from the badge with their name. */
-    fun openCounters(name: String) = tapText(name.uppercase())
-
-    /** Opens the colors inside a player's own panel. */
-    fun openColors(name: String) {
-        openCounters(name)
-        // The button of a panel opened earlier is gone once that panel shows its colors.
-        tapLabel("Change color")
-    }
-
-    fun text(text: String) = compose.onNode(hasText(text))
-    fun label(description: String) = compose.onNode(hasContentDescriptionExactly(description))
     /** The only text field on screen. */
     fun field() = compose.onNode(hasSetTextAction())
     fun nameField(name: String) = compose.onNode(hasSetTextAction() and hasText(name))
-    fun tapText(text: String) = tap(hasText(text))
-    fun tapLabel(description: String) = tap(hasContentDescriptionExactly(description))
-    fun sees(text: String) = text(text).assertIsDisplayed()
-    fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
-
-    private fun tap(matcher: SemanticsMatcher) = tap(compose.onNode(matcher))
-
-    fun tap(node: SemanticsNodeInteraction) {
-        val middle = node.middle()
-        node.performTouchInput { click(middle) }
-        compose.waitForIdle()
-    }
-
-    /** Holds a finger down for [millis] of the app's time, sliding it down by [drift] halfway. */
-    fun hold(node: SemanticsNodeInteraction, millis: Long, drift: Float = 0f) {
-        val middle = node.middle()
-        // A held button never settles, so the clock must not run on by itself until the app does.
-        compose.mainClock.autoAdvance = false
-        node.performTouchInput { down(middle) }
-        compose.mainClock.advanceTimeBy(millis / 2)
-        if (drift != 0f) repeat(3) { node.performTouchInput { moveBy(Offset(0f, drift / 3)) } }
-        compose.mainClock.advanceTimeBy(millis / 2)
-        node.performTouchInput { up() }
-        compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
-    }
-
-    fun bounds(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
 
     /** The "+" or "−" beside a player's life total, which sits on the spot to tap. */
     fun lifeHint(symbol: String, seat: Int) = compose.onAllNodes(hasText(symbol))[seat]
 
-    /** A "+" or "−" button in an open counters sheet, counted from the top. */
-    fun counterButton(symbol: String, row: Int) = compose.onAllNodes(hasText(symbol) and hasClickAction())[row]
+    fun sees(text: String) = compose.onNode(hasText(text)).assertIsDisplayed()
+    fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
 
-    /** The middle of a node from its corner on screen, as a sideways panel swaps its width and height. */
-    private fun SemanticsNodeInteraction.middle() = bounds(this).let { Offset(it.width / 2, it.height / 2) }
+    fun tapText(text: String) = tap(compose.onNode(hasText(text)))
+    fun tapLabel(description: String) = tap(compose.onNode(hasContentDescriptionExactly(description)))
+
+    fun tap(node: SemanticsNodeInteraction) {
+        // A window is drawn before Android makes it the active one, and only the active one can open the keyboard.
+        waitFor("the tapped window to be active") { (node.fetchSemanticsNode().root as ViewRootForTest).view.hasWindowFocus() }
+        // From its corner on screen, as a sideways panel swaps its width and height.
+        val middle = node.fetchSemanticsNode().boundsInRoot.let { Offset(it.width / 2, it.height / 2) }
+        node.performTouchInput { click(middle) }
+        compose.waitForIdle()
+    }
 
     fun waitForKeyboard(shown: Boolean) =
         waitFor("keyboard shown: $shown") { ("mInputShown=true" in shell("dumpsys input_method")) == shown }
 
-    fun waitForLandscape() = waitFor("a landscape screen") {
+    fun waitForLandscape(landscape: Boolean) = waitFor("landscape: $landscape") {
         compose.waitForIdle()
-        instrumentation.uiAutomation.takeScreenshot().let { it.width > it.height }
+        instrumentation.uiAutomation.takeScreenshot().let { it.width > it.height } == landscape
     }
 
     /** Saves the screen once it has stopped moving. [group] is its heading in the gallery. */

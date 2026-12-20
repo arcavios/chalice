@@ -1,7 +1,8 @@
 name: Unit tests
 
-# Opening or reopening a pull request, and every push to its branch, tests the rules of the app. The screen tests take much
-# longer, so they run after merging (see build.yml), or by hand for any branch (see test.yml).
+# Opening or reopening a pull request, and every push to its branch, runs the shared tests for both phones: the rules of the
+# app, and every feature on its screens. The tests on virtual phones take longer, so they run after merging (see build.yml),
+# or by hand for any branch (see test.yml).
 on:
   pull_request:
   workflow_dispatch:
@@ -15,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The rules, limits and what is saved, without a phone.
+  # Robolectric stands in for Android, so this needs no phone.
   unit-tests-android:
     name: unit tests android
     runs-on: ubuntu-latest
@@ -31,13 +32,23 @@ jobs:
       - name: Run the tests
         run: ./gradlew :shared:testAndroidHostTest
 
+      - name: Put the screenshots on one page
+        if: ${{ !cancelled() }}
+        run: ./screenshots-page.sh android shared/build/screenshots/android
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-android
+          path: build/screenshots-android
+
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
           name: unit-test-reports-android
           path: shared/build/reports/tests
 
-  # The same rules on a virtual iPhone, which only a Mac can run.
+  # The same tests for iPhone, which only a Mac can run.
   unit-tests-ios:
     name: unit tests ios
     runs-on: macos-26
@@ -52,6 +63,16 @@ jobs:
 
       - name: Run the tests
         run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - name: Put the screenshots on one page
+        if: ${{ !cancelled() }}
+        run: ./screenshots-page.sh ios shared/build/screenshots/ios
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-ios
+          path: build/screenshots-ios
 
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}

@@ -1,7 +1,7 @@
 import XCTest
 
 /// Uses the app like a player would, and takes screenshots of the whole phone, keyboard included.
-final class AppRobot {
+final class PhoneRobot {
     let app = XCUIApplication()
 
     /// Only reached when something is wrong, so it is long enough for the slowest computer.
@@ -19,8 +19,7 @@ final class AppRobot {
         "timer_expired_at": "<integer>-1</integer>",
     ]
 
-    /// Opens the app as if newly installed, with anything `saved` already in place. With `highlights_stay`, a recent life
-    /// change or a picked player doesn't fade, so that a slow computer can't miss it.
+    /// Opens the app as if newly installed, with anything `saved` already in place.
     func start(saved: [String: String] = [:], locale: String = "en_US") {
         launch(Self.newlyInstalled.merging(saved) { $1 }, locale: locale)
     }
@@ -50,34 +49,7 @@ final class AppRobot {
 
     // Steps
 
-    /// Starts a game from the open menu.
-    func newGame(players: Int = 2, life: Int = 20) {
-        tap("\(players)")
-        tap("\(life)")
-        tap("NEW GAME")
-    }
-
     func openMenu() { tap("Game menu") }
-    func openSettings() { openFromMenu("Settings") }
-    func openPlayerList() { openFromMenu("Edit players") }
-    func openHistory() { openFromMenu("History") }
-    func openMana() { openFromMenu("Mana") }
-    func openTimer() { openFromMenu("Timer") }
-
-    private func openFromMenu(_ button: String) {
-        openMenu()
-        tap(button)
-    }
-
-    /// Opens a player's counters from the badge with their name.
-    func openCounters(_ name: String) { tap(name.uppercased()) }
-
-    /// Opens the colors inside a player's own panel.
-    func openColors(_ name: String) {
-        openCounters(name)
-        // The button of a panel opened earlier is gone once that panel shows its colors.
-        tap("Change color")
-    }
 
     /// Taps the button with this label, or text that isn't a button of its own.
     func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -90,35 +62,6 @@ final class AppRobot {
         waitFor("\(element) to tap", file: file, line: line) { element.exists }
         waitUntilStill()
         middle(element).tap()
-    }
-
-    /// Holds a button until something is `done`. A slow computer steps less often in the same time, so it holds again.
-    func hold(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) {
-        sees(element, file: file, line: line)
-        let spot = spot(element)
-        for _ in 1...30 {
-            waitUntilStill()
-            spot.press(forDuration: 2)
-            waitUntilStill()
-            if done() { return }
-        }
-        XCTFail("holding \(element) wasn't enough", file: file, line: line)
-    }
-
-    /// Swipes again if the computer was so slow that the app took the swipe for a hold.
-    func swipeDown(from spot: XCUICoordinate, untilSeeing element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 1...5 {
-            spot.press(forDuration: 0.05, thenDragTo: spot.withOffset(CGVector(dx: 0, dy: 180)), withVelocity: .fast, thenHoldForDuration: 0)
-            waitUntilStill()
-            if element.exists { return }
-        }
-        XCTFail("swiping never showed \(element)", file: file, line: line)
-    }
-
-    /// Where an element is now, which can still be tapped once the element is gone.
-    func spot(_ element: XCUIElement) -> XCUICoordinate {
-        let frame = element.frame
-        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
     }
 
     /// Replaces what is in a field, by typing on the phone's keyboard.
@@ -141,39 +84,19 @@ final class AppRobot {
 
     // What is on screen. Only the window on top counts: iOS hides anything behind it from the tests.
 
-    func texts(_ label: String) -> XCUIElementQuery { app.staticTexts.matching(NSPredicate(format: "label == %@", label)) }
-    func texts(matching pattern: String) -> XCUIElementQuery { app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", pattern)) }
-    func text(_ label: String) -> XCUIElement { texts(label).firstMatch }
-    func button(_ label: String) -> XCUIElement { buttons(label).firstMatch }
-    func buttons(_ label: String) -> XCUIElementQuery { app.buttons.matching(NSPredicate(format: "label == %@", label)) }
+    private func texts(_ label: String) -> XCUIElementQuery { app.staticTexts.matching(NSPredicate(format: "label == %@", label)) }
+    private func text(_ label: String) -> XCUIElement { texts(label).firstMatch }
+    private func button(_ label: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch }
 
     /// The only text field on screen.
     var field: XCUIElement { app.textViews.firstMatch }
     func nameField(_ name: String) -> XCUIElement { app.textViews.matching(NSPredicate(format: "value == %@", name)).firstMatch }
 
-    /// The panel of the randomly picked player, which has an outline.
-    var picked: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Picked'")).firstMatch }
-
-    /// The "+" or "−" beside a player's life total, which sits on the spot to tap. For two players.
-    func lifeHint(_ symbol: String, seat: Int) -> XCUIElement { topToBottom(texts(symbol))[seat] }
-
-    /// A player's life total, which is much bigger than any other number. For two players.
-    func life(seat: Int) -> Int {
-        let totals = topToBottom(texts(matching: "−?\\d+")).filter { $0.frame.height > 60 }
-        XCTAssertEqual(totals.count, 2, "life totals on screen")
-        return number(totals[seat])
+    /// Adds one life, on the "+" beside a player's life total.
+    func tapPlus(seat: Int) {
+        sees(2, of: "+")
+        tap(texts("+").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }[seat])
     }
-
-    /// A "+" or "−" button in an open counters sheet, counted from the top.
-    func counterButton(_ symbol: String, row: Int) -> XCUIElement { topToBottom(buttons(symbol))[row] }
-
-    func topToBottom(_ query: XCUIElementQuery) -> [XCUIElement] {
-        sees(query.firstMatch)
-        return query.allElementsBoundByIndex.map { ($0, $0.frame.minY) }.sorted { $0.1 < $1.1 }.map(\.0)
-    }
-
-    /// Reads a number written with a true minus sign.
-    func number(_ element: XCUIElement) -> Int { Int(element.label.replacingOccurrences(of: "−", with: "-"))! }
 
     // Checks. They wait for the app to get there, as it runs in real time.
 
@@ -186,12 +109,8 @@ final class AppRobot {
         waitFor("\(element)", file: file, line: line) { element.exists }
     }
 
-    func seesNo(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        waitFor("no \(element)", file: file, line: line) { !element.exists }
-    }
-
-    func sees(_ count: Int, of query: XCUIElementQuery, file: StaticString = #filePath, line: UInt = #line) {
-        waitFor("\(count) of \(query), not \(query.count)", file: file, line: line) { query.count == count }
+    func sees(_ count: Int, of label: String, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor("\(count) of \(label), not \(texts(label).count)", file: file, line: line) { texts(label).count == count }
     }
 
     func waitForKeyboard(shown: Bool, file: StaticString = #filePath, line: UInt = #line) {
@@ -206,7 +125,7 @@ final class AppRobot {
         }
     }
 
-    func waitForLandscape(_ landscape: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForLandscape(_ landscape: Bool, file: StaticString = #filePath, line: UInt = #line) {
         waitFor("landscape: \(landscape)", file: file, line: line) { isLandscape == landscape }
     }
 
