@@ -57,6 +57,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -144,6 +146,8 @@ fun PlayerPanel(
             .clip(PanelShape)
             .background(playerColor(player.colorIndex))
             .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, Accent, PanelShape) else Modifier)
+            // The outline alone says nothing to a screen reader.
+            .semantics { if (highlight == Highlight.Chosen) stateDescription = "Picked" }
     ) {
         AnimatedContent(
             targetState = mode,
@@ -183,7 +187,6 @@ fun PlayerPanel(
                 PanelMode.Life -> LifeView(
                     state = state,
                     seat = seat,
-                    highlight = highlight,
                     delta = delta,
                     showDelta = deltaVisible && delta != 0,
                     onLifeChange = changeLife,
@@ -199,7 +202,6 @@ fun PlayerPanel(
 private fun LifeView(
     state: GameState,
     seat: Int,
-    highlight: Highlight,
     delta: Int,
     showDelta: Boolean,
     onLifeChange: (Int) -> Unit,
@@ -262,12 +264,7 @@ private fun LifeView(
 
         // The life change pill takes the place of the "+" hint while it shows.
         if (!sideTaps) Glyph("+", Modifier.offset(y = -glyphOffset).alpha(1f - deltaAlpha))
-        // The randomly picked player gets a pill below the total, in place of the portrait "−" hint.
-        when {
-            highlight == Highlight.Chosen ->
-                ChosenPill(Modifier.offset(y = glyphOffset))
-            !sideTaps -> Glyph("−", Modifier.offset(y = glyphOffset))
-        }
+        if (!sideTaps) Glyph("−", Modifier.offset(y = glyphOffset))
 
         // With side taps the hints sit either side of the total and move out as it widens.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,18 +343,6 @@ private fun LifeView(
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }
-}
-
-@Composable
-private fun ChosenPill(modifier: Modifier = Modifier) {
-    Text(
-        text = "",
-        style = LabelStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Accent)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    )
 }
 
 /**

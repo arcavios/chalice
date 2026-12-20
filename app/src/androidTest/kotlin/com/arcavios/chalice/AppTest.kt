@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performImeAction
@@ -34,6 +35,9 @@ class AppTest {
     @get:Rule
     val compose = createEmptyComposeRule()
     private val app = AppRobot(compose)
+
+    /** The panel of the randomly picked player, which has an outline. */
+    private val picked = hasStateDescription("Picked")
 
     @After
     fun close() = app.close()
@@ -183,9 +187,9 @@ class AppTest {
     fun newGamesDoNotPickAPlayer() {
         app.start()
         app.newGame()
-        // Long enough for a pick to have landed on someone, whose "−" would be hidden.
+        // Long enough for a pick to have landed on someone.
         compose.mainClock.advanceTimeBy(2500)
-        assertEquals(2, app.count(hasText("−")))
+        assertEquals(0, app.count(picked))
     }
 
     @Test
@@ -193,22 +197,21 @@ class AppTest {
         openMenu()
         tapText("player")
         compose.mainClock.advanceTimeBy(2500)
-        assertEquals(1, count(hasText("−")))
+        assertEquals(1, count(picked))
         openMenu()
         newGame()
-        assertEquals(2, count(hasText("−")))
+        assertEquals(0, count(picked))
     }
 
     @Test
     fun aRandomPlayerIsPicked() = game {
         openMenu()
         tapText("player")
-        // The picked player's "−" makes room for a highlight.
         compose.mainClock.advanceTimeBy(2500)
-        assertEquals(1, count(hasText("−")))
+        assertEquals(1, count(picked))
         screenshot("Board", "3 random player")
         compose.mainClock.advanceTimeBy(4000)
-        assertEquals(2, count(hasText("−")))
+        assertEquals(0, count(picked))
     }
 
     @Test
