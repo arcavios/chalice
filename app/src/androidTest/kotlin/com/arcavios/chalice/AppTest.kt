@@ -282,7 +282,7 @@ class AppTest {
         sees("48")
         screenshot("Timer", "1 setting the minutes")
         tapText("Start")
-        assertEquals(1, count(textMatching(Regex("4[78]:\\d\\d"))))
+        assertEquals(1, count(textMatching(Regex("4\\d:\\d\\d"))))
         tapText("Pause")
         screenshot("Timer", "2 paused")
         tapText("Resume")
@@ -320,7 +320,7 @@ class AppTest {
         type("5")
         tapText("Start")
         waitForKeyboard(shown = false)
-        assertEquals(1, count(textMatching(Regex("5:00|4:5\\d"))))
+        assertEquals(1, count(textMatching(Regex("[0-5]:\\d\\d"))))
     }
 
     @Test

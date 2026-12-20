@@ -4,6 +4,9 @@ import XCTest
 final class AppRobot {
     let app = XCUIApplication()
 
+    /// Only reached when something is wrong, so it is long enough for the slowest computer.
+    private static let timeout: TimeInterval = 90
+
     /// What the app finds saved when it was just installed. The keys are the ones in GameState.
     private static let newlyInstalled = [
         "player_count": "<integer>2</integer>",
@@ -16,7 +19,8 @@ final class AppRobot {
         "timer_expired_at": "<integer>-1</integer>",
     ]
 
-    /// Opens the app as if newly installed, with anything `saved` already in place.
+    /// Opens the app as if newly installed, with anything `saved` already in place. With `highlights_stay`, a recent life
+    /// change or a picked player doesn't fade, so that a slow computer can't miss it.
     func start(saved: [String: String] = [:], locale: String = "en_US") {
         launch(Self.newlyInstalled.merging(saved) { $1 }, locale: locale)
     }
@@ -37,9 +41,9 @@ final class AppRobot {
     /// Switches to the home screen and back.
     func leaveAndReturn() {
         XCUIDevice.shared.press(.home)
-        XCTAssert(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "left the app")
+        XCTAssert(app.wait(for: .runningBackground, timeout: Self.timeout) || app.state == .runningBackgroundSuspended, "left the app")
         app.activate()
-        XCTAssert(app.wait(for: .runningForeground, timeout: 10), "back in the app")
+        XCTAssert(app.wait(for: .runningForeground, timeout: Self.timeout), "back in the app")
         // iOS ignores taps while the app is still zooming open.
         _ = stillPicture()
     }
@@ -88,15 +92,33 @@ final class AppRobot {
         middle(element).tap()
     }
 
-    func hold(_ element: XCUIElement, seconds: TimeInterval, drift: CGFloat = 0) {
-        sees(element)
-        waitUntilStill()
-        let middle = middle(element)
-        if drift == 0 {
-            middle.press(forDuration: seconds)
-        } else {
-            middle.press(forDuration: seconds, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: drift)))
+    /// Holds a button until something is `done`. A slow computer steps less often in the same time, so it holds again.
+    func hold(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line, until done: () -> Bool) {
+        sees(element, file: file, line: line)
+        let spot = spot(element)
+        for _ in 1...30 {
+            waitUntilStill()
+            spot.press(forDuration: 2)
+            waitUntilStill()
+            if done() { return }
         }
+        XCTFail("holding \(element) wasn't enough", file: file, line: line)
+    }
+
+    /// Swipes again if the computer was so slow that the app took the swipe for a hold.
+    func swipeDown(from spot: XCUICoordinate, untilSeeing element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 1...5 {
+            spot.press(forDuration: 0.05, thenDragTo: spot.withOffset(CGVector(dx: 0, dy: 180)), withVelocity: .fast, thenHoldForDuration: 0)
+            waitUntilStill()
+            if element.exists { return }
+        }
+        XCTFail("swiping never showed \(element)", file: file, line: line)
+    }
+
+    /// Where an element is now, which can still be tapped once the element is gone.
+    func spot(_ element: XCUIElement) -> XCUICoordinate {
+        let frame = element.frame
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
     }
 
     /// Replaces what is in a field, by typing on the phone's keyboard.
@@ -191,7 +213,7 @@ final class AppRobot {
     private var isLandscape: Bool { app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height }
 
     private func waitFor(_ what: @autoclosure () -> String, file: StaticString, line: UInt, _ condition: () -> Bool) {
-        let end = Date().addingTimeInterval(10)
+        let end = Date().addingTimeInterval(Self.timeout)
         while !condition() {
             // XCTest's own waits only look once a second, which made the tests several times slower.
             Thread.sleep(forTimeInterval: 0.05)
@@ -235,13 +257,14 @@ final class AppRobot {
     }
 
     private func stillPicture() -> Data {
+        waitUntilStill()
         var shot = XCUIScreen.main.screenshot().pngRepresentation
         var same = 0
-        // A slow computer can take a moment to draw a window that is already open, so one match isn't enough.
-        // Waiting for more would miss the "+1" above a life total, which fades after a moment.
+        // A slow computer can take a moment to draw a window that is already open. The app only answers layout() between
+        // drawing, so asking it before each picture waits for the app instead of for a fixed time.
         // A blinking cursor never stops, so this doesn't wait forever.
-        for _ in 0..<30 where same < 2 {
-            Thread.sleep(forTimeInterval: 0.1)
+        for _ in 0..<10 where same < 3 {
+            _ = layout()
             let next = XCUIScreen.main.screenshot().pngRepresentation
             same = next == shot ? same + 1 : 0
             shot = next

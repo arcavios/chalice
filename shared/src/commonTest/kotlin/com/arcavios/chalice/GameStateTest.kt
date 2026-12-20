@@ -246,7 +246,7 @@ class GameStateTest {
     }
 }
 
-private class MemoryStore : GameStore {
+internal class MemoryStore : GameStore {
     private val values = mutableMapOf<String, Any>()
 
     override fun getInt(key: String, default: Int) = values[key] as Int? ?: default

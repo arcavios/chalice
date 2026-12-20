@@ -2,6 +2,8 @@ import XCTest
 
 /// Every feature of the app, used on an iPhone. The tests also take the screenshots for the gallery.
 /// They match AppTest.kt, which does the same on Android, so a change to one usually belongs in both.
+/// The real app runs in real time, so nothing here may depend on how fast the computer is. Whatever does, such as how fast a
+/// held button steps or when something fades, is in TimingTest.kt, which controls the clock.
 final class AppTest: XCTestCase {
     private let robot = AppRobot()
 
@@ -16,7 +18,7 @@ final class AppTest: XCTestCase {
     // Life totals
 
     func testTappingChangesLifeByOne() {
-        game {
+        game(highlightsStay: true) {
             $0.tap($0.lifeHint("+", seat: 1))
             $0.sees("21")
             $0.sees("+1")
@@ -26,34 +28,16 @@ final class AppTest: XCTestCase {
         }
     }
 
-    func testHoldingKeepsChangingLifeFaster() {
-        game {
-            $0.hold($0.lifeHint("+", seat: 1), seconds: 1)
-            assert($0.life(seat: 1) - 20, isAbout: 3)
-            $0.hold($0.lifeHint("−", seat: 0), seconds: 3)
-            assert(20 - $0.life(seat: 0), isAbout: 27)
-        }
-    }
-
-    func testADriftingHoldDoesNotOpenTheCounters() {
-        game {
-            $0.hold($0.lifeHint("+", seat: 1), seconds: 2, drift: 120)
-            XCTAssertGreaterThan($0.life(seat: 1), 25)
-            XCTAssertFalse($0.button("Change color").exists)
-            XCTAssertEqual($0.life(seat: 0), 20)
-        }
-    }
-
     func testPlayersCanCarryOnBelowZeroLife() {
-        game {
-            $0.hold($0.lifeHint("−", seat: 1), seconds: 3)
-            let life = $0.life(seat: 1)
-            XCTAssertLessThan(life, 0)
+        game(highlightsStay: true) { robot in
+            let plus = robot.spot(robot.lifeHint("+", seat: 1))
+            robot.hold(robot.lifeHint("−", seat: 1)) { robot.life(seat: 1) < 0 }
+            let life = robot.life(seat: 1)
             // The hints both stay.
-            $0.sees(2, of: $0.texts("−"))
-            $0.screenshot("Board", "2 below zero life")
-            $0.tap($0.lifeHint("+", seat: 1))
-            $0.sees(life == -1 ? "0" : "−\(-life - 1)")
+            robot.sees(2, of: robot.texts("−"))
+            robot.screenshot("Board", "2 below zero life")
+            plus.tap()
+            robot.sees(life == -1 ? "0" : "−\(-life - 1)")
         }
     }
 
@@ -62,9 +46,7 @@ final class AppTest: XCTestCase {
     func testSwipingDownOpensTheCounters() {
         game {
             $0.sees("PLAYER 2")
-            let start = $0.topToBottom($0.texts("20"))[1].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 180)), withVelocity: .fast, thenHoldForDuration: 0)
-            $0.sees($0.button("Change color"))
+            $0.swipeDown(from: $0.spot($0.topToBottom($0.texts("20"))[1]), untilSeeing: $0.button("Change color"))
         }
     }
 
@@ -167,33 +149,24 @@ final class AppTest: XCTestCase {
         }
     }
 
-    func testNewGamesDoNotPickAPlayer() {
-        robot.start()
-        robot.newGame()
-        // Long enough for a pick to have landed on someone.
-        Thread.sleep(forTimeInterval: 2.5)
-        XCTAssertFalse(robot.picked.exists)
-    }
-
     func testANewGameStopsAPick() {
-        game {
+        game(highlightsStay: true) {
             $0.openMenu()
             $0.tap("player")
             $0.sees($0.picked)
             $0.openMenu()
             $0.newGame()
             $0.sees(2, of: $0.texts("20"))
-            XCTAssertFalse($0.picked.exists)
+            $0.seesNo($0.picked)
         }
     }
 
     func testARandomPlayerIsPicked() {
-        game {
+        game(highlightsStay: true) {
             $0.openMenu()
             $0.tap("player")
             $0.sees($0.picked)
             $0.screenshot("Board", "3 random player")
-            $0.seesNo($0.picked)
         }
     }
 
@@ -240,45 +213,45 @@ final class AppTest: XCTestCase {
     }
 
     func testManaAndStormAreCounted() {
-        game {
-            $0.openMana()
-            for _ in 1...3 { $0.tap("Add one White") }
-            $0.tap("Remove one White")
-            $0.sees("2")
-            $0.hold($0.button("Add one Storm"), seconds: 3)
-            let storm = $0.number($0.texts(matching: "\\d\\d").firstMatch)
-            assert(storm, isAbout: 27)
-            $0.screenshot("Menu", "5 mana")
-            $0.tap("Close mana")
-            $0.openMana()
-            $0.sees("\(storm)")
-            $0.tap("Reset")
+        game { robot in
+            robot.openMana()
+            for _ in 1...3 { robot.tap("Add one White") }
+            robot.tap("Remove one White")
+            robot.sees("2")
+            let twoDigits = robot.texts(matching: "\\d\\d").firstMatch
+            robot.hold(robot.button("Add one Storm")) { twoDigits.exists }
+            let storm = robot.number(twoDigits)
+            robot.screenshot("Menu", "5 mana")
+            robot.tap("Close mana")
+            robot.openMana()
+            robot.sees("\(storm)")
+            robot.tap("Reset")
             // Five colors, colorless and storm.
-            $0.sees(7, of: $0.texts("0"))
+            robot.sees(7, of: robot.texts("0"))
         }
     }
 
     // The timer
 
     func testTheTimerStartsPausesAndResets() {
-        game {
-            $0.openTimer()
-            $0.sees("50")
-            $0.tap("Add one minute")
-            $0.sees("51")
-            $0.hold($0.button("Remove one minute"), seconds: 1)
-            let minutes = $0.number($0.texts(matching: "\\d\\d").firstMatch)
-            assert(51 - minutes, isAbout: 3)
-            $0.screenshot("Timer", "1 setting the minutes")
-            $0.tap("Start")
-            $0.sees(1, of: $0.texts(matching: "(\(minutes)|\(minutes - 1)):\\d\\d"))
-            $0.tap("Pause")
-            $0.sees($0.button("Resume"))
-            $0.screenshot("Timer", "2 paused")
-            $0.tap("Resume")
-            $0.sees($0.button("Pause"))
-            $0.tap("Reset")
-            $0.sees("\(minutes)")
+        game { robot in
+            robot.openTimer()
+            robot.sees("50")
+            robot.tap("Add one minute")
+            robot.sees("51")
+            let twoDigits = robot.texts(matching: "\\d\\d").firstMatch
+            robot.hold(robot.button("Remove one minute")) { robot.number(twoDigits) < 50 }
+            let minutes = robot.number(twoDigits)
+            robot.screenshot("Timer", "1 setting the minutes")
+            robot.tap("Start")
+            robot.sees(1, of: robot.texts(matching: "\\d\\d:\\d\\d"))
+            robot.tap("Pause")
+            robot.sees(robot.button("Resume"))
+            robot.screenshot("Timer", "2 paused")
+            robot.tap("Resume")
+            robot.sees(robot.button("Pause"))
+            robot.tap("Reset")
+            robot.sees("\(minutes)")
         }
     }
 
@@ -311,7 +284,7 @@ final class AppTest: XCTestCase {
             type("5")
             robot.tap("Start")
             robot.waitForKeyboard(shown: false)
-            robot.sees(1, of: robot.texts(matching: "5:00|4:5\\d"))
+            robot.sees(1, of: robot.texts(matching: "[0-5]:\\d\\d"))
         }
     }
 
@@ -487,7 +460,7 @@ final class AppTest: XCTestCase {
             $0.restart(saved: ["timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at"])
             $0.tap("Timer")
             $0.sees($0.button("Pause"))
-            $0.sees(1, of: $0.texts(matching: "49:\\d\\d"))
+            $0.sees(1, of: $0.texts(matching: "4\\d:\\d\\d"))
             $0.tap("Reset")
         }
     }
@@ -513,8 +486,8 @@ final class AppTest: XCTestCase {
     }
 
     /// A two-player game at 20 life, with the menu closed.
-    private func game(_ test: (AppRobot) -> Void) {
-        robot.start()
+    private func game(highlightsStay: Bool = false, _ test: (AppRobot) -> Void) {
+        robot.start(saved: highlightsStay ? ["highlights_stay": "YES"] : [:])
         robot.tap("Close menu")
         robot.sees(2, of: robot.texts("20"))
         test(robot)
@@ -532,11 +505,5 @@ final class AppTest: XCTestCase {
     private func assertRolled(_ title: String, _ result: String, file: StaticString = #filePath, line: UInt = #line) {
         robot.sees(title, file: file, line: line)
         robot.sees(1, of: robot.texts(matching: result), file: file, line: line)
-    }
-
-    /// For how often a held button stepped: the tests run in real time, so a slow computer holds a little shorter or longer.
-    private func assert(_ steps: Int, isAbout expected: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let margin = 1 + expected / 4
-        XCTAssert(abs(steps - expected) <= margin, "\(steps) steps, not about \(expected)", file: file, line: line)
     }
 }

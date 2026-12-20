@@ -155,7 +155,8 @@ class AppRobot(private val compose: ComposeTestRule) {
     }
 
     private fun waitFor(what: String, condition: () -> Boolean) {
-        val end = SystemClock.uptimeMillis() + 15_000
+        // Only reached when something is wrong, so it is long enough for the slowest computer.
+        val end = SystemClock.uptimeMillis() + 90_000
         while (!condition()) {
             check(SystemClock.uptimeMillis() < end) { "Timed out waiting for $what" }
             SystemClock.sleep(50)

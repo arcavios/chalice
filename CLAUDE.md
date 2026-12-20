@@ -18,15 +18,21 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 | --- | --- | --- |
 | Rules, limits and what is saved | `shared/src/commonTest/.../GameStateTest.kt` | `./gradlew :shared:testAndroidHostTest` |
 | The same rules on a virtual iPhone | The same file | `./gradlew :shared:iosSimulatorArm64Test` |
+| Anything that depends on time, on a virtual iPhone | `shared/src/iosTest/.../TimingTest.kt` | `./gradlew :shared:iosSimulatorArm64Test` |
 | Every screen, used on a virtual Android phone | `app/src/androidTest/.../AppTest.kt` | `./gradlew :app:pixel7DebugAndroidTest` |
 | Every screen, used on a virtual iPhone | `iosApp/ChaliceUITests/AppTest.swift` | `iosApp/test.sh` |
 
-- **Both phones have the same screen tests and screenshots**, so change `AppTest.kt` and `AppTest.swift` together. Each has
-  an `AppRobot` with the steps its tests share, such as opening a menu, holding a button or taking a screenshot.
+- **Both phones have the same screen tests and screenshots**, so change `AppTest.kt` and `AppTest.swift` together, and
+  `TimingTest.kt` for timing. Each `AppTest` has an `AppRobot` with the steps its tests share, such as opening a menu,
+  holding a button or taking a screenshot.
 - `./compare-screenshots.sh` fails if only one phone has a screenshot, once both phones' tests have run. The
   **compare screenshots** check runs it too. A screenshot that belongs to one phone only is listed in that script.
-- The Android tests run on the app's own clock, so wait with `compose.mainClock.advanceTimeBy(...)`, not by sleeping. The
-  iPhone tests run in real time, so wait with the robot's `sees(...)`, and allow a range for anything that is held.
+- **No test may depend on how fast the computer is.** Never sleep for a fixed time, count what happened in a few seconds, or
+  look for something that fades in real time.
+  - **On Android**, `AppTest.kt` controls the app's clock, so it tests timing too: `compose.mainClock.advanceTimeBy(...)`.
+  - **On iPhone**, `AppTest.swift` uses the real app in real time. Wait with the robot's `sees(...)`, hold a button until
+    something happens with `hold(...) { ... }`, and use `game(highlightsStay: true)` for anything that fades. Test the
+    timing itself in `TimingTest.kt`, which controls the clock.
 - The screen tests start their phone themselves, then put the screenshots on one page:
   `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and the Android
   SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.

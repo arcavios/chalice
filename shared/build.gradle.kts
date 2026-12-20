@@ -39,6 +39,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+        iosTest.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
+        }
         androidMain.dependencies {
             implementation("androidx.core:core-ktx:1.18.0")
         }

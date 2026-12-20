@@ -103,6 +103,7 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
+    highlightsFade: Boolean,
     onOpenPlayerList: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,7 +121,7 @@ fun PlayerPanel(
     var deltaVisible by remember(state.gameId) { mutableStateOf(false) }
     var deltaChanges by remember(state.gameId) { mutableIntStateOf(0) }
     LaunchedEffect(state.gameId, deltaChanges) {
-        if (deltaChanges > 0) {
+        if (deltaChanges > 0 && highlightsFade) {
             delay(DELTA_VISIBLE_MS)
             deltaVisible = false
         }
