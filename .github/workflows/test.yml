@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   # The rules, limits and what is saved, without a phone.
-  unit-tests:
-    name: unit tests
+  unit-tests-android:
+    name: unit tests android
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,16 +39,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: unit-test-reports
+          name: unit-test-reports-android
           path: shared/build/reports/tests
 
   # Every screen, used on a virtual Android phone. Split over two computers to finish sooner.
   screens-android:
-    name: screens android ${{ matrix.part }}
+    name: screens ${{ matrix.part }} android
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1]
+        part: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -77,12 +77,12 @@ jobs:
           ./gradlew :app:pixel7DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.numShards=${{ strategy.job-total }}
-          -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.part }}
+          -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ strategy.job-index }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screenshots-android-part-${{ matrix.part }}
+          name: screenshots-part-${{ matrix.part }}-android
           path: build/screenshots-android/*.png
           if-no-files-found: error
           retention-days: 1
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: android-test-reports-${{ matrix.part }}
+          name: test-reports-${{ matrix.part }}-android
           path: app/build/reports/androidTests
 
   # Puts all the Android screenshots on one page, and passes only if every Android test did. main requires this one.
@@ -115,7 +115,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: screenshots-android-part-*
+          pattern: screenshots-part-*-android
           path: app/build/outputs/managed_device_android_test_additional_output
           merge-multiple: true
 
@@ -164,12 +164,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: unit-test-ios-reports
+          name: unit-test-reports-ios
           path: shared/build/reports/tests
 
   # The same screens on a virtual iPhone, split over two Macs to take half as long.
   screens-ios:
-    name: screens ios ${{ matrix.part }}
+    name: screens ${{ matrix.part }} ios
     strategy:
       fail-fast: false
       matrix:
@@ -203,7 +203,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screenshots-ios-part-${{ matrix.part }}
+          name: screenshots-part-${{ matrix.part }}-ios
           path: build/ios-tests/screenshots
           if-no-files-found: error
           retention-days: 1
@@ -211,7 +211,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
-          name: ios-test-reports-${{ matrix.part }}
+          name: test-reports-${{ matrix.part }}-ios
           path: build/ios-tests/results.xcresult
 
   # Puts all the iPhone screenshots on one page, and passes only if every iPhone test did and Android has the same
@@ -237,7 +237,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: screenshots-ios-part-*
+          pattern: screenshots-part-*-ios
           path: build/ios-tests/screenshots
           merge-multiple: true
 
@@ -254,7 +254,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: ${{ needs.screens-android.result == 'success' && needs.screens-ios.result == 'success' }}
         with:
-          pattern: screenshots-android-part-*
+          pattern: screenshots-part-*-android
           path: build/screenshots-android
           merge-multiple: true
 
