@@ -14,7 +14,7 @@ connect to the internet.
 Chalice saves your settings on your device, such as the number of players and the timer. The developers can't see any of
 it. The game itself, including any player names you type in, is forgotten when the app closes.
 
-If you have device backups turned on, Google (Android) or Apple (iPhone) may include this data in your own backup. Their
+If you have device backups turned on, Google (Android) or Apple (iPhone and iPad) may include this data in your own backup. Their
 privacy policies cover those backups.
 
 To delete the data, uninstall the app. On Android you can also clear the app's storage in the system settings.
