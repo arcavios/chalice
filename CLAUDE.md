@@ -29,4 +29,5 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and the Android
   SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
 - `.github/workflows/test.yml` runs them as **unit tests**, **test android** and **test ios** on every new pull request and
-  every push to one. Its **screenshots-android** and **screenshots-ios** artifacts are the same pages.
+  every push to one. Its **screenshots-android** and **screenshots-ios** artifacts are the same pages. The screen tests are
+  split over several computers there, so each test has to work without the others.

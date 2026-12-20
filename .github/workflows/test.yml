@@ -42,9 +42,13 @@ jobs:
           name: unit-test-reports
           path: shared/build/reports/tests
 
-  # Every screen, used on a virtual phone.
-  test-android:
-    name: test android
+  # Every screen, used on a virtual Android phone. Split over two computers to finish sooner.
+  screens-android:
+    name: screens android ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -72,25 +76,69 @@ jobs:
         run: >
           ./gradlew :app:pixel7DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.numShards=${{ strategy.job-total }}
+          -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.part }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
+        with:
+          name: screenshots-android-part-${{ matrix.part }}
+          path: build/screenshots-android/*.png
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: android-test-reports-${{ matrix.part }}
+          path: app/build/reports/androidTests
+
+  # Puts all the Android screenshots on one page, and passes only if every Android test did. main requires this one.
+  test-android:
+    name: test android
+    needs: screens-android
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-android-part-*
+          path: app/build/outputs/managed_device_android_test_additional_output
+          merge-multiple: true
+
+      - name: Put the screenshots on one page
+        run: ./gradlew screenshotsAndroid
+
+      - uses: actions/upload-artifact@v7
         with:
           name: screenshots-android
           path: build/screenshots-android
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: android-test-reports
-          path: app/build/reports/androidTests
+      - name: Check that every Android test passed
+        if: ${{ !cancelled() }}
+        run: |
+          echo "Screens: ${{ needs.screens-android.result }}"
+          [ "${{ needs.screens-android.result }}" = success ]
 
-  # The same rules and screens on a virtual iPhone, which only a Mac can run.
-  test-ios:
-    name: test ios
+  # The same rules on a virtual iPhone, which only a Mac can run.
+  unit-tests-ios:
+    name: unit tests ios
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -110,24 +158,99 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
 
-      - name: Test the rules
+      - name: Run the tests
         run: ./gradlew :shared:iosSimulatorArm64Test
 
-      - name: Test the screens
-        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: unit-test-ios-reports
+          path: shared/build/reports/tests
+
+  # The same screens on a virtual iPhone, split over two Macs to take half as long.
+  screens-ios:
+    name: screens ios ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # The Kotlin/Native compiler, which Gradle downloads separately.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
+
+      - name: Run the tests
         run: iosApp/test.sh
+        env:
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
+        with:
+          name: screenshots-ios-part-${{ matrix.part }}
+          path: build/ios-tests/screenshots
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: ios-test-reports-${{ matrix.part }}
+          path: build/ios-tests/results.xcresult
+
+  # Puts all the iPhone screenshots on one page, and passes only if every iPhone test did. main requires this one.
+  test-ios:
+    name: test ios
+    needs: [unit-tests-ios, screens-ios]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-ios-part-*
+          path: build/ios-tests/screenshots
+          merge-multiple: true
+
+      - name: Put the screenshots on one page
+        run: ./gradlew screenshotsIos
+
+      - uses: actions/upload-artifact@v7
         with:
           name: screenshots-ios
           path: build/screenshots-ios
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: ios-test-reports
-          path: |
-            shared/build/reports/tests
-            build/ios-tests/results.xcresult
+      - name: Check that every iPhone test passed
+        if: ${{ !cancelled() }}
+        run: |
+          echo "Rules: ${{ needs.unit-tests-ios.result }}, screens: ${{ needs.screens-ios.result }}"
+          [ "${{ needs.unit-tests-ios.result }}" = success ] && [ "${{ needs.screens-ios.result }}" = success ]

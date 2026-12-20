@@ -235,12 +235,15 @@ final class AppRobot {
     }
 
     private func stillPicture() -> Data {
+        waitUntilStill()
         var shot = XCUIScreen.main.screenshot().pngRepresentation
+        var same = 0
+        // A slow computer can take a moment to draw a window that is already open, so one match isn't enough.
         // A blinking cursor never stops, so this doesn't wait forever.
-        for _ in 0..<20 {
+        for _ in 0..<30 where same < 4 {
             Thread.sleep(forTimeInterval: 0.1)
             let next = XCUIScreen.main.screenshot().pngRepresentation
-            if next == shot { break }
+            same = next == shot ? same + 1 : 0
             shot = next
         }
         return shot
