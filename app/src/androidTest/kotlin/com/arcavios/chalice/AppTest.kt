@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -293,6 +294,51 @@ class AppTest {
         sees("Pause")
         tapText("Reset")
         sees("48")
+    }
+
+    @Test
+    fun theTimersMinutesCanBeTyped() = game {
+        openMenu()
+        tapText("Timer")
+        val field = compose.onNode(hasSetTextAction())
+        fun type(minutes: String) {
+            // The middle neither adds nor removes a minute.
+            tapText("MINUTES")
+            waitForKeyboard(shown = true)
+            field.performTextReplacement(minutes)
+        }
+        tapText("MINUTES")
+        sees("50")
+        waitForKeyboard(shown = true)
+        // Typing replaces the number instead of adding to it.
+        field.performTextInput("90")
+        screenshot("Timer", "4 typing the minutes")
+        field.performImeAction()
+        waitForKeyboard(shown = false)
+        sees("90")
+
+        // A blank one isn't kept, and a long one is cut to the most the timer can do.
+        type("")
+        field.performImeAction()
+        sees("90")
+        type("999")
+        tapLabel("Remove one minute")
+        sees("239")
+        type("5")
+        tapText("Start")
+        waitForKeyboard(shown = false)
+        assertEquals(1, count(textMatching(Regex("5:00|4:5\\d"))))
+    }
+
+    @Test
+    fun theTimersMinutesCanBeTypedSideBySide() {
+        app.start { putString("orientation", "Landscape") }
+        app.waitForLandscape()
+        app.tapText("Timer")
+        app.tapText("MINUTES")
+        app.waitForKeyboard(shown = true)
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        app.screenshot("Side by side", "5 typing the minutes")
     }
 
     @Test

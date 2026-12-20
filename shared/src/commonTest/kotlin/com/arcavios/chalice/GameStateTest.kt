@@ -175,6 +175,12 @@ class GameStateTest {
         assertEquals(1, game.timerMinutes)
         game.changeTimerMinutes(1000)
         assertEquals(240, game.timerMinutes)
+        game.enterTimerMinutes(0)
+        assertEquals(1, game.timerMinutes)
+        game.enterTimerMinutes(999)
+        assertEquals(240, game.timerMinutes)
+        game.enterTimerMinutes(90)
+        assertEquals(90, launch().timerMinutes)
     }
 
     @Test

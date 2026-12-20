@@ -2,15 +2,23 @@ package com.arcavios.chalice.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -26,13 +34,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
 import kotlinx.coroutines.delay
+
+private val MinutesStyle
+    @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
 /** One countdown for the whole table. It keeps running when this dialog closes, and when the app does. */
 @Composable
@@ -41,9 +63,13 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     val started = running || state.timerPausedAt != null
 
     BrandDialog(onDismiss = onDismiss) {
+        val keyboard = LocalSoftwareKeyboardController.current
         BrandSurface {
             Column(
-                Modifier.padding(if (isLandscape()) 20.dp else 24.dp),
+                Modifier
+                    // Scrolls the minutes into view above the keyboard, which leaves little room in landscape.
+                    .verticalScroll(rememberScrollState())
+                    .padding(if (isLandscape()) 20.dp else 24.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,7 +86,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 if (started) {
                     Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { TimeLeft(state) }
                 } else {
-                    MinutesTile(state.timerMinutes, state::changeTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
+                    MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -68,7 +94,11 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                         Chip("Reset", Modifier.weight(1f), onClick = state::resetTimer)
                     }
                     Button(
-                        onClick = { if (running) state.pauseTimer() else state.startTimer() },
+                        onClick = {
+                            // The minutes may still be being typed.
+                            keyboard?.hide()
+                            if (running) state.pauseTimer() else state.startTimer()
+                        },
                         modifier = Modifier.weight(1f).height(46.dp),
                     ) {
                         Text(
@@ -87,9 +117,24 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     }
 }
 
-/** Works like the mana counters: tap the right half to add a minute and the left half to remove one, or hold to keep going. */
+/**
+ * Tap the right side to add a minute and the left side to remove one, or hold to keep going. Tapping the number in the
+ * middle opens the keyboard to type it.
+ */
 @Composable
-private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, onEnter: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var typing by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val stopTyping = {
+        // Only works while the field is still there.
+        if (typing) keyboard?.hide()
+        typing = false
+    }
+    val step = { amount: Int ->
+        stopTyping()
+        onChange(amount)
+    }
+
     Box(
         modifier
             .clip(TileShape)
@@ -98,16 +143,67 @@ private fun MinutesTile(minutes: Int, onChange: (Int) -> Unit, modifier: Modifie
         contentAlignment = Alignment.Center,
     ) {
         Row(Modifier.fillMaxSize()) {
-            StepZone("Remove one minute", -1, onChange, Modifier.weight(1f))
-            StepZone("Add one minute", 1, onChange, Modifier.weight(1f))
+            StepZone("Remove one minute", -1, step, Modifier.weight(1f))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = "Type the minutes",
+                        onClick = { typing = true },
+                    ),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (typing) {
+                    MinutesField(minutes, onEnter, onDone = stopTyping)
+                } else {
+                    Text(minutes.toString(), style = MinutesStyle)
+                }
+                Text(if (minutes == 1) "MINUTE" else "MINUTES", color = TextSecondary, style = LabelStyle)
+            }
+            StepZone("Add one minute", 1, step, Modifier.weight(1f))
         }
         Glyph("−", Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(minutes.toString(), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, style = NumberStyle)
-            Text(if (minutes == 1) "MINUTE" else "MINUTES", color = TextSecondary, style = LabelStyle)
-        }
         Glyph("+", Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
     }
+}
+
+/** Opens the keyboard with [minutes] selected, so that typing replaces it. */
+@Composable
+private fun MinutesField(minutes: Int, onEnter: (Int) -> Unit, onDone: () -> Unit) {
+    // What it goes back to if the field is left blank.
+    val before = remember { minutes }
+    var value by remember { mutableStateOf(minutes.toString().let { TextFieldValue(it, TextRange(0, it.length)) }) }
+    var focused by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    BasicTextField(
+        value = value,
+        // Saved while typing, so that starting the timer or closing the dialog uses it.
+        onValueChange = { new ->
+            if (new.text.length <= 3 && new.text.all { it in '0'..'9' }) {
+                if (new.text != value.text) onEnter(new.text.toIntOrNull() ?: before)
+                value = new
+            }
+        },
+        singleLine = true,
+        textStyle = MinutesStyle,
+        cursorBrush = SolidColor(Accent),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focus)
+            .semantics { contentDescription = "Minutes" }
+            .onFocusChanged {
+                if (focused && !it.isFocused) onDone()
+                focused = it.isFocused
+            },
+    )
 }
 
 @Composable

@@ -171,8 +171,11 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     /** The milliseconds left on a running or paused timer, or null if there is none. */
     fun timerRemaining(): Long? = timerEndsAt?.let { (it - clock()).coerceAtLeast(0) } ?: timerPausedAt
 
-    fun changeTimerMinutes(amount: Int) {
-        timerMinutes = (timerMinutes + amount).coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
+    fun changeTimerMinutes(amount: Int) = enterTimerMinutes(timerMinutes + amount)
+
+    /** Sets the minutes to what was typed, or to the nearest allowed number. */
+    fun enterTimerMinutes(minutes: Int) {
+        timerMinutes = minutes.coerceIn(MIN_TIMER_MINUTES, MAX_TIMER_MINUTES)
         save()
     }
 
