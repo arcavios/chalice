@@ -1,7 +1,7 @@
 name: Test apps
 
 # Opening or reopening a pull request, and every push to its branch, tests the rules of the app on their own and every
-# feature on a virtual Android phone. Screenshots of it all are offered as a downloadable artifact.
+# feature on a virtual Android phone and a virtual iPhone. Screenshots of it all are offered as downloadable artifacts.
 on:
   pull_request:
   workflow_dispatch:
@@ -76,8 +76,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screenshots
-          path: app/build/screenshots
+          name: screenshots-android
+          path: build/screenshots-android
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -85,3 +85,49 @@ jobs:
         with:
           name: android-test-reports
           path: app/build/reports/androidTests
+
+  # The same rules and screens on a virtual iPhone, which only a Mac can run.
+  test-ios:
+    name: test ios
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # The Kotlin/Native compiler, which Gradle downloads separately.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
+
+      - name: Test the rules
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - name: Test the screens
+        if: ${{ !cancelled() }}
+        run: iosApp/test.sh
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-ios
+          path: build/screenshots-ios
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: ios-test-reports
+          path: |
+            shared/build/reports/tests
+            build/ios-tests/results.xcresult

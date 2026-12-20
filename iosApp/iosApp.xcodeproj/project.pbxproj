@@ -7,9 +7,14 @@
 	objects = {
 		0A1B2C3D4E5F60718290001E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900014 /* AppDelegate.swift */; };
 		0A1B2C3D4E5F60718290001F /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900015 /* RootViewController.swift */; };
+		0A1B2C3D4E5F607182900040 /* AppTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900042 /* AppTest.swift */; };
+		0A1B2C3D4E5F607182900041 /* AppRobot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900043 /* AppRobot.swift */; };
 		0A1B2C3D4E5F607182900020 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A1B2C3D4E5F607182900017 /* Assets.xcassets */; };
 
 		0A1B2C3D4E5F607182900003 /* Chalice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chalice.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A1B2C3D4E5F607182900044 /* ChaliceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChaliceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A1B2C3D4E5F607182900042 /* AppTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTest.swift; sourceTree = "<group>"; };
+		0A1B2C3D4E5F607182900043 /* AppRobot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRobot.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900014 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900015 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
 		0A1B2C3D4E5F607182900016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -19,6 +24,7 @@
 			isa = PBXGroup;
 			children = (
 				0A1B2C3D4E5F607182900005 /* iosApp */,
+				0A1B2C3D4E5F607182900045 /* ChaliceUITests */,
 				0A1B2C3D4E5F607182900006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -34,10 +40,20 @@
 			path = iosApp;
 			sourceTree = "<group>";
 		};
+		0A1B2C3D4E5F607182900045 /* ChaliceUITests */ = {
+			isa = PBXGroup;
+			children = (
+				0A1B2C3D4E5F607182900042 /* AppTest.swift */,
+				0A1B2C3D4E5F607182900043 /* AppRobot.swift */,
+			);
+			path = ChaliceUITests;
+			sourceTree = "<group>";
+		};
 		0A1B2C3D4E5F607182900006 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				0A1B2C3D4E5F607182900003 /* Chalice.app */,
+				0A1B2C3D4E5F607182900044 /* ChaliceUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -61,11 +77,44 @@
 			productReference = 0A1B2C3D4E5F607182900003 /* Chalice.app */;
 			productType = "com.apple.product-type.application";
 		};
+		0A1B2C3D4E5F607182900046 /* ChaliceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A1B2C3D4E5F60718290004B /* ChaliceUITests */;
+			buildPhases = (
+				0A1B2C3D4E5F607182900047 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0A1B2C3D4E5F607182900048 /* PBXTargetDependency */,
+			);
+			name = ChaliceUITests;
+			productName = ChaliceUITests;
+			productReference = 0A1B2C3D4E5F607182900044 /* ChaliceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		0A1B2C3D4E5F607182900048 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0A1B2C3D4E5F607182900002 /* Chalice */;
+			targetProxy = 0A1B2C3D4E5F607182900049 /* PBXContainerItemProxy */;
+		};
+		0A1B2C3D4E5F607182900049 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0A1B2C3D4E5F607182900001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0A1B2C3D4E5F607182900002;
+			remoteInfo = Chalice;
+		};
 		0A1B2C3D4E5F607182900001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					0A1B2C3D4E5F607182900046 = {
+						TestTargetID = 0A1B2C3D4E5F607182900002;
+					};
+				};
 			};
 			buildConfigurationList = 0A1B2C3D4E5F607182900007 /* iosApp */;
 			compatibilityVersion = "Xcode 14.0";
@@ -81,6 +130,7 @@
 			projectRoot = "";
 			targets = (
 				0A1B2C3D4E5F607182900002 /* Chalice */,
+				0A1B2C3D4E5F607182900046 /* ChaliceUITests */,
 			);
 		};
 
@@ -105,6 +155,15 @@
 			files = (
 				0A1B2C3D4E5F60718290001E /* AppDelegate.swift in Sources */,
 				0A1B2C3D4E5F60718290001F /* RootViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0A1B2C3D4E5F607182900047 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A1B2C3D4E5F607182900040 /* AppTest.swift in Sources */,
+				0A1B2C3D4E5F607182900041 /* AppRobot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,6 +274,41 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		0A1B2C3D4E5F60718290004C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice.uitests;
+				PRODUCT_NAME = ChaliceUITests;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Chalice;
+			};
+			name = Debug;
+		};
+		0A1B2C3D4E5F60718290004D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.arcavios.chalice.uitests;
+				PRODUCT_NAME = ChaliceUITests;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Chalice;
+			};
+			name = Release;
+		};
+		0A1B2C3D4E5F60718290004B /* ChaliceUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A1B2C3D4E5F60718290004C /* Debug */,
+				0A1B2C3D4E5F60718290004D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		0A1B2C3D4E5F607182900007 /* iosApp */ = {
 			isa = XCConfigurationList;
