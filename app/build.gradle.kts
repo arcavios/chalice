@@ -10,7 +10,9 @@ val buildNumber = (project.findProperty("versionCode") as String?)?.toIntOrNull(
 // The Google Play ID can never change once it is uploaded.
 val sideload = project.findProperty("sideload") == "true"
 
-// The private key for Google Play, which is never in the repository. Without it, Play builds come out unsigned.
+// The private keys are never in the repository. Without its key, the APK for GitHub is signed with this computer's debug
+// key, and the bundle for Google Play comes out unsigned.
+val releaseKeystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 val playKeystore: String? = System.getenv("PLAY_UPLOAD_KEYSTORE_FILE")
 
 android {
@@ -28,12 +30,13 @@ android {
     }
 
     signingConfigs {
-        // Public, as it is in the repository. Only for the APK on GitHub.
-        create("sideload") {
-            storeFile = file("release.keystore")
-            storePassword = "lifetracker"
-            keyAlias = "lifetracker"
-            keyPassword = "lifetracker"
+        if (releaseKeystore != null) {
+            create("sideload") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = "chalice"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
         }
         if (playKeystore != null) {
             create("play") {
@@ -50,7 +53,11 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName(if (sideload) "sideload" else "play")
+            signingConfig = if (sideload) {
+                signingConfigs.findByName("sideload") ?: signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.findByName("play")
+            }
         }
     }
 
