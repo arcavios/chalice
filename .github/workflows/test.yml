@@ -76,8 +76,7 @@ jobs:
         run: >
           ./gradlew :app:pixel7DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-          -Pandroid.testInstrumentationRunnerArguments.numShards=${{ strategy.job-total }}
-          -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ strategy.job-index }}
+          -Ppart=${{ matrix.part }}/${{ strategy.job-total }}
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

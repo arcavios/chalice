@@ -25,6 +25,11 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // -Ppart=1/2 runs only the first half of the screen tests.
+        (project.findProperty("part") as String?)?.let {
+            testInstrumentationRunnerArguments["filter"] = "com.arcavios.chalice.PartFilter"
+            testInstrumentationRunnerArguments["part"] = it
+        }
         // CI passes the version of the APK on GitHub. On Google Play, raise this by hand for each release.
         versionName = project.findProperty("versionName") as String? ?: "0.0.1"
     }
