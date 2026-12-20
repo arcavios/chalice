@@ -232,7 +232,9 @@ class AppTest : ScreenTest() {
             tapText("Roll Again")
         }
         screenshot("Menu", "2 die roll")
-        tapText("Close")
+        assertEquals(0, count(hasText("Close")), "an X, not a Close button")
+        tapLabel("Close d6")
+        assertEquals(0, count(hasText("D6")))
 
         tapText("dN")
         type(field(), "1")
@@ -241,6 +243,7 @@ class AppTest : ScreenTest() {
         screenshot("Menu", "3 die size")
         tapText("Roll")
         assertRolled("D20") { it.toInt() in 1..20 }
+        label("Close d20").assertIsDisplayed()
         tapText("Roll Again")
         sees("DIE SIZE")
         tapText("Cancel")
@@ -249,6 +252,8 @@ class AppTest : ScreenTest() {
         assertRolled("COIN") { it == "heads" || it == "tails" }
         tapText("Flip Again")
         assertRolled("COIN") { it == "heads" || it == "tails" }
+        tapLabel("Close coin")
+        assertEquals(0, count(hasText("COIN")))
     }
 
     @Test
