@@ -16,15 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup
         with:
-          distribution: temurin
-          java-version: 17
-
-      # "basic" is the open-source cache; the default one is proprietary, with its own terms of use.
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
+          cache: build
 
       - name: Build signed bundle
         env:

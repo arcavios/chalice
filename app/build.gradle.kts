@@ -93,4 +93,8 @@ dependencies {
 }
 
 // The page with the screenshots the tests take, even if a test fails.
-tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(":screenshotsAndroid") }
+val screenshotsPage = tasks.register<Exec>("screenshotsPage") {
+    workingDir = rootDir
+    commandLine("./screenshots-page.sh", "android", "app/build/outputs/managed_device_android_test_additional_output")
+}
+tasks.matching { it.name == "pixel7DebugAndroidTest" }.configureEach { finalizedBy(screenshotsPage) }

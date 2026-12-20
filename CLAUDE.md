@@ -30,9 +30,14 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 - The screen tests start their phone themselves, then put the screenshots on one page:
   `build/screenshots-android/index.html` and `build/screenshots-ios/index.html`. Android needs Java 17 and the Android
   SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
-- `.github/workflows/test.yml` runs them as **unit tests android**, **unit tests ios**, **test android** and **test ios** on every new pull request and
-  every push to one. Its **screenshots-android** and **screenshots-ios** artifacts are the same pages. The screen tests are
-  split over several computers there, so each test has to work without the others.
+- **Pull requests only run the unit tests** (`unit-tests.yml`: **unit tests android** and **unit tests ios**). Nothing there
+  builds the apps or opens a screen, so run both phones' screen tests yourself before pushing a change to the app.
+- **After merging**, `build.yml` builds both apps and runs `test.yml`: every screen test, then **compare screenshots**. The
+  release is only published if all of it passes. Both can also be run by hand for any branch, from GitHub's Actions page.
+- `test.yml` offers the same pages of screenshots as **screenshots-android** and **screenshots-ios**. It splits the screen
+  tests over several computers, so each test has to work without the others.
+- Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
+  between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
 
 ## Names
 
