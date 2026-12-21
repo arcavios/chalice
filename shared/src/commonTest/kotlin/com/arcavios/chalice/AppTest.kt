@@ -99,13 +99,14 @@ class AppTest : ScreenTest() {
 
     @Test
     fun countersShowAsBadges() = game {
-        openCounters("Player 2")
+        // The upright player: scrolling to a button in an upside-down sheet scrolls the wrong way in tests.
+        openCounters("Player 1")
         fun add(row: Int) {
             counterButton("+", row).performScrollTo()
             play()
             tap(counterButton("+", row))
         }
-        // Poison, energy, experience, commander tax, then commander damage from player 1.
+        // Poison, energy, experience, commander tax, then commander damage from player 2.
         for (row in 0..4) add(row)
         add(1)
         text("City's Blessing").performScrollTo()
