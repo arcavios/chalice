@@ -466,10 +466,16 @@ class AppTest : ScreenTest() {
     }
 
     @Test
-    fun orientationIsOnlyForTwoPlayers() = app {
+    fun orientationCanBeSetForAnyGameButOnlyTurnsTwoPlayers() = app {
         newGame(players = 3)
         openSettings()
-        sees("Only for 2-player games.")
+        sees("Only used in 2-player games.")
+        tapText("Landscape")
+        screenshot("Player counts", "7 settings")
+        assertFalse(wantsLandscape, "three players stay in rows")
+        tapLabel("Close settings")
+        newGame(players = 2)
+        assertTrue(wantsLandscape, "kept for two players")
     }
 
     @Test

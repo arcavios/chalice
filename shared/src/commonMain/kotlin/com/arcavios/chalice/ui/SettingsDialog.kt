@@ -31,7 +31,7 @@ import com.arcavios.chalice.TapOrientation
 @Composable
 fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
     val optionStyle = LabelStyle.copy(fontSize = 14.sp, letterSpacing = 0.3.sp)
-    // Only two players can choose how they sit; more always use two facing rows.
+    // Any game can choose it, but only two players sit by it; more always use two facing rows.
     val twoPlayers = state.playerCount == 2
 
     var showAbout by remember { mutableStateOf(false) }
@@ -47,10 +47,9 @@ fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
                 onSelect = state::changeOrientation,
                 label = { it.label },
                 textStyle = optionStyle,
-                enabled = twoPlayers,
             )
             if (!twoPlayers) {
-                Text("Only for 2-player games.", color = TextSecondary, fontSize = 13.sp)
+                Text("Only used in 2-player games.", color = TextSecondary, fontSize = 13.sp)
             }
         }
 
