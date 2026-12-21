@@ -32,15 +32,18 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   the Android SDK. iPhone needs a Mac with Java 17, Xcode and its iOS simulator.
 - `./compare-screenshots.sh` fails if only one phone has a screenshot, once all tests have run. A screenshot that belongs to
   one phone only is listed in that script.
-- **Pull requests run all the tests**, and need them to pass: **unit tests android** and **unit tests ios**
-  (`unit-tests.yml`) run the shared tests. **integration tests android** and **integration tests ios** (`test.yml`) run those
-  and the tests on a phone, and then **compare screenshots** runs.
-- **After merging**, `build.yml` builds both apps and publishes the release if both build. No tests run again there.
+- **Pull requests run the shared tests**, and need them to pass: **unit tests android** and **unit tests ios**
+  (`unit-tests.yml`). The tests on a phone take longer, so they wait for the merge.
+- **After merging**, `build.yml` runs **integration tests android** and **integration tests ios** (`test.yml`: the shared
+  tests and the tests on a phone), then **compare screenshots**. Only if they all pass does it build both apps and make
+  them a **draft release**, which replaces any older draft. A failure there is fixed in a new pull request.
+- **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
+  to the stores: **publish android** to Google Play, and **publish ios**, which is off until the App Store is set up.
   Any of these can also be run by hand for any branch, from GitHub's Actions page.
 - Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
   between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
-- Pull requests can only use downloads kept by `main`, which runs no tests. So after each merge, `downloads.yml` keeps what
-  the tests need, if a library or build file changed. `prepareTestsAndroid` and `prepareTestsIos` in Gradle fetch it.
+- Pull requests can only use downloads kept by `main`. So after each merge, `downloads.yml` keeps what the tests need, if a
+  library or build file changed. `prepareTestsAndroid` and `prepareTestsIos` in Gradle fetch it.
 
 ## Names
 

@@ -1,19 +1,14 @@
 name: Integration tests
 
 # Every test on both phones, and all the screenshots on one page for each, as downloadable artifacts: the shared tests, then
-# what only a real phone can show. Opening or reopening a pull request, and every push to its branch, runs it. To run it for
-# another branch, use "Run workflow" on GitHub's Actions page.
+# what only a real phone can show. Each merge into main runs it before building the apps (see build.yml), and pull requests
+# only run the shared tests (see unit-tests.yml). To run it for any branch, use "Run workflow" on GitHub's Actions page.
 on:
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-# A newer push to a pull request cancels its tests still running.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   integration-tests-android:

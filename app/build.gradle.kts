@@ -25,7 +25,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // CI passes the version of the APK on GitHub. On Google Play, raise this by hand for each release.
+        // CI passes the version, the same for the APK on GitHub and the bundle for Google Play.
         versionName = project.findProperty("versionName") as String? ?: "0.0.1"
     }
 
