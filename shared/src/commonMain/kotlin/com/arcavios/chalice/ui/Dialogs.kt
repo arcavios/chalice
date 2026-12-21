@@ -324,7 +324,7 @@ private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = tru
     }
 }
 
-/** The app's mark (a matte chalice on a dark disc) and wordmark. */
+/** The app's mark (a matte chalice, straight on the menu) and wordmark. */
 @Composable
 private fun Wordmark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
