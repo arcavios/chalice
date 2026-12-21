@@ -44,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -437,14 +436,12 @@ internal fun <T> Segmented(
     onSelect: (T) -> Unit,
     label: (T) -> String = { it.toString() },
     textStyle: TextStyle = NumberStyle.copy(fontSize = 16.sp),
-    enabled: Boolean = true,
     /** Draws an option in place of its [label], which then only names it for accessibility. */
     icon: (@Composable (option: T, color: Color) -> Unit)? = null,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.38f)
             .tile()
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -458,7 +455,7 @@ internal fun <T> Segmented(
                     .height(40.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) Accent else Color.Transparent)
-                    .clickable(enabled = enabled) { onSelect(option) }
+                    .clickable { onSelect(option) }
                     .then(if (icon != null) Modifier.semantics { contentDescription = label(option) } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
