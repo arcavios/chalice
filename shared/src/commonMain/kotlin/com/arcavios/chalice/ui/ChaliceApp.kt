@@ -112,7 +112,7 @@ fun ChaliceApp(state: GameState, version: String) {
             )
         }
 
-        // The brand medallion (a polished onyx stone set in a slate disc) doubles as the menu button.
+        // The brand medallion (a matte chalice on a dark disc) doubles as the menu button.
         Image(
             painter = painterResource(Res.drawable.ic_mark),
             contentDescription = "Game menu",

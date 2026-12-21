@@ -20,7 +20,7 @@ import com.arcavios.chalice.resources.outfit_regular
 import com.arcavios.chalice.resources.outfit_semibold
 import org.jetbrains.compose.resources.Font
 
-// Flat black and white, like the stone. Near-black surfaces, solid player colors and white as the one accent.
+// Flat black and white. Near-black surfaces, solid player colors and white as the one accent.
 val Background = Color(0xFF09090C)
 val DialogSurface = Color(0xFF15151B)
 val Muted = Color(0xFF23232B)
