@@ -36,8 +36,8 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   (`unit-tests.yml`). The tests on a phone take longer, so they wait for the merge.
 - **After merging**, `build.yml` runs **integration tests android** and **integration tests ios** (`test.yml`: the shared
   tests and the tests on a phone). Each phone's app is only built once its own tests pass, so Android never waits for a
-  Mac: its APK and Google Play bundle make a **draft release**, which replaces any older draft, and the IPA joins it
-  when it is built. **compare screenshots** runs once both phones' tests pass. A failure there is fixed in a new pull
+  Mac. Each phone's apps go into one **draft release** for the merge, in whichever order they are built: the first
+  drafts it, replacing any older draft, and the other joins it. **compare screenshots** runs once both phones' tests pass. A failure there is fixed in a new pull
   request; a job GitHub cancelled for want of a Mac is just run again.
 - **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
   to the stores: **publish android** to Google Play, and **publish ios**, which is off until the App Store is set up.

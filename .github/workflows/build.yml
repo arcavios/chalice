@@ -1,10 +1,10 @@
 name: Build apps
 
 # Each merge into main runs the integration tests (see test.yml) for each phone, and only if a phone's tests pass builds
-# its app. Android doesn't wait for iPhone, which needs a Mac that can be scarce: its APK and Google Play bundle make a
-# draft release, which replaces the draft before it, and the IPA joins that draft once it is built. The notes list every
-# change since the last published release, and nothing reaches anyone until someone publishes it on GitHub's Releases
-# page: then stores.yml sends it to the stores.
+# its app. Neither phone waits for the other, as iPhone needs a Mac that can be scarce: each phone's apps go into one
+# draft release for the merge, which replaces the draft before it. The notes list every change since the last published
+# release, and nothing reaches anyone until someone publishes it on GitHub's Releases page: then stores.yml sends it to
+# the stores.
 # To build another branch, use "Run workflow" on GitHub's Actions page. It also runs the tests first, and the apps are
 # then downloadable artifacts of the run, with no release.
 on:
@@ -148,6 +148,8 @@ jobs:
     name: build ios
     needs: tests-ios
     runs-on: macos-26
+    outputs:
+      version: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
 
@@ -191,69 +193,58 @@ jobs:
 
   # A draft is only seen by the repository's maintainers. Publishing it creates its tag, makes it the latest release
   # (.../releases/latest/download/chalice.apk or .ipa) and sends it to the stores (see stores.yml).
+  # Each phone puts its apps in the release on its own, in either order (see draft-release.sh), so neither waits for the
+  # other. The two share a lock for the merge, so that they never both draft it.
   draft-release-android:
     name: draft release android
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build-android
     runs-on: ubuntu-latest
+    concurrency:
+      group: draft-release-${{ github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      VERSION: ${{ needs.build-android.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+
       - uses: actions/download-artifact@v8
         with:
           pattern: chalice-{android,google-play}
           merge-multiple: true
 
-      # This one has every change the older drafts had, and their apps are older.
-      - name: Remove the older drafts
-        run: |
-          gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName' |
-            while read -r tag; do gh release delete "$tag" --yes; done
-
-      - name: Draft the release
+      - name: Put the APK and bundle in the release
         run: |
           files=(chalice.apk)
           if [ -f chalice-google-play.aab ]; then files+=(chalice-google-play.aab); fi
-          gh release create "v$VERSION" "${files[@]}" \
-            --draft \
-            --target "$GITHUB_SHA" \
-            --title "Chalice $VERSION" \
-            --generate-notes \
-            --notes "**Android:** download **chalice.apk** below and open it on your phone to install.
+          .github/draft-release.sh "${{ needs.build-android.outputs.version }}" "${files[@]}"
 
-          **iPhone and iPad:** download **chalice.ipa** below and install it with a sideloading tool such as
-          AltStore or Sideloadly, which signs it with your Apple ID. The app is unsigned, so it can't be opened directly.
-          It joins this draft once it is built, which can take longer, as it needs a Mac.
-
-          **chalice-google-play.aab** is the same app for Google Play, where publishing this release sends it."
-
-  # Adds the IPA to the release that Android drafted for the same merge, even if it has been published since. If a newer
-  # merge has replaced that draft, this IPA is out of date, and the newer draft gets its own.
   draft-release-ios:
     name: draft release ios
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-ios, draft-release-android]
+    needs: build-ios
     runs-on: ubuntu-latest
+    concurrency:
+      group: draft-release-${{ github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+
       - uses: actions/download-artifact@v8
         with:
           name: chalice-ios
 
-      - name: Add the IPA to the release
-        run: |
-          tag=$(gh api "repos/$GH_REPO/releases" --paginate \
-            --jq ".[] | select(.target_commitish == \"$GITHUB_SHA\") | .tag_name" | head -n 1)
-          if [ -z "$tag" ]; then
-            echo "::notice::A newer merge has replaced this merge's draft, so its IPA isn't needed."
-            exit 0
-          fi
-          gh release upload "$tag" chalice.ipa --clobber
+      - name: Put the IPA in the release
+        run: .github/draft-release.sh "${{ needs.build-ios.outputs.version }}" chalice.ipa
