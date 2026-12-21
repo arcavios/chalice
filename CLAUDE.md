@@ -34,11 +34,12 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   one phone only is listed in that script.
 - **Pull requests run the shared tests**, and need them to pass: **unit tests android** and **unit tests ios**
   (`unit-tests.yml`). The tests on a phone take longer, so they wait for the merge.
-- **After merging**, `build.yml` runs **integration tests android** and **integration tests ios** (`test.yml`: the shared
-  tests and the tests on a phone). Each phone's app is only built once its own tests pass, so Android never waits for a
-  Mac. Each phone's apps go into one **draft release** for the merge, in whichever order they are built: the first
-  drafts it, replacing any older draft, and the other joins it. **compare screenshots** runs once both phones' tests pass. A failure there is fixed in a new pull
-  request; a job GitHub cancelled for want of a Mac is just run again.
+- **After merging**, `build.yml` runs **integration tests android** and **integration tests ios** (`test-android.yml` and
+  `test-ios.yml`: the shared tests and the tests on a phone). Each phone's app is only built once its own tests pass, so
+  Android never waits for a Mac. Each phone's apps go into one **draft release** for the merge, in whichever order they
+  are built: the first drafts it, replacing any older draft, and the other joins it. **compare screenshots** runs once
+  both phones' tests pass. A failure there is fixed in a new pull request; a job GitHub cancelled for want of a Mac is
+  just run again. `test.yml` runs both phones' tests and compares them, for any branch.
 - **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
   to the stores: **publish android** to Google Play, and **publish ios**, which is off until the App Store is set up.
   Any of these can also be run by hand for any branch, from GitHub's Actions page.

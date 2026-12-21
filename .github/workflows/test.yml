@@ -1,112 +1,27 @@
 name: Integration tests
 
-# Every test on both phones, and all the screenshots on one page for each, as downloadable artifacts: the shared tests, then
-# what only a real phone can show. Each merge into main runs it once for each phone before building that phone's app (see
-# build.yml), and pull requests only run the shared tests (see unit-tests.yml). To run it for any branch, use "Run
+# Every test on both phones (see test-android.yml and test-ios.yml), then a check that both phones have the same
+# screenshots. Merges run each phone's tests on their own (see build.yml); this runs both for any branch, with "Run
 # workflow" on GitHub's Actions page.
 on:
-  workflow_call:
-    inputs:
-      phone:
-        description: android, ios, or both, which also compares their screenshots.
-        type: string
-        default: both
   workflow_dispatch:
-    inputs:
-      phone:
-        description: Which phone to test. Both also compares their screenshots.
-        type: choice
-        options: [both, android, ios]
-        default: both
 
 permissions:
   contents: read
 
 jobs:
-  integration-tests-android:
-    name: integration tests android
-    if: inputs.phone != 'ios'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
+  tests-android:
+    name: tests android
+    uses: ./.github/workflows/test-android.yml
 
-      - uses: ./.github/actions/setup
-        with:
-          cache: tests
-          save: true
-
-      # Without this the virtual phone is too slow to use.
-      - name: Let the virtual phone use the processor directly
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Run the shared tests
-        run: ./gradlew :shared:testAndroidHostTest
-
-      # The runner has no graphics card, so the phone's screen is drawn in software.
-      - name: Run the tests on a virtual phone
-        if: ${{ !cancelled() }}
-        run: ./gradlew :app:pixel7DebugAndroidTest -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: screenshots-android
-          path: build/screenshots-android
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: test-reports-android
-          path: |
-            shared/build/reports/tests
-            app/build/reports/androidTests
-
-  # Only a Mac can run a virtual iPhone.
-  integration-tests-ios:
-    name: integration tests ios
-    if: inputs.phone != 'android'
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/setup
-        with:
-          cache: tests
-          save: true
-
-      - name: Run the shared tests
-        run: ./gradlew :shared:iosSimulatorArm64Test
-
-      - name: Run the tests on a virtual phone
-        if: ${{ !cancelled() }}
-        run: iosApp/test.sh
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: screenshots-ios
-          path: build/screenshots-ios
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: test-reports-ios
-          path: |
-            shared/build/reports/tests
-            build/ios-tests/results.xcresult
+  tests-ios:
+    name: tests ios
+    uses: ./.github/workflows/test-ios.yml
 
   # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature.
   compare-screenshots:
     name: compare screenshots
-    if: inputs.phone == 'both'
-    needs: [integration-tests-android, integration-tests-ios]
+    needs: [tests-android, tests-ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,10 +1,10 @@
 name: Build apps
 
-# Each merge into main runs the integration tests (see test.yml) for each phone, and only if a phone's tests pass builds
-# its app. Neither phone waits for the other, as iPhone needs a Mac that can be scarce: each phone's apps go into one
-# draft release for the merge, which replaces the draft before it. The notes list every change since the last published
-# release, and nothing reaches anyone until someone publishes it on GitHub's Releases page: then stores.yml sends it to
-# the stores.
+# Each merge into main runs the integration tests for each phone (see test-android.yml and test-ios.yml), and only if a
+# phone's tests pass builds its app. Neither phone waits for the other, as iPhone needs a Mac that can be scarce: each
+# phone's apps go into one draft release for the merge, which replaces the draft before it. The notes list every change
+# since the last published release, and nothing reaches anyone until someone publishes it on GitHub's Releases page: then
+# stores.yml sends it to the stores.
 # To build another branch, use "Run workflow" on GitHub's Actions page. It also runs the tests first, and the apps are
 # then downloadable artifacts of the run, with no release.
 on:
@@ -28,15 +28,11 @@ env:
 jobs:
   tests-android:
     name: tests android
-    uses: ./.github/workflows/test.yml
-    with:
-      phone: android
+    uses: ./.github/workflows/test-android.yml
 
   tests-ios:
     name: tests ios
-    uses: ./.github/workflows/test.yml
-    with:
-      phone: ios
+    uses: ./.github/workflows/test-ios.yml
 
   # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature. It runs once both
   # phones' tests pass, and doesn't hold up either app.

@@ -1,7 +1,8 @@
 name: Unit tests
 
 # Opening or reopening a pull request, and every push to its branch, runs the shared tests for both phones: the rules of the
-# app, and every feature on its screens. The tests on virtual phones take longer, so they are separate (see test.yml).
+# app, and every feature on its screens. The tests on virtual phones take longer, so they wait for the merge (see
+# test-android.yml and test-ios.yml).
 on:
   pull_request:
   workflow_dispatch:
