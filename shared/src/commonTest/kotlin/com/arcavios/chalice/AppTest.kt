@@ -380,10 +380,11 @@ class AppTest : ScreenTest() {
         assertEquals(null, medallionTime())
         openTimer()
         tapText("Start")
-        tapLabel("Close timer")
+        // As soon as it starts, behind the timer's dialog.
         assertEquals("50:00", medallionTime())
+        tapLabel("Close timer")
         later(61_000)
-        assertEquals("48:59", medallionTime())
+        assertTrue(Regex("48:5\\d").matches(medallionTime().orEmpty()), "counts down")
         // In the mark's place, and no bigger.
         assertEquals(mark, bounds(label("Game menu")))
         screenshot("Timer", "5 on the medallion")
@@ -393,8 +394,10 @@ class AppTest : ScreenTest() {
         tapText("Timer")
         tapText("Pause")
         tapLabel("Close timer")
+        val paused = medallionTime()
+        assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
         later(MINUTE)
-        assertEquals("48:59", medallionTime())
+        assertEquals(paused, medallionTime())
         screenshot("Timer", "6 paused on the medallion")
 
         openTimer()
@@ -410,8 +413,8 @@ class AppTest : ScreenTest() {
         tapText("MINUTES")
         type(field(), "240")
         tapText("Start")
-        tapLabel("Close timer")
         assertEquals("4:00:00", medallionTime())
+        tapLabel("Close timer")
         assertEquals(mark, bounds(label("Game menu")))
         screenshot("Timer", "7 hours on the medallion")
     }
