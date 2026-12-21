@@ -178,10 +178,10 @@ fun ChaliceApp(state: GameState, version: String) {
 }
 
 /**
- * Two players sit either across from each other (portrait: the top panel is upside down) or
- * next to each other (landscape: the app turns to landscape and the panels sit upright, player 1
- * on the left). With more, the phone lies between
- * two rows of players, so panels on the left face left and panels on the right face right.
+ * Two players sit either across from each other (portrait: player 1 at the bottom, and player 2
+ * on top, upside down) or next to each other (landscape: the app turns to landscape and the panels
+ * sit upright, player 1 on the left). With more, the phone lies between two rows of players, so
+ * panels on the left face left and panels on the right face right.
  */
 @Composable
 private fun PlayerGrid(
@@ -192,8 +192,8 @@ private fun PlayerGrid(
     if (count == 2) {
         when (orientation) {
             Orientation.Portrait -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Gap)) {
-                panel(0, 180, Modifier.weight(1f).fillMaxWidth())
-                panel(1, 0, Modifier.weight(1f).fillMaxWidth())
+                panel(1, 180, Modifier.weight(1f).fillMaxWidth())
+                panel(0, 0, Modifier.weight(1f).fillMaxWidth())
             }
             Orientation.Landscape -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Gap)) {
                 panel(0, 0, Modifier.weight(1f).fillMaxHeight())
