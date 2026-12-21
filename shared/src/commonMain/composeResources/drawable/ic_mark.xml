@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The app's mark: a polished black onyx cabochon set upright in a slate disc.
-    Layers, back to front: lit outer rim, slate disc, silver bezel, contact shadow, the stone's
-    domed body, a reflected rim light along its lower edge, and a curved reflection band along its
-    upper-left contour (the light comes from the upper left throughout).
-    ic_launcher_background / ic_launcher_foreground draw the same mark at launcher scale (x1.5).
+    The app's mark: a matte ivory chalice on a dark disc. Its lip, bowl, stem, knot and foot are flat
+    parts with thin gaps between them, shaded only by a soft falloff from left to right.
+    ic_launcher_background / ic_launcher_foreground draw the same chalice at launcher scale (x1.65), and
+    the iPhone icon (iosApp/.../AppIcon.appiconset/icon.png) is the launcher icon rendered at 1024px.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -13,100 +12,79 @@
     android:viewportWidth="48"
     android:viewportHeight="48">
 
-    <!-- Outer rim: a thin lit edge that separates the disc from the dark app background. -->
-    <path android:pathData="M24,0 A24,24 0 1,1 24,48 A24,24 0 1,1 24,0 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="10"
-                android:startY="4"
-                android:endX="38"
-                android:endY="44">
-                <item android:offset="0" android:color="#FFB8C0CC" />
-                <item android:offset="0.5" android:color="#FF5A6270" />
-                <item android:offset="1" android:color="#FF2A2F37" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Slate disc, lit from the upper left. -->
-    <path android:pathData="M24,1.2 A22.8,22.8 0 1,1 24,46.8 A22.8,22.8 0 1,1 24,1.2 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="16"
-                android:centerY="11"
-                android:gradientRadius="42">
-                <item android:offset="0" android:color="#FF717B8B" />
-                <item android:offset="0.5" android:color="#FF444C59" />
-                <item android:offset="1" android:color="#FF22272F" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Silver bezel holding the stone: bright where it faces the light. -->
-    <path android:pathData="M24,7.2 A11.8,16.8 0 1,1 24,40.8 A11.8,16.8 0 1,1 24,7.2 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="16"
-                android:startY="8"
-                android:endX="32"
-                android:endY="40">
-                <item android:offset="0" android:color="#FFE6E8EC" />
-                <item android:offset="0.55" android:color="#FF8A8E98" />
-                <item android:offset="1" android:color="#FFC9CCD3" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Contact shadow just under the stone. -->
+    <!-- The disc. -->
     <path
-        android:fillColor="#66000000"
-        android:pathData="M24,9.1 A10.6,15.6 0 1,1 24,40.3 A10.6,15.6 0 1,1 24,9.1 Z" />
+        android:fillColor="#FF1C1B22"
+        android:pathData="M24,0 A24,24 0 1,1 24,48 A24,24 0 1,1 24,0 Z" />
 
-    <!-- The stone's body: a domed radial falloff from deep charcoal to black. -->
-    <path android:pathData="M24,8.5 A10.5,15.5 0 1,1 24,39.5 A10.5,15.5 0 1,1 24,8.5 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="21"
-                android:centerY="18"
-                android:gradientRadius="20">
-                <item android:offset="0" android:color="#FF3C3E48" />
-                <item android:offset="0.4" android:color="#FF17181D" />
-                <item android:offset="0.85" android:color="#FF060608" />
-                <item android:offset="1" android:color="#FF020203" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Reflected light: a thin crescent along the lower edge, thickest at the bottom. -->
-    <path android:pathData="M13.5,24 A10.5,15.5 0 0,0 34.5,24 A10.5,13.8 0 0,1 13.5,24 Z">
+    <!-- The chalice: lip, bowl, stem, knot and foot. -->
+    <path android:pathData="M11.6,9.4 L36.4,9.4 A1.1,1.1 0 0,1 36.4,11.6 L11.6,11.6 A1.1,1.1 0 0,1 11.6,9.4 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="24"
-                android:startY="28"
-                android:endX="24"
-                android:endY="39.5">
-                <item android:offset="0" android:color="#008A93A6" />
-                <item android:offset="1" android:color="#738A93A6" />
+                android:startX="11"
+                android:startY="24"
+                android:endX="37"
+                android:endY="24">
+                <item android:offset="0" android:color="#FFEFEAE1" />
+                <item android:offset="0.45" android:color="#FFE2DCD1" />
+                <item android:offset="1" android:color="#FFB9B2A6" />
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- Reflection band: a crescent hugging the upper-left contour, brightest at its middle. -->
-    <path android:pathData="M15.6,26 A8.6,13.6 0 0,1 26,10.6 A15,26 0 0,0 15.6,26 Z">
+    <path android:pathData="M12.4,12.6 L35.6,12.6 C35.6,20 30.8,25.4 25.6,26.2 L22.4,26.2 C17.2,25.4 12.4,20 12.4,12.6 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startX="16.5"
-                android:startY="13.5"
-                android:endX="21"
-                android:endY="19">
-                <item android:offset="0" android:color="#D9FFFFFF" />
-                <item android:offset="1" android:color="#1AFFFFFF" />
+                android:startX="11"
+                android:startY="24"
+                android:endX="37"
+                android:endY="24">
+                <item android:offset="0" android:color="#FFEFEAE1" />
+                <item android:offset="0.45" android:color="#FFE2DCD1" />
+                <item android:offset="1" android:color="#FFB9B2A6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M22.8,26 L25.2,26 L25.2,33.4 L22.8,33.4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="11"
+                android:startY="24"
+                android:endX="37"
+                android:endY="24">
+                <item android:offset="0" android:color="#FFEFEAE1" />
+                <item android:offset="0.45" android:color="#FFE2DCD1" />
+                <item android:offset="1" android:color="#FFB9B2A6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M21.2,29.6 A2.8,1.6 0 1,0 26.8,29.6 A2.8,1.6 0 1,0 21.2,29.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="11"
+                android:startY="24"
+                android:endX="37"
+                android:endY="24">
+                <item android:offset="0" android:color="#FFEFEAE1" />
+                <item android:offset="0.45" android:color="#FFE2DCD1" />
+                <item android:offset="1" android:color="#FFB9B2A6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M22.8,33 L25.2,33 C25.2,35.2 29.6,36 32.6,37.6 A0.9,0.9 0 0,1 32.2,39.2 L15.8,39.2 A0.9,0.9 0 0,1 15.4,37.6 C18.4,36 22.8,35.2 22.8,33 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="11"
+                android:startY="24"
+                android:endX="37"
+                android:endY="24">
+                <item android:offset="0" android:color="#FFEFEAE1" />
+                <item android:offset="0.45" android:color="#FFE2DCD1" />
+                <item android:offset="1" android:color="#FFB9B2A6" />
             </gradient>
         </aapt:attr>
     </path>

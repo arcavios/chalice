@@ -20,10 +20,12 @@ import com.arcavios.chalice.resources.outfit_regular
 import com.arcavios.chalice.resources.outfit_semibold
 import org.jetbrains.compose.resources.Font
 
-// Flat black and white, like the stone. Near-black surfaces, solid player colors and white as the one accent.
+// Flat black and white. Near-black surfaces, solid player colors and white as the one accent.
 val Background = Color(0xFF09090C)
 val DialogSurface = Color(0xFF15151B)
 val Muted = Color(0xFF23232B)
+/** The disc of the app's mark (ic_mark), which the medallion also uses to show the timer. */
+val MarkDisc = Color(0xFF1C1B22)
 val Hairline = Color.White.copy(alpha = 0.08f)
 val TextSecondary = Color.White.copy(alpha = 0.55f)
 

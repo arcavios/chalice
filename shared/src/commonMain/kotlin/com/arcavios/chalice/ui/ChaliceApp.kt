@@ -212,8 +212,8 @@ private fun PlayerGrid(
 }
 
 /**
- * The menu button between the players: the app's mark or, while there is a timer, the time left on it, in a disc of the
- * same size. A paused timer is dimmed, as in the timer's dialog.
+ * The menu button between the players: the app's mark (a matte chalice on a dark disc) or, while there is a timer, the
+ * time left on it, in the same disc. A paused timer is dimmed, as in the timer's dialog.
  */
 @Composable
 private fun Medallion(state: GameState, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -228,7 +228,7 @@ private fun Medallion(state: GameState, onClick: () -> Unit, modifier: Modifier 
     }
     Box(
         shape
-            .background(Muted)
+            .background(MarkDisc)
             // One button, read out as the menu with the time left, so the time isn't also a text of its own.
             .clearAndSetSemantics {
                 contentDescription = "Game menu"
