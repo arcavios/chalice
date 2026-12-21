@@ -1,0 +1,48 @@
+name: Integration tests ios
+
+# Every test on iPhone, and all the screenshots on one page, as a downloadable artifact: the shared tests, then what only a
+# real phone can show. Each merge into main runs it before building the iPhone app (see build.yml), and pull requests only
+# run the shared tests (see unit-tests.yml). To run it for any branch, use "Run workflow" on GitHub's Actions page, here
+# or in test.yml, which tests both phones and compares their screenshots.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Only a Mac can run a virtual iPhone.
+  integration-tests-ios:
+    name: integration tests ios
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          cache: tests
+          save: true
+
+      - name: Run the shared tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+
+      - name: Run the tests on a virtual phone
+        if: ${{ !cancelled() }}
+        run: iosApp/test.sh
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-ios
+          path: build/screenshots-ios
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ failure() }}
+        with:
+          name: test-reports-ios
+          path: |
+            shared/build/reports/tests
+            build/ios-tests/results.xcresult
