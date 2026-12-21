@@ -5,7 +5,7 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenBackground">@color/background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <!-- The slate of the disc behind the stone, as on the launcher icon and medallion. -->
-        <item name="android:windowSplashScreenIconBackgroundColor">#FF444C59</item>
+        <!-- The dark ground behind the chalice, as on the launcher icon and medallion. -->
+        <item name="android:windowSplashScreenIconBackgroundColor">#FF1C1B22</item>
     </style>
 </resources>
