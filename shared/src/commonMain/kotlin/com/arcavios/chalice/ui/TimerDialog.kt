@@ -162,20 +162,30 @@ private fun MinutesField(minutes: Int, onEnter: (Int) -> Unit, onDone: () -> Uni
     )
 }
 
+/**
+ * The time left on a running or paused timer as it reads on screen, such as "48:00", or null if there is none. It changes
+ * on each whole second.
+ */
 @Composable
-private fun TimeLeft(state: GameState) {
-    var remaining by remember { mutableStateOf(state.timerRemaining() ?: 0) }
+fun rememberTimeLeft(state: GameState): String? {
+    var remaining by remember { mutableStateOf(state.timerRemaining()) }
     LaunchedEffect(state.timerEndsAt, state.timerPausedAt) {
         while (true) {
-            remaining = state.timerRemaining() ?: 0
-            if (state.timerEndsAt == null || remaining == 0L) break
+            remaining = state.timerRemaining()
+            val left = remaining ?: break
+            if (state.timerEndsAt == null || left == 0L) break
             // Until the next whole second, when the text changes.
-            delay((remaining - 1) % 1000 + 1)
+            delay((left - 1) % 1000 + 1)
         }
     }
+    // Rounded up, so it starts at the full time and only reads 0:00 once the time is up.
+    return remaining?.let { formatDuration(it + 999) }
+}
+
+@Composable
+private fun TimeLeft(state: GameState) {
     Text(
-        // Rounded up, so it starts at the full time and only reads 0:00 once the time is up.
-        text = formatDuration(remaining + 999),
+        text = rememberTimeLeft(state) ?: formatDuration(0),
         color = if (state.timerEndsAt == null) TextSecondary else Accent,
         fontSize = 56.sp,
         fontWeight = FontWeight.SemiBold,

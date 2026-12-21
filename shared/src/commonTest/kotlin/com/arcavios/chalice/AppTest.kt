@@ -360,6 +360,7 @@ class AppTest : ScreenTest() {
         screenshot("Timer", "3 expired")
         tapText("OK")
         assertEquals(0, count(warning))
+        assertEquals(null, medallionTime(), "the mark is back")
     }
 
     @Test
@@ -371,6 +372,68 @@ class AppTest : ScreenTest() {
         tapText("Timer")
         sees(Regex("48:5\\d"))
         sees("Pause")
+    }
+
+    @Test
+    fun theMedallionShowsTheTimeLeft() = game {
+        val mark = bounds(label("Game menu"))
+        assertEquals(null, medallionTime())
+        openTimer()
+        tapText("Start")
+        // As soon as it starts, behind the timer's dialog.
+        assertEquals("50:00", medallionTime())
+        tapLabel("Close timer")
+        later(61_000)
+        assertTrue(Regex("48:5\\d").matches(medallionTime().orEmpty()), "counts down")
+        // In the mark's place, and no bigger.
+        assertEquals(mark, bounds(label("Game menu")))
+        screenshot("Timer", "5 on the medallion")
+
+        // It still opens the menu.
+        openMenu()
+        tapText("Timer")
+        tapText("Pause")
+        tapLabel("Close timer")
+        val paused = medallionTime()
+        assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
+        later(MINUTE)
+        assertEquals(paused, medallionTime())
+        screenshot("Timer", "6 paused on the medallion")
+
+        openTimer()
+        tapText("Reset")
+        tapLabel("Close timer")
+        assertEquals(null, medallionTime())
+    }
+
+    @Test
+    fun holdingTheTimeOnTheMedallionOpensTheTimer() = game {
+        openTimer()
+        tapText("Start")
+        tapLabel("Close timer")
+        hold(label("Game menu"), millis = 1000)
+        sees("Pause")
+        tapText("Pause")
+        tapLabel("Close timer")
+        // Also while it is paused, and a tap still opens the menu.
+        hold(label("Game menu"), millis = 1000)
+        sees("Resume")
+        tapLabel("Close timer")
+        openMenu()
+        sees("NEW GAME")
+    }
+
+    @Test
+    fun theMedallionFitsATimerOfHours() = game {
+        val mark = bounds(label("Game menu"))
+        openTimer()
+        tapText("MINUTES")
+        type(field(), "240")
+        tapText("Start")
+        assertEquals("4:00:00", medallionTime())
+        tapLabel("Close timer")
+        assertEquals(mark, bounds(label("Game menu")))
+        screenshot("Timer", "7 hours on the medallion")
     }
 
     // The player list
@@ -522,6 +585,10 @@ class AppTest : ScreenTest() {
         tapLabel("Close menu")
         test()
     }
+
+    /** The time left that the medallion shows, or null while it shows the app's mark. */
+    private fun AppRobot.medallionTime() =
+        label("Game menu").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
     private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 
