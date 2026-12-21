@@ -212,38 +212,38 @@ private fun PlayerGrid(
 }
 
 /**
- * The menu button between the players: the app's mark (a matte chalice on a dark disc) or, while there is a timer, the
- * time left on it, in the same disc. A paused timer is dimmed, as in the timer's dialog.
+ * The menu button between the players: the app's mark (a matte chalice) or, while there is a timer, the time left on it.
+ * Either sits in a disc of the app's background, which blends into the gaps between the panels. A paused timer is dimmed,
+ * as in the timer's dialog.
  */
 @Composable
 private fun Medallion(state: GameState, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val timeLeft = rememberTimeLeft(state)
-    val shape = modifier
-        .size(56.dp)
-        .clip(CircleShape)
-        .clickable(onClick = onClick)
-    if (timeLeft == null) {
-        Image(painterResource(Res.drawable.ic_mark), contentDescription = "Game menu", modifier = shape)
-        return
-    }
     Box(
-        shape
-            .background(MarkDisc)
+        modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(Background)
+            .clickable(onClick = onClick)
             // One button, read out as the menu with the time left, so the time isn't also a text of its own.
             .clearAndSetSemantics {
                 contentDescription = "Game menu"
-                stateDescription = timeLeft
+                if (timeLeft != null) stateDescription = timeLeft
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            timeLeft,
-            color = if (state.timerEndsAt == null) TextSecondary else Accent,
-            // Smaller once there are hours, such as 1:59:59, to stay inside the disc.
-            fontSize = if (timeLeft.length > 5) 12.sp else 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            style = NumberStyle,
-        )
+        if (timeLeft == null) {
+            Image(painterResource(Res.drawable.ic_mark), contentDescription = null, modifier = Modifier.fillMaxSize())
+        } else {
+            Text(
+                timeLeft,
+                color = if (state.timerEndsAt == null) TextSecondary else Accent,
+                // Smaller once there are hours, such as 1:59:59, to stay inside the disc.
+                fontSize = if (timeLeft.length > 5) 12.sp else 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                style = NumberStyle,
+            )
+        }
     }
 }

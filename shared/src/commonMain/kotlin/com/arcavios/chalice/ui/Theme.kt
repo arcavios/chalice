@@ -24,8 +24,6 @@ import org.jetbrains.compose.resources.Font
 val Background = Color(0xFF09090C)
 val DialogSurface = Color(0xFF15151B)
 val Muted = Color(0xFF23232B)
-/** The disc of the app's mark (ic_mark), which the medallion also uses to show the timer. */
-val MarkDisc = Color(0xFF1C1B22)
 val Hairline = Color.White.copy(alpha = 0.08f)
 val TextSecondary = Color.White.copy(alpha = 0.55f)
 
