@@ -2,7 +2,7 @@ package com.arcavios.chalice.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -118,7 +118,12 @@ fun ChaliceApp(state: GameState, version: String) {
             )
         }
 
-        Medallion(state, onClick = { showMenu = true }, modifier = Modifier.align(Alignment.Center))
+        Medallion(
+            state,
+            onClick = { showMenu = true },
+            onOpenTimer = { showTimer = true },
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 
     if (showMenu) {
@@ -214,17 +219,21 @@ private fun PlayerGrid(
 /**
  * The menu button between the players: the app's mark (a matte chalice) or, while there is a timer, the time left on it.
  * Either sits in a disc of the app's background, which blends into the gaps between the panels. A paused timer is dimmed,
- * as in the timer's dialog.
+ * as in the timer's dialog. Holding the time opens the timer's dialog.
  */
 @Composable
-private fun Medallion(state: GameState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Medallion(state: GameState, onClick: () -> Unit, onOpenTimer: () -> Unit, modifier: Modifier = Modifier) {
     val timeLeft = rememberTimeLeft(state)
     Box(
         modifier
             .size(56.dp)
             .clip(CircleShape)
             .background(Background)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onLongClickLabel = if (timeLeft != null) "Open timer" else null,
+                onLongClick = if (timeLeft != null) onOpenTimer else null,
+                onClick = onClick,
+            )
             // One button, read out as the menu with the time left, so the time isn't also a text of its own.
             .clearAndSetSemantics {
                 contentDescription = "Game menu"

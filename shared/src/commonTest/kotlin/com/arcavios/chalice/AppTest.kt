@@ -407,6 +407,23 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun holdingTheTimeOnTheMedallionOpensTheTimer() = game {
+        openTimer()
+        tapText("Start")
+        tapLabel("Close timer")
+        hold(label("Game menu"), millis = 1000)
+        sees("Pause")
+        tapText("Pause")
+        tapLabel("Close timer")
+        // Also while it is paused, and a tap still opens the menu.
+        hold(label("Game menu"), millis = 1000)
+        sees("Resume")
+        tapLabel("Close timer")
+        openMenu()
+        sees("NEW GAME")
+    }
+
+    @Test
     fun theMedallionFitsATimerOfHours() = game {
         val mark = bounds(label("Game menu"))
         openTimer()
