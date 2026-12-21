@@ -84,6 +84,12 @@ class AppTest : ScreenTest() {
     // A player's panel
 
     @Test
+    fun playerOneSitsAtTheBottom() = game {
+        assertTrue(isOnBottomPanel("PLAYER 1"))
+        assertFalse(isOnBottomPanel("PLAYER 2"))
+    }
+
+    @Test
     fun swipingDownOpensTheCounters() = game {
         sees("PLAYER 2")
         all(hasText("20"))[1].performTouchInput { swipeDown(endY = bottom + 200f, durationMillis = 200) }
@@ -118,11 +124,11 @@ class AppTest : ScreenTest() {
         openCounters("Player 2")
         tapText("Monarch")
         tapLabel("Close")
-        assertTrue(isOnBottomPanel("MONARCH"), "player 2 has it")
+        assertFalse(isOnBottomPanel("MONARCH"), "player 2 has it")
         tapText("MONARCH")
         screenshot("Player panel", "3 pass the monarch")
         tapText("Player 1")
-        assertFalse(isOnBottomPanel("MONARCH"), "player 1 has it")
+        assertTrue(isOnBottomPanel("MONARCH"), "player 1 has it")
         tapText("MONARCH")
         tapText("Nobody")
         sees(0, "MONARCH")
