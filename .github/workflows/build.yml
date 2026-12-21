@@ -1,8 +1,10 @@
 name: Build apps
 
-# Each merge into main runs the integration tests (see test.yml), and only if they pass builds both apps and makes them a
-# draft release, which replaces the draft before it. Its notes list every change since the last published release, and
-# nothing reaches anyone until someone publishes it on GitHub's Releases page: then stores.yml sends it to the stores.
+# Each merge into main runs the integration tests (see test.yml) for each phone, and only if a phone's tests pass builds
+# its app. Android doesn't wait for iPhone, which needs a Mac that can be scarce: its APK and Google Play bundle make a
+# draft release, which replaces the draft before it, and the IPA joins that draft once it is built. The notes list every
+# change since the last published release, and nothing reaches anyone until someone publishes it on GitHub's Releases
+# page: then stores.yml sends it to the stores.
 # To build another branch, use "Run workflow" on GitHub's Actions page. It also runs the tests first, and the apps are
 # then downloadable artifacts of the run, with no release.
 on:
@@ -13,7 +15,8 @@ on:
 permissions:
   contents: read
 
-# One at a time, so that the newest draft is always from the newest merge. A build that has started always finishes.
+# One at a time, so that the newest draft is always from the newest merge. A build that has started always finishes, and
+# while it waits for a Mac, the next merge waits for it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -23,14 +26,41 @@ env:
   BUILD_NUMBER: ${{ github.run_number }}
 
 jobs:
-  integration-tests:
-    name: integration tests
+  tests-android:
+    name: tests android
     uses: ./.github/workflows/test.yml
+    with:
+      phone: android
+
+  tests-ios:
+    name: tests ios
+    uses: ./.github/workflows/test.yml
+    with:
+      phone: ios
+
+  # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature. It runs once both
+  # phones' tests pass, and doesn't hold up either app.
+  compare-screenshots:
+    name: compare screenshots
+    needs: [tests-android, tests-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Each in a folder named after the download.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-{android,ios}
+          path: build
+
+      - name: Compare their names
+        run: ./compare-screenshots.sh
 
   # The APK for GitHub and, on main, the bundle for Google Play.
   build-android:
     name: build android
-    needs: integration-tests
+    needs: tests-android
     runs-on: ubuntu-latest
     # Holds the private signing keys. Only main can use them, so other branches are signed with a temporary debug key.
     environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
@@ -116,7 +146,7 @@ jobs:
   # The iOS IPA. It is unsigned, so whoever installs it signs it with their own Apple ID.
   build-ios:
     name: build ios
-    needs: integration-tests
+    needs: tests-ios
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -161,10 +191,10 @@ jobs:
 
   # A draft is only seen by the repository's maintainers. Publishing it creates its tag, makes it the latest release
   # (.../releases/latest/download/chalice.apk or .ipa) and sends it to the stores (see stores.yml).
-  draft-release:
-    name: draft release
+  draft-release-android:
+    name: draft release android
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build-android, build-ios]
+    needs: build-android
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -175,7 +205,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: chalice-{android,ios,google-play}
+          pattern: chalice-{android,google-play}
           merge-multiple: true
 
       # This one has every change the older drafts had, and their apps are older.
@@ -186,7 +216,7 @@ jobs:
 
       - name: Draft the release
         run: |
-          files=(chalice.apk chalice.ipa)
+          files=(chalice.apk)
           if [ -f chalice-google-play.aab ]; then files+=(chalice-google-play.aab); fi
           gh release create "v$VERSION" "${files[@]}" \
             --draft \
@@ -197,5 +227,33 @@ jobs:
 
           **iPhone and iPad:** download **chalice.ipa** below and install it with a sideloading tool such as
           AltStore or Sideloadly, which signs it with your Apple ID. The app is unsigned, so it can't be opened directly.
+          It joins this draft once it is built, which can take longer, as it needs a Mac.
 
           **chalice-google-play.aab** is the same app for Google Play, where publishing this release sends it."
+
+  # Adds the IPA to the release that Android drafted for the same merge, even if it has been published since. If a newer
+  # merge has replaced that draft, this IPA is out of date, and the newer draft gets its own.
+  draft-release-ios:
+    name: draft release ios
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-ios, draft-release-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: chalice-ios
+
+      - name: Add the IPA to the release
+        run: |
+          tag=$(gh api "repos/$GH_REPO/releases" --paginate \
+            --jq ".[] | select(.target_commitish == \"$GITHUB_SHA\") | .tag_name" | head -n 1)
+          if [ -z "$tag" ]; then
+            echo "::notice::A newer merge has replaced this merge's draft, so its IPA isn't needed."
+            exit 0
+          fi
+          gh release upload "$tag" chalice.ipa --clobber

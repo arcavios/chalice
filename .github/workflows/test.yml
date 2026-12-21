@@ -1,11 +1,23 @@
 name: Integration tests
 
 # Every test on both phones, and all the screenshots on one page for each, as downloadable artifacts: the shared tests, then
-# what only a real phone can show. Each merge into main runs it before building the apps (see build.yml), and pull requests
-# only run the shared tests (see unit-tests.yml). To run it for any branch, use "Run workflow" on GitHub's Actions page.
+# what only a real phone can show. Each merge into main runs it once for each phone before building that phone's app (see
+# build.yml), and pull requests only run the shared tests (see unit-tests.yml). To run it for any branch, use "Run
+# workflow" on GitHub's Actions page.
 on:
   workflow_call:
+    inputs:
+      phone:
+        description: android, ios, or both, which also compares their screenshots.
+        type: string
+        default: both
   workflow_dispatch:
+    inputs:
+      phone:
+        description: Which phone to test. Both also compares their screenshots.
+        type: choice
+        options: [both, android, ios]
+        default: both
 
 permissions:
   contents: read
@@ -13,6 +25,7 @@ permissions:
 jobs:
   integration-tests-android:
     name: integration tests android
+    if: inputs.phone != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -56,6 +69,7 @@ jobs:
   # Only a Mac can run a virtual iPhone.
   integration-tests-ios:
     name: integration tests ios
+    if: inputs.phone != 'android'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -91,6 +105,7 @@ jobs:
   # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature.
   compare-screenshots:
     name: compare screenshots
+    if: inputs.phone == 'both'
     needs: [integration-tests-android, integration-tests-ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
