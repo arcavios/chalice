@@ -360,6 +360,7 @@ class AppTest : ScreenTest() {
         screenshot("Timer", "3 expired")
         tapText("OK")
         assertEquals(0, count(warning))
+        assertEquals(null, medallionTime(), "the mark is back")
     }
 
     @Test
@@ -371,6 +372,48 @@ class AppTest : ScreenTest() {
         tapText("Timer")
         sees(Regex("48:5\\d"))
         sees("Pause")
+    }
+
+    @Test
+    fun theMedallionShowsTheTimeLeft() = game {
+        val mark = bounds(label("Game menu"))
+        assertEquals(null, medallionTime())
+        openTimer()
+        tapText("Start")
+        tapLabel("Close timer")
+        assertEquals("50:00", medallionTime())
+        later(61_000)
+        assertEquals("48:59", medallionTime())
+        // In the mark's place, and no bigger.
+        assertEquals(mark, bounds(label("Game menu")))
+        screenshot("Timer", "5 on the medallion")
+
+        // It still opens the menu.
+        openMenu()
+        tapText("Timer")
+        tapText("Pause")
+        tapLabel("Close timer")
+        later(MINUTE)
+        assertEquals("48:59", medallionTime())
+        screenshot("Timer", "6 paused on the medallion")
+
+        openTimer()
+        tapText("Reset")
+        tapLabel("Close timer")
+        assertEquals(null, medallionTime())
+    }
+
+    @Test
+    fun theMedallionFitsATimerOfHours() = game {
+        val mark = bounds(label("Game menu"))
+        openTimer()
+        tapText("MINUTES")
+        type(field(), "240")
+        tapText("Start")
+        tapLabel("Close timer")
+        assertEquals("4:00:00", medallionTime())
+        assertEquals(mark, bounds(label("Game menu")))
+        screenshot("Timer", "7 hours on the medallion")
     }
 
     // The player list
@@ -522,6 +565,10 @@ class AppTest : ScreenTest() {
         tapLabel("Close menu")
         test()
     }
+
+    /** The time left that the medallion shows, or null while it shows the app's mark. */
+    private fun AppRobot.medallionTime() =
+        label("Game menu").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
     private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 

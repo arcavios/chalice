@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,18 +28,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Orientation
 import com.arcavios.chalice.resources.Res
 import com.arcavios.chalice.resources.ic_mark
+import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
-import kotlin.random.Random
 
 private val Gap = 6.dp
 
@@ -112,16 +118,7 @@ fun ChaliceApp(state: GameState, version: String) {
             )
         }
 
-        // The brand medallion (a polished onyx stone set in a slate disc) doubles as the menu button.
-        Image(
-            painter = painterResource(Res.drawable.ic_mark),
-            contentDescription = "Game menu",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(56.dp)
-                .clip(CircleShape)
-                .clickable { showMenu = true },
-        )
+        Medallion(state, onClick = { showMenu = true }, modifier = Modifier.align(Alignment.Center))
     }
 
     if (showMenu) {
@@ -211,5 +208,42 @@ private fun PlayerGrid(
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Gap)) {
             for (i in leftCount until count) panel(i, 270, Modifier.weight(1f).fillMaxWidth())
         }
+    }
+}
+
+/**
+ * The menu button between the players: the app's mark or, while there is a timer, the time left on it, in a disc of the
+ * same size. A paused timer is dimmed, as in the timer's dialog.
+ */
+@Composable
+private fun Medallion(state: GameState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val timeLeft = rememberTimeLeft(state)
+    val shape = modifier
+        .size(56.dp)
+        .clip(CircleShape)
+        .clickable(onClick = onClick)
+    if (timeLeft == null) {
+        Image(painterResource(Res.drawable.ic_mark), contentDescription = "Game menu", modifier = shape)
+        return
+    }
+    Box(
+        shape
+            .background(Muted)
+            // One button, read out as the menu with the time left, so the time isn't also a text of its own.
+            .clearAndSetSemantics {
+                contentDescription = "Game menu"
+                stateDescription = timeLeft
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            timeLeft,
+            color = if (state.timerEndsAt == null) TextSecondary else Accent,
+            // Smaller once there are hours, such as 1:59:59, to stay inside the disc.
+            fontSize = if (timeLeft.length > 5) 12.sp else 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            style = NumberStyle,
+        )
     }
 }
