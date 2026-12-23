@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -208,24 +209,25 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6)) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20)) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip)) { randomize(Coin) }
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 25.dp) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip), iconSize = 28.dp) { randomize(Coin) }
                 Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
                 Chip(
                     "Mana",
                     Modifier.weight(1f),
                     icon = painterResource(Res.drawable.ic_color_wheel),
+                    iconSize = 25.dp,
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
             }
         }
 
@@ -526,6 +528,8 @@ internal fun <T> Segmented(
  * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
  * A [shortText] takes its place in the same way.
+ *
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 25dp tall.
  */
 @Composable
 internal fun Chip(
@@ -533,6 +537,7 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
+    iconSize: Dp = 25.dp,
     iconTint: Color = Color.White,
     shortText: AnnotatedString? = null,
     onClick: () -> Unit,
@@ -545,12 +550,12 @@ internal fun Chip(
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(iconSize))
         } else if (shortText != null) {
             Text(
                 shortText,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 22.sp,
+                fontSize = 28.sp,
                 maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics { contentDescription = text },
             )
