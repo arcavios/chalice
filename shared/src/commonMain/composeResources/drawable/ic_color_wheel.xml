@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The five colors of mana, for the mana. "ci-5" from the Mana font by Andrew Gioia (SIL OFL 1.1), in the colors that its
+    website gives it. The symbol is © Wizards of the Coast.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- A font draws upwards, so this turns it over. -->
+    <group
+        android:scaleY="-1"
+        android:translateY="938.667">
+        <!-- The rim and lines. -->
+        <path
+            android:fillColor="#FF010101"
+            android:pathData="M512 938.667c282.77 0 512-229.23 512-512s-229.23-512-512-512c-282.77 0-512 229.23-512 512s229.23 512 512 512v0z" />
+        <!-- Red. -->
+        <path
+            android:fillColor="#FFC6553E"
+            android:pathData="M481.432 383.899l-385.022-126.428c63.62-155.132 215.888-269.822 385.022-278.384v404.812z" />
+        <!-- Black. -->
+        <path
+            android:fillColor="#FF383431"
+            android:pathData="M542.568 384.215v-405.128c170.242 8.352 319.536 123.548 384.876 278.044l-384.876 127.084z" />
+        <!-- Blue. -->
+        <path
+            android:fillColor="#FF3B6BA0"
+            android:pathData="M802.336 768.661l-236.006-327.91 380.258-125.56c9.892 36.32 13.624 73.934 14.1 111.476-0.458 129.734-57.626 258.87-158.352 341.994z" />
+        <!-- Green. -->
+        <path
+            android:fillColor="#FF3D684B"
+            android:pathData="M222.188 769.095c-101.746-83.59-157.228-212.114-158.876-342.428-0.060-37.468 4.676-74.846 14.006-111.118l383.986 126.086-239.116 327.46z" />
+        <!-- White. -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M512 875.355c-87.528 0.264-166.312-24.796-240.626-69.95l242.786-332.486 239.046 332.134c-72.142 46.398-155.786 69.222-241.206 70.302z" />
+    </group>
+</vector>

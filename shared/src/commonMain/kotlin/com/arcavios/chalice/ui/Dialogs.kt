@@ -66,11 +66,11 @@ import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
 import com.arcavios.chalice.resources.ic_coin_flip
+import com.arcavios.chalice.resources.ic_color_wheel
 import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_heads
-import com.arcavios.chalice.resources.ic_land
 import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
 import com.arcavios.chalice.resources.ic_pick_player
@@ -207,7 +207,13 @@ fun GameMenuDialog(
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), onClick = onShowHistory)
-                Chip("Mana", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_land), onClick = onShowMana)
+                Chip(
+                    "Mana",
+                    Modifier.weight(1f),
+                    icon = painterResource(Res.drawable.ic_color_wheel),
+                    iconTint = Color.Unspecified,
+                    onClick = onShowMana,
+                )
                 Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_time), onClick = onShowTimer)
             }
         }
@@ -507,7 +513,7 @@ internal fun <T> Segmented(
 
 /**
  * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
- * the [text], which then only names it for accessibility.
+ * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
  */
 @Composable
 internal fun Chip(
@@ -515,6 +521,7 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
+    iconTint: Color = Color.White,
     onClick: () -> Unit,
 ) {
     Box(
@@ -525,7 +532,7 @@ internal fun Chip(
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = text, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(28.dp))
         } else {
             Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
         }
