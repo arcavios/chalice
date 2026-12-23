@@ -71,7 +71,7 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
                 }
             }
 
-            Chip("Reset", Modifier.fillMaxWidth(), onClick = state::resetMana)
+            Chip("Reset", Modifier.fillMaxWidth(), CircleShape, onClick = state::resetMana)
         }
     }
 }
