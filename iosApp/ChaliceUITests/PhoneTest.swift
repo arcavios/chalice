@@ -126,7 +126,8 @@ final class PhoneTest: XCTestCase {
             let secondAgo = Int(Date().timeIntervalSince1970 * 1000) - 1000
             robot.start(saved: ["timer_ends_at": "<integer>\(secondAgo)</integer>"], locale: locale)
             // The space before AM or PM can be a narrow one.
-            robot.sees(robot.app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "Timer expired at: " + time)).firstMatch)
+            let warning = "The round timer ended at \(time)\\. Finish the current turn, then play five additional turns\\."
+            robot.sees(robot.app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", warning)).firstMatch)
             robot.app.terminate()
         }
     }

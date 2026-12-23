@@ -2,6 +2,7 @@ package com.arcavios.chalice
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
@@ -348,7 +349,9 @@ class AppTest : ScreenTest() {
 
     @Test
     fun theTimerWarnsWhenItRunsOut() = game {
-        val warning = hasText("Timer expired at:", substring = true)
+        val warning = SemanticsMatcher("tells how to finish the match") { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { WARNING.matches(it.text) }
+        }
         openTimer()
         tapText("Start")
         tapLabel("Close timer")
@@ -358,7 +361,7 @@ class AppTest : ScreenTest() {
         assertEquals(1, count(warning))
         play()
         screenshot("Timer", "3 expired")
-        tapText("OK")
+        tapText("Dismiss")
         assertEquals(0, count(warning))
         assertEquals(null, medallionTime(), "the mark is back")
     }
@@ -607,5 +610,8 @@ class AppTest : ScreenTest() {
 
     private companion object {
         const val MINUTE = 60_000L
+
+        /** The time is written as the phone does, such as 2:30 PM or 14:30. */
+        val WARNING = Regex("The round timer ended at \\d?\\d:\\d\\d.*\\. Finish the current turn, then play five additional turns\\.")
     }
 }
