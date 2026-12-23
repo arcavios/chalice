@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -65,7 +66,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (started) {
-                Chip("Reset", Modifier.weight(1f), onClick = state::resetTimer)
+                Chip("Reset", Modifier.weight(1f), CircleShape, onClick = state::resetTimer)
             }
             PrimaryButton(
                 when {
