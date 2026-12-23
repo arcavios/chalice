@@ -194,14 +194,15 @@ private fun TimeLeft(state: GameState) {
     )
 }
 
-/** Warns that the time is up. Only its button closes it, so a stray tap on a life total can't. */
+/** Tells the players that the time is up and how to finish the match. Only its button closes it, so a stray tap on a life total can't. */
 @Composable
 fun TimerExpiredDialog(expiredAt: Long, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = {}) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text("TIMER", color = TextSecondary, style = LabelStyle)
             Text(
-                "Timer expired at: ${formatTimeOfDay(expiredAt)}",
+                "The round timer ended at ${formatTimeOfDay(expiredAt)}. " +
+                    "Finish the current turn, then play five additional turns.",
                 color = Accent,
                 fontSize = 24.sp,
                 lineHeight = 32.sp,
@@ -209,7 +210,7 @@ fun TimerExpiredDialog(expiredAt: Long, onDismiss: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            PrimaryButton("OK", Modifier.fillMaxWidth(), onDismiss)
+            PrimaryButton("Dismiss", Modifier.fillMaxWidth(), onDismiss)
         }
     }
 }

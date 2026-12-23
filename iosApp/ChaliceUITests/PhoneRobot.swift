@@ -43,7 +43,7 @@ final class PhoneRobot {
         let end = Date().addingTimeInterval(Self.timeout)
         // The timer's warning covers the menu.
         while !button("Settings").exists {
-            if button("OK").exists { return }
+            if button("Dismiss").exists { return }
             guard Date() < end else { return XCTFail("the app didn't open") }
         }
         while !button("Close settings").exists {
