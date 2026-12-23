@@ -16,9 +16,7 @@ private const val FAN_CONTENT_NOTICE =
         "Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
 
 /** The credit that the icon's license asks for. */
-private const val COIN_ICON_CREDIT =
-    "Coin flip icon by Caro Asercion, from game-icons.net, with its background removed. " +
-        "Licensed under CC BY 3.0 (creativecommons.org/licenses/by/3.0)."
+private const val COIN_ICON_CREDIT = "Coin icons created by Smashicons - Flaticon (flaticon.com/free-icons/coin)."
 
 /** The app's version, legal notice, credits and privacy policy, opened from the settings. */
 @Composable

@@ -55,9 +55,8 @@ The app uses the [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, li
 SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
 
 Most of its icons come from Google's [Material Icons](https://github.com/google/material-design-icons) and Pictogrammers'
-[Material Design Icons](https://pictogrammers.com/library/mdi/), both under the Apache License 2.0. The coin flip is by
-Caro Asercion, from [game-icons.net](https://game-icons.net/1x1/caro-asercion/coinflip.html), under
-[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), with its background removed.
+[Material Design Icons](https://pictogrammers.com/library/mdi/), both under the Apache License 2.0. The coin:
+[Coin icons created by Smashicons - Flaticon](https://www.flaticon.com/free-icons/coin).
 The app's own icon and the d20, color wheel, day, night and lore symbols come from the [Mana](https://mana.andrewgioia.com) font by Andrew Gioia, under the SIL Open
 Font License 1.1. The symbols themselves are © Wizards of the Coast.
 

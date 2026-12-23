@@ -72,7 +72,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
-import com.arcavios.chalice.resources.ic_coin_flip
+import com.arcavios.chalice.resources.ic_coin
 import com.arcavios.chalice.resources.ic_color_wheel
 import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
@@ -211,7 +211,7 @@ fun GameMenuDialog(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
                 Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 25.dp) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip), iconSize = 28.dp) { randomize(Coin) }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin)) { randomize(Coin) }
                 Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
