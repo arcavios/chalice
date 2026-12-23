@@ -58,7 +58,7 @@ Most of its icons come from Google's [Material Icons](https://github.com/google/
 [Material Design Icons](https://pictogrammers.com/library/mdi/), both under the Apache License 2.0. The coin flip is by
 Caro Asercion, from [game-icons.net](https://game-icons.net/1x1/caro-asercion/coinflip.html), under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), with its background removed.
-The land, day and night symbols come from the [Mana](https://mana.andrewgioia.com) font by Andrew Gioia, under the SIL Open
+The d20, land, day and night symbols come from the [Mana](https://mana.andrewgioia.com) font by Andrew Gioia, under the SIL Open
 Font License 1.1. The symbols themselves are © Wizards of the Coast.
 
 Aetherflux Reservoir, pictured below, is illustrated by Cliff Childs. The image comes from [Scryfall](https://scryfall.com).
