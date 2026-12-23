@@ -233,7 +233,7 @@ class AppTest : ScreenTest() {
     @Test
     fun diceAndCoinsGiveResults() = game {
         openMenu()
-        tapText("d6")
+        tapLabel("d6")
         repeat(5) {
             assertRolled("D6") { it.toInt() in 1..6 }
             tapText("Roll Again")
@@ -243,7 +243,7 @@ class AppTest : ScreenTest() {
         tapLabel("Close d6")
         assertEquals(0, count(hasText("D6")))
 
-        tapText("dN")
+        tapLabel("dN")
         type(field(), "1")
         text("Roll").assertIsNotEnabled()
         type(field(), "20")
@@ -257,7 +257,7 @@ class AppTest : ScreenTest() {
         tapLabel("Close die size")
         assertEquals(0, count(hasText("DIE SIZE")))
 
-        tapText("coin")
+        tapLabel("coin")
         assertRolled("COIN") { it == "heads" || it == "tails" }
         tapText("Flip Again")
         assertRolled("COIN") { it == "heads" || it == "tails" }
@@ -606,6 +606,7 @@ class AppTest : ScreenTest() {
         sees("Chalice 1.2.3")
         sees("Privacy Policy")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
+        assertEquals(1, count(hasText("Coin flip icon by Caro Asercion", substring = true)))
         screenshot("Menu", "6 about")
     }
 

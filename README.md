@@ -54,6 +54,11 @@ The code is available under the [MIT License](LICENSE).
 The app uses the [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, licensed under the
 SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
 
+Most of its icons come from Google's [Material Icons](https://github.com/google/material-design-icons) and Pictogrammers'
+[Material Design Icons](https://pictogrammers.com/library/mdi/), both under the Apache License 2.0. The coin flip is by
+Caro Asercion, from [game-icons.net](https://game-icons.net/1x1/caro-asercion/coinflip.html), under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), with its background removed.
+
 Aetherflux Reservoir, pictured below, is illustrated by Cliff Childs. The image comes from [Scryfall](https://scryfall.com).
 
 Chalice is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +65,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_coin_flip
+import com.arcavios.chalice.resources.ic_d20
+import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_mark
 import org.jetbrains.compose.resources.painterResource
@@ -176,9 +181,9 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f)) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f)) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f)) { randomize(Coin) }
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6)) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20)) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip)) { randomize(Coin) }
                 Chip("player", Modifier.weight(1f), onClick = onPickPlayer)
             }
         }
@@ -475,9 +480,18 @@ internal fun <T> Segmented(
     }
 }
 
-/** Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. */
+/**
+ * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
+ * the [text], which then only names it for accessibility.
+ */
 @Composable
-internal fun Chip(text: String, modifier: Modifier = Modifier, shape: Shape = SmallTileShape, onClick: () -> Unit) {
+internal fun Chip(
+    text: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = SmallTileShape,
+    icon: Painter? = null,
+    onClick: () -> Unit,
+) {
     Box(
         modifier
             .height(46.dp)
@@ -485,7 +499,11 @@ internal fun Chip(text: String, modifier: Modifier = Modifier, shape: Shape = Sm
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+        if (icon != null) {
+            Icon(icon, contentDescription = text, tint = Color.White, modifier = Modifier.size(28.dp))
+        } else {
+            Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+        }
     }
 }
 
