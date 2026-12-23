@@ -10,15 +10,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +35,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +49,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
+import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_pause
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
+
+private val PrimaryButtonHeight = 46.dp
+
+/** What the dialog to add time starts at. */
+private const val DEFAULT_ADDED_MINUTES = 5
 
 private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
@@ -52,8 +68,7 @@ private val MinutesStyle
  */
 @Composable
 fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
-    val running = state.timerEndsAt != null
-    val started = running || state.timerPausedAt != null
+    val started = state.timerEndsAt != null || state.timerPausedAt != null
 
     TitledDialog("Timer", onDismiss) {
         val keyboard = LocalSoftwareKeyboardController.current
@@ -64,23 +79,63 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
             MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (started) {
-                Chip("Reset", Modifier.weight(1f), CircleShape, onClick = state::resetTimer)
-            }
-            PrimaryButton(
-                when {
-                    running -> "Pause"
-                    started -> "Resume"
-                    else -> "Start"
-                },
-                Modifier.weight(1f),
-            ) {
+        if (started) {
+            TimerButtons(state, Modifier.fillMaxWidth().height(PrimaryButtonHeight))
+        } else {
+            PrimaryButton("Start", Modifier.fillMaxWidth()) {
                 // The minutes may still be being typed.
                 keyboard?.hide()
-                if (running) state.pauseTimer() else state.startTimer()
-                if (!started) onDismiss()
+                state.startTimer()
+                onDismiss()
             }
+        }
+    }
+}
+
+/** Resets, pauses or resumes, and adds time to a timer that has been started. */
+@Composable
+private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
+    // Kept here, so that it is gone with the timer once the time is up.
+    var adding by remember { mutableStateOf(false) }
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, state::resetTimer)
+        if (state.timerEndsAt != null) {
+            TimerButton(painterResource(Res.drawable.ic_pause), "Pause", PauseYellow, state::pauseTimer)
+        } else {
+            TimerButton(rememberVectorPainter(Icons.Rounded.PlayArrow), "Resume", PauseYellow, state::startTimer)
+        }
+        TimerButton(rememberVectorPainter(Icons.Rounded.Add), "Add time", Gain) { adding = true }
+    }
+    if (adding) {
+        AddTimeDialog(onAdd = state::addTimerMinutes, onDismiss = { adding = false })
+    }
+}
+
+@Composable
+private fun TimerButton(icon: Painter, description: String, color: Color, onClick: () -> Unit) {
+    RoundButton(onClick, size = 40.dp, color = color) {
+        Icon(icon, contentDescription = description, tint = OnAccent, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Asks how many minutes to add to the timer, which carries on in the meantime. */
+@Composable
+private fun AddTimeDialog(onAdd: (minutes: Int) -> Unit, onDismiss: () -> Unit) {
+    var minutes by remember { mutableIntStateOf(DEFAULT_ADDED_MINUTES) }
+    val enter = { new: Int -> minutes = new.coerceIn(GameState.MIN_TIMER_MINUTES, GameState.MAX_TIMER_MINUTES) }
+
+    TitledDialog("Add Time", onDismiss) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        MinutesTile(minutes, onChange = { enter(minutes + it) }, onEnter = enter, Modifier.fillMaxWidth().height(96.dp))
+        PrimaryButton("Add", Modifier.fillMaxWidth()) {
+            // The minutes may still be being typed.
+            keyboard?.hide()
+            onAdd(minutes)
+            onDismiss()
         }
     }
 }
@@ -219,10 +274,9 @@ fun TimerExpiredDialog(expiredAt: Long, onDismiss: () -> Unit) {
     }
 }
 
-/** As tall as the [Chip] it can sit next to. */
 @Composable
 private fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.height(46.dp)) {
+    Button(onClick = onClick, modifier = modifier.height(PrimaryButtonHeight)) {
         Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -62,7 +62,7 @@ class PhoneTest {
     @Test
     fun theTimersMinutesAreTypedOnTheKeyboard() = game {
         openMenu()
-        tapText("Timer")
+        tapLabel("Timer")
         tapText("MINUTES")
         waitForKeyboard(shown = true)
         // Typing replaces the number instead of adding to it.
@@ -89,7 +89,7 @@ class PhoneTest {
         waitForKeyboard(shown = false)
         tapLabel("Close players")
 
-        tapText("Timer")
+        tapLabel("Timer")
         tapText("MINUTES")
         waitForKeyboard(shown = true)
         field().assertIsDisplayed()
@@ -112,11 +112,11 @@ class PhoneTest {
         app.tap(app.lifeHint("+", seat = 1))
         app.sees("41")
         app.openMenu()
-        app.tapText("Timer")
+        app.tapLabel("Timer")
         app.tapText("Start")
         app.restart()
-        app.tapText("Timer")
-        app.sees("Pause")
+        app.tapLabel("Timer")
+        app.seesLabel("Pause")
         app.tapLabel("Close timer")
         assertEquals("a fresh game at 40", 2, app.count(hasText("40")))
     }

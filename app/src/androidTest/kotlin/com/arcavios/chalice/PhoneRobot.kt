@@ -70,6 +70,7 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     fun lifeHint(symbol: String, seat: Int) = compose.onAllNodes(hasText(symbol))[seat]
 
     fun sees(text: String) = compose.onNode(hasText(text)).assertIsDisplayed()
+    fun seesLabel(description: String) = compose.onNode(hasContentDescriptionExactly(description)).assertIsDisplayed()
     fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
 
     fun tapText(text: String) = tap(compose.onNode(hasText(text)))

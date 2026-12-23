@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -233,7 +234,7 @@ class AppTest : ScreenTest() {
     @Test
     fun diceAndCoinsGiveResults() = game {
         openMenu()
-        tapText("d6")
+        tapLabel("d6")
         repeat(5) {
             assertRolled("D6") { it.toInt() in 1..6 }
             tapText("Roll Again")
@@ -243,7 +244,7 @@ class AppTest : ScreenTest() {
         tapLabel("Close d6")
         assertEquals(0, count(hasText("D6")))
 
-        tapText("dN")
+        tapLabel("dN")
         type(field(), "1")
         text("Roll").assertIsNotEnabled()
         type(field(), "20")
@@ -257,10 +258,16 @@ class AppTest : ScreenTest() {
         tapLabel("Close die size")
         assertEquals(0, count(hasText("DIE SIZE")))
 
-        tapText("coin")
-        assertRolled("COIN") { it == "heads" || it == "tails" }
-        tapText("Flip Again")
-        assertRolled("COIN") { it == "heads" || it == "tails" }
+        tapLabel("coin")
+        // Flips until both sides have come up, which 100 flips are all but certain to do.
+        val sides = mutableSetOf<String>()
+        repeat(100) {
+            if (sides.size == 2) return@repeat
+            val side = listOf("heads", "tails").single { count(hasContentDescriptionExactly(it)) == 1 }
+            if (sides.add(side)) screenshot("Menu", if (side == "heads") "7 heads" else "8 tails")
+            tapText("Flip Again")
+        }
+        assertEquals(setOf("heads", "tails"), sides)
         tapLabel("Close coin")
         assertEquals(0, count(hasText("COIN")))
     }
@@ -313,18 +320,18 @@ class AppTest : ScreenTest() {
         later(61_000)
         assertEquals("46:59", medallionTime())
         openTimer()
-        tapText("Pause")
+        tapLabel("Pause")
         val paused = medallionTime().orEmpty()
         assertTrue(Regex("46:5\\d").matches(paused), "paused at $paused")
         later(60_000)
         sees(paused)
         screenshot("Timer", "2 paused")
         // Only starting it closes the dialog.
-        tapText("Resume")
-        sees("Pause")
+        tapLabel("Resume")
+        label("Pause").assertIsDisplayed()
         later(60_000)
         sees(Regex("45:5\\d"))
-        tapText("Reset")
+        tapLabel("Reset")
         sees("48")
     }
 
@@ -354,6 +361,62 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
+        tapLabel("Timer")
+        sees("10:00")
+        val buttons = listOf("Reset", "Resume", "Add time").map { bounds(label(it)) }
+        assertEquals(1, buttons.map { it.size to it.top }.distinct().size, "the same size, in one row")
+        assertTrue(buttons.first().top >= bounds(text("10:00")).bottom, "below the time")
+        screenshot("Timer", "8 paused with time to add")
+        tapLabel("Add time")
+        sees("ADD TIME")
+        sees("5")
+        tapLabel("Add one minute")
+        sees("6")
+        screenshot("Timer", "9 adding time")
+        tapText("Add")
+        assertEquals(0, count(hasText("ADD TIME")))
+        sees("16:00")
+        label("Resume").assertIsDisplayed()
+
+        // The number can be typed, and closing the dialog adds nothing.
+        tapLabel("Add time")
+        tapText("MINUTES")
+        type(field(), "20")
+        tapText("Add")
+        sees("36:00")
+        tapLabel("Add time")
+        tapLabel("Close add time")
+        sees("36:00")
+    }
+
+    @Test
+    fun timeCanBeAddedToTheRunningTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
+        tapLabel("Timer")
+        tapLabel("Resume")
+        tapLabel("Add time")
+        tapText("Add")
+        sees(Regex("14:5\\d"))
+        label("Pause").assertIsDisplayed()
+
+        // Once the time is up there is nothing to add to, so the dialog closes too.
+        tapLabel("Add time")
+        later(15 * MINUTE)
+        play()
+        assertEquals(0, count(hasText("ADD TIME")))
+        sees("Start")
+    }
+
+    @Test
+    fun thePausedTimerFitsSideBySide() =
+        app(saved = { putString("orientation", "Landscape"); putLong("timer_paused_at", 10 * MINUTE) }, landscape = true) {
+            tapLabel("Timer")
+            sees("10:00")
+            label("Resume").assertIsDisplayed()
+            screenshot("Side by side", "6 paused timer")
+        }
+
+    @Test
     fun theTimerWarnsWhenItRunsOut() = game {
         val warning = hasText("Timer expired at:", substring = true)
         openTimer()
@@ -375,9 +438,9 @@ class AppTest : ScreenTest() {
         tapText("Start")
         later(MINUTE)
         restart()
-        tapText("Timer")
+        tapLabel("Timer")
         sees(Regex("48:5\\d"))
-        sees("Pause")
+        label("Pause").assertIsDisplayed()
     }
 
     @Test
@@ -395,8 +458,8 @@ class AppTest : ScreenTest() {
 
         // It still opens the menu.
         openMenu()
-        tapText("Timer")
-        tapText("Pause")
+        tapLabel("Timer")
+        tapLabel("Pause")
         tapLabel("Close timer")
         val paused = medallionTime()
         assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
@@ -405,7 +468,7 @@ class AppTest : ScreenTest() {
         screenshot("Timer", "6 paused on the medallion")
 
         openTimer()
-        tapText("Reset")
+        tapLabel("Reset")
         tapLabel("Close timer")
         assertEquals(null, medallionTime())
     }
@@ -415,12 +478,12 @@ class AppTest : ScreenTest() {
         openTimer()
         tapText("Start")
         hold(label("Game menu"), millis = 1000)
-        sees("Pause")
-        tapText("Pause")
+        label("Pause").assertIsDisplayed()
+        tapLabel("Pause")
         tapLabel("Close timer")
         // Also while it is paused, and a tap still opens the menu.
         hold(label("Game menu"), millis = 1000)
-        sees("Resume")
+        label("Resume").assertIsDisplayed()
         tapLabel("Close timer")
         openMenu()
         sees("NEW GAME")
@@ -550,6 +613,7 @@ class AppTest : ScreenTest() {
         sees("Chalice 1.2.3")
         sees("Privacy Policy")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
+        assertEquals(1, count(hasText("Coin icons created by Smashicons - Flaticon", substring = true)))
         screenshot("Menu", "6 about")
     }
 

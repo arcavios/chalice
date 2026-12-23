@@ -199,6 +199,29 @@ class GameStateTest {
     }
 
     @Test
+    fun timeCanBeAddedToTheTimer() {
+        game.addTimerMinutes(5)
+        assertNull(game.timerRemaining(), "there is no timer to add to")
+
+        game.startTimer()
+        now += 10 * MINUTE
+        game.addTimerMinutes(5)
+        assertEquals(45 * MINUTE, game.timerRemaining())
+        assertEquals(45 * MINUTE, launch().timerRemaining())
+        assertEquals(50, game.timerMinutes, "the next timer is as long as before")
+
+        // A paused one stays paused.
+        game.pauseTimer()
+        game.addTimerMinutes(3)
+        now += MINUTE
+        assertEquals(48 * MINUTE, game.timerRemaining())
+        assertNull(game.timerEndsAt)
+
+        game.addTimerMinutes(240)
+        assertEquals(240 * MINUTE, game.timerRemaining())
+    }
+
+    @Test
     fun timerKeepsRunningWhileTheAppIsClosed() {
         game.startTimer()
         now += 20 * MINUTE

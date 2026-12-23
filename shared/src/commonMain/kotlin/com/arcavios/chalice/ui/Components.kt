@@ -86,12 +86,17 @@ internal fun RoundIconButton(icon: Painter, description: String, iconSize: Dp = 
 }
 
 @Composable
-internal fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun RoundButton(
+    onClick: () -> Unit,
+    size: Dp = 36.dp,
+    color: Color = Color.White.copy(alpha = 0.1f),
+    content: @Composable () -> Unit,
+) {
     Box(
         Modifier
-            .size(36.dp)
+            .size(size)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.1f))
+            .background(color)
             .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

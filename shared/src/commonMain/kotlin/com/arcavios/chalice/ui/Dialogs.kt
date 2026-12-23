@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,14 +48,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -63,8 +72,16 @@ import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
+import com.arcavios.chalice.resources.ic_coin
+import com.arcavios.chalice.resources.ic_color_wheel
+import com.arcavios.chalice.resources.ic_d20
+import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
+import com.arcavios.chalice.resources.ic_heads
+import com.arcavios.chalice.resources.ic_hourglass
+import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
+import com.arcavios.chalice.resources.ic_tails
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
 
@@ -88,7 +105,23 @@ private class Randomizer(
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
 
-private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) "heads" else "tails" }
+/** "1st", for picking who goes first. */
+private val First = buildAnnotatedString {
+    append("1")
+    withStyle(SpanStyle(fontSize = 0.6.em, baselineShift = BaselineShift.Superscript)) { append("st") }
+}
+
+private const val HEADS = "heads"
+private const val TAILS = "tails"
+private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
+
+/** The side of the coin to show in place of the word, or null for a die. */
+@Composable
+private fun coinSide(result: String): Painter? = when (result) {
+    HEADS -> painterResource(Res.drawable.ic_heads)
+    TAILS -> painterResource(Res.drawable.ic_tails)
+    else -> null
+}
 
 /** [id] makes a repeated identical result (two 7s in a row) still animate. */
 private data class RollResult(val id: Int, val text: String)
@@ -176,18 +209,25 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f)) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f)) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f)) { randomize(Coin) }
-                Chip("player", Modifier.weight(1f), onClick = onPickPlayer)
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 25.dp) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin)) { randomize(Coin) }
+                Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), onClick = onShowHistory)
-                Chip("Mana", Modifier.weight(1f), onClick = onShowMana)
-                Chip("Timer", Modifier.weight(1f), onClick = onShowTimer)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
+                Chip(
+                    "Mana",
+                    Modifier.weight(1f),
+                    icon = painterResource(Res.drawable.ic_color_wheel),
+                    iconSize = 25.dp,
+                    iconTint = Color.Unspecified,
+                    onClick = onShowMana,
+                )
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
             }
         }
 
@@ -302,15 +342,24 @@ private fun RollResultDialog(
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
-                Text(
-                    text = shown.text,
-                    color = Accent,
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    style = NumberStyle,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                val side = coinSide(shown.text)
+                if (side != null) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        // The symbols are dark discs with the sun or moon cut out, which this fills in.
+                        Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
+                        Icon(side, contentDescription = shown.text, tint = Muted, modifier = Modifier.size(72.dp))
+                    }
+                } else {
+                    Text(
+                        text = shown.text,
+                        color = Accent,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        style = NumberStyle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             RollButton(againLabel, onAgain)
         }
@@ -475,9 +524,24 @@ internal fun <T> Segmented(
     }
 }
 
-/** Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. */
+/**
+ * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
+ * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
+ * A [shortText] takes its place in the same way.
+ *
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 25dp tall.
+ */
 @Composable
-internal fun Chip(text: String, modifier: Modifier = Modifier, shape: Shape = SmallTileShape, onClick: () -> Unit) {
+internal fun Chip(
+    text: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = SmallTileShape,
+    icon: Painter? = null,
+    iconSize: Dp = 25.dp,
+    iconTint: Color = Color.White,
+    shortText: AnnotatedString? = null,
+    onClick: () -> Unit,
+) {
     Box(
         modifier
             .height(46.dp)
@@ -485,7 +549,19 @@ internal fun Chip(text: String, modifier: Modifier = Modifier, shape: Shape = Sm
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+        if (icon != null) {
+            Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(iconSize))
+        } else if (shortText != null) {
+            Text(
+                shortText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = text },
+            )
+        } else {
+            Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+        }
     }
 }
 

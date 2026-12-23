@@ -190,6 +190,13 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
+    /** Gives a running or paused timer more time, up to the most it can be set to. */
+    fun addTimerMinutes(minutes: Int) {
+        val left = ((timerRemaining() ?: return) + minutes * 60_000L).coerceAtMost(MAX_TIMER_MINUTES * 60_000L)
+        if (timerEndsAt != null) timerEndsAt = clock() + left else timerPausedAt = left
+        save()
+    }
+
     fun resetTimer() {
         timerEndsAt = null
         timerPausedAt = null
@@ -366,8 +373,8 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         const val MIN_PLAYERS = 2
         const val MAX_PLAYERS = 6
         private const val DEFAULT_TIMER_MINUTES = 50
-        private const val MIN_TIMER_MINUTES = 1
-        private const val MAX_TIMER_MINUTES = 240
+        const val MIN_TIMER_MINUTES = 1
+        const val MAX_TIMER_MINUTES = 240
         private const val TIMER_WARNING_WINDOW_MS = 5 * 60_000L
         private const val MIN_LIFE = -999
         private const val MAX_LIFE = 999
