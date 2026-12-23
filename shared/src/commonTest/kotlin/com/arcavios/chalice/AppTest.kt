@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import com.arcavios.chalice.ui.manaSymbol
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -300,6 +301,13 @@ class AppTest : ScreenTest() {
         sees("27")
         tapText("Reset")
         sees(Mana.entries.size, "0")
+    }
+
+    @Test
+    fun eachManaHasItsOwnSymbol() = game {
+        openMana()
+        Mana.entries.forEach { label(it.label).assertIsDisplayed() }
+        assertEquals(Mana.entries.size, Mana.entries.map(::manaSymbol).toSet().size)
     }
 
     // The timer
