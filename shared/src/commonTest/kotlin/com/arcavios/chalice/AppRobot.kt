@@ -90,7 +90,7 @@ internal class AppRobot(private val compose: ComposeUiTest) {
     fun openHistory() = openFromMenu { tapLabel("History") }
     fun openMana() = openFromMenu { tapLabel("Mana") }
     fun openTimer() = openFromMenu { tapLabel("Timer") }
-    fun pickAPlayer() = openFromMenu { tapLabel("player") }
+    fun pickAPlayer() = openFromMenu { tapLabel("First player") }
 
     private fun openFromMenu(tapButton: () -> Unit) {
         openMenu()

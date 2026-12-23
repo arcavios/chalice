@@ -50,13 +50,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -71,11 +77,10 @@ import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_heads
+import com.arcavios.chalice.resources.ic_hourglass
 import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
-import com.arcavios.chalice.resources.ic_pick_player
 import com.arcavios.chalice.resources.ic_tails
-import com.arcavios.chalice.resources.ic_time
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
 
@@ -98,6 +103,12 @@ private class Randomizer(
 
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
+
+/** "1st", for picking who goes first. */
+private val First = buildAnnotatedString {
+    append("1")
+    withStyle(SpanStyle(fontSize = 0.6.em, baselineShift = BaselineShift.Superscript)) { append("st") }
+}
 
 private const val HEADS = "heads"
 private const val TAILS = "tails"
@@ -200,7 +211,7 @@ fun GameMenuDialog(
                 Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6)) { randomize(die(6)) }
                 Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20)) { askDieSize = true }
                 Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip)) { randomize(Coin) }
-                Chip("player", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_pick_player), onClick = onPickPlayer)
+                Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
 
@@ -214,7 +225,7 @@ fun GameMenuDialog(
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_time), onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), onClick = onShowTimer)
             }
         }
 
@@ -514,6 +525,7 @@ internal fun <T> Segmented(
 /**
  * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
+ * A [shortText] takes its place in the same way.
  */
 @Composable
 internal fun Chip(
@@ -522,6 +534,7 @@ internal fun Chip(
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
     iconTint: Color = Color.White,
+    shortText: AnnotatedString? = null,
     onClick: () -> Unit,
 ) {
     Box(
@@ -533,6 +546,14 @@ internal fun Chip(
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(28.dp))
+        } else if (shortText != null) {
+            Text(
+                shortText,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = text },
+            )
         } else {
             Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
         }
