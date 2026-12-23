@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,7 +53,10 @@ private const val DEFAULT_ADDED_MINUTES = 5
 private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
-/** One countdown for the whole table. It keeps running when this dialog closes, and when the app does. */
+/**
+ * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. Starting it closes
+ * this dialog, as the medallion then shows the time left.
+ */
 @Composable
 fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     val running = state.timerEndsAt != null
@@ -69,7 +73,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (started) {
-                Chip("Reset", Modifier.weight(1f), onClick = state::resetTimer)
+                Chip("Reset", Modifier.weight(1f), CircleShape, onClick = state::resetTimer)
             }
             PrimaryButton(
                 when {
@@ -82,6 +86,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 // The minutes may still be being typed.
                 keyboard?.hide()
                 if (running) state.pauseTimer() else state.startTimer()
+                if (!started) onDismiss()
             }
         }
     }

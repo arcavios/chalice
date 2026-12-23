@@ -307,14 +307,21 @@ class AppTest : ScreenTest() {
         sees("48")
         screenshot("Timer", "1 setting the minutes")
         tapText("Start")
-        sees("48:00")
+        // The timer's dialog closes by itself.
+        assertEquals(0, count(hasText("TIMER")))
+        assertEquals("48:00", medallionTime())
         later(61_000)
-        sees("46:59")
+        assertEquals("46:59", medallionTime())
+        openTimer()
         tapText("Pause")
+        val paused = medallionTime().orEmpty()
+        assertTrue(Regex("46:5\\d").matches(paused), "paused at $paused")
         later(60_000)
-        sees("46:59")
+        sees(paused)
         screenshot("Timer", "2 paused")
+        // Only starting it closes the dialog.
         tapText("Resume")
+        sees("Pause")
         later(60_000)
         sees(Regex("45:5\\d"))
         tapText("Reset")
@@ -343,7 +350,7 @@ class AppTest : ScreenTest() {
         tapText("MINUTES")
         type(field(), "5")
         tapText("Start")
-        sees("5:00")
+        assertEquals("5:00", medallionTime())
     }
 
     @Test
@@ -405,7 +412,6 @@ class AppTest : ScreenTest() {
         val warning = hasText("Timer expired at:", substring = true)
         openTimer()
         tapText("Start")
-        tapLabel("Close timer")
         later(49 * MINUTE)
         assertEquals(0, count(warning))
         later(MINUTE)
@@ -434,9 +440,7 @@ class AppTest : ScreenTest() {
         assertEquals(null, medallionTime())
         openTimer()
         tapText("Start")
-        // As soon as it starts, behind the timer's dialog.
         assertEquals("50:00", medallionTime())
-        tapLabel("Close timer")
         later(61_000)
         assertTrue(Regex("48:5\\d").matches(medallionTime().orEmpty()), "counts down")
         // In the mark's place, and no bigger.
@@ -464,7 +468,6 @@ class AppTest : ScreenTest() {
     fun holdingTheTimeOnTheMedallionOpensTheTimer() = game {
         openTimer()
         tapText("Start")
-        tapLabel("Close timer")
         hold(label("Game menu"), millis = 1000)
         sees("Pause")
         tapText("Pause")
@@ -485,7 +488,6 @@ class AppTest : ScreenTest() {
         type(field(), "240")
         tapText("Start")
         assertEquals("4:00:00", medallionTime())
-        tapLabel("Close timer")
         assertEquals(mark, bounds(label("Game menu")))
         screenshot("Timer", "7 hours on the medallion")
     }

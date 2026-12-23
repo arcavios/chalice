@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -474,12 +475,13 @@ internal fun <T> Segmented(
     }
 }
 
+/** Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. */
 @Composable
-internal fun Chip(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Chip(text: String, modifier: Modifier = Modifier, shape: Shape = SmallTileShape, onClick: () -> Unit) {
     Box(
         modifier
             .height(46.dp)
-            .tile(SmallTileShape, Muted)
+            .tile(shape, Muted)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
