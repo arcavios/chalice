@@ -347,6 +347,60 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
+        tapText("Timer")
+        sees("10:00")
+        assertTrue(bounds(label("Add time")).bottom <= bounds(text("10:00")).top, "the + is above the time")
+        screenshot("Timer", "8 paused with time to add")
+        tapLabel("Add time")
+        sees("ADD TIME")
+        sees("5")
+        tapLabel("Add one minute")
+        sees("6")
+        screenshot("Timer", "9 adding time")
+        tapText("Add")
+        assertEquals(0, count(hasText("ADD TIME")))
+        sees("16:00")
+        sees("Resume")
+
+        // The number can be typed, and closing the dialog adds nothing.
+        tapLabel("Add time")
+        tapText("MINUTES")
+        type(field(), "20")
+        tapText("Add")
+        sees("36:00")
+        tapLabel("Add time")
+        tapLabel("Close add time")
+        sees("36:00")
+    }
+
+    @Test
+    fun timeCanBeAddedToTheRunningTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
+        tapText("Timer")
+        tapText("Resume")
+        tapLabel("Add time")
+        tapText("Add")
+        sees(Regex("14:5\\d"))
+        sees("Pause")
+
+        // Once the time is up there is nothing to add to, so the dialog closes too.
+        tapLabel("Add time")
+        later(15 * MINUTE)
+        play()
+        assertEquals(0, count(hasText("ADD TIME")))
+        sees("Start")
+    }
+
+    @Test
+    fun thePausedTimerFitsSideBySide() =
+        app(saved = { putString("orientation", "Landscape"); putLong("timer_paused_at", 10 * MINUTE) }, landscape = true) {
+            tapText("Timer")
+            sees("10:00")
+            sees("Resume")
+            screenshot("Side by side", "6 paused timer")
+        }
+
+    @Test
     fun theTimerWarnsWhenItRunsOut() = game {
         val warning = hasText("Timer expired at:", substring = true)
         openTimer()

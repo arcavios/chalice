@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
 import kotlinx.coroutines.delay
 
+/** What the dialog to add time starts at. */
+private const val DEFAULT_ADDED_MINUTES = 5
+
 private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
@@ -55,9 +62,9 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
         val keyboard = LocalSoftwareKeyboardController.current
         // Both are as tall as each other, so the dialog keeps its size when the timer starts.
         if (started) {
-            Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { TimeLeft(state) }
+            ExtendableTime(state, Modifier.fillMaxWidth().height(112.dp))
         } else {
-            MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(96.dp))
+            MinutesTile(state.timerMinutes, state::changeTimerMinutes, state::enterTimerMinutes, Modifier.fillMaxWidth().height(112.dp))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -76,6 +83,38 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 keyboard?.hide()
                 if (running) state.pauseTimer() else state.startTimer()
             }
+        }
+    }
+}
+
+/** The time left, below a "+" that adds to it. */
+@Composable
+private fun ExtendableTime(state: GameState, modifier: Modifier = Modifier) {
+    // Kept here, so that it is gone with the timer once the time is up.
+    var adding by remember { mutableStateOf(false) }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+        RoundIconButton(rememberVectorPainter(Icons.Rounded.Add), "Add time") { adding = true }
+        TimeLeft(state)
+    }
+    if (adding) {
+        AddTimeDialog(onAdd = state::addTimerMinutes, onDismiss = { adding = false })
+    }
+}
+
+/** Asks how many minutes to add to the timer, which carries on in the meantime. */
+@Composable
+private fun AddTimeDialog(onAdd: (minutes: Int) -> Unit, onDismiss: () -> Unit) {
+    var minutes by remember { mutableIntStateOf(DEFAULT_ADDED_MINUTES) }
+    val enter = { new: Int -> minutes = new.coerceIn(GameState.MIN_TIMER_MINUTES, GameState.MAX_TIMER_MINUTES) }
+
+    TitledDialog("Add Time", onDismiss) {
+        val keyboard = LocalSoftwareKeyboardController.current
+        MinutesTile(minutes, onChange = { enter(minutes + it) }, onEnter = enter, Modifier.fillMaxWidth().height(96.dp))
+        PrimaryButton("Add", Modifier.fillMaxWidth()) {
+            // The minutes may still be being typed.
+            keyboard?.hide()
+            onAdd(minutes)
+            onDismiss()
         }
     }
 }
