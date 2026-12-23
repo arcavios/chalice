@@ -102,7 +102,8 @@ final class PhoneTest: XCTestCase {
         robot.openMenu()
         robot.tap("Timer")
         robot.tap("Start")
-        robot.sees("Pause")
+        // Starting the timer closes its dialog.
+        robot.sees("Game menu")
         robot.restart(saved: ["player_count", "starting_life", "timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at"])
         robot.tap("Timer")
         robot.sees("Pause")
