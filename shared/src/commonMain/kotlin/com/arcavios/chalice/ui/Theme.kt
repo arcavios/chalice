@@ -85,13 +85,13 @@ val PlayerColors = listOf(
 
 fun playerColor(index: Int): Color = PlayerColors[index.mod(PlayerColors.size)].color
 
-/** The mana colors are the mana symbols on the Ravnica basic lands (and Edge of Eternities' Wastes). */
+/** The five colors are those of ic_color_wheel, on the button that opens them. Colorless is Edge of Eternities' Wastes. */
 fun manaColor(mana: Mana): Color = when (mana) {
-    Mana.White -> Color(0xFFF8F9FC)
-    Mana.Blue -> Color(0xFF365CB6)
-    Mana.Black -> Color(0xFF0B0F0D)
-    Mana.Red -> Color(0xFFD63020)
-    Mana.Green -> Color(0xFF235C39)
+    Mana.White -> Color(0xFFFFFFFF)
+    Mana.Blue -> Color(0xFF3B6BA0)
+    Mana.Black -> Color(0xFF383431)
+    Mana.Red -> Color(0xFFC6553E)
+    Mana.Green -> Color(0xFF3D684B)
     Mana.Colorless -> Color(0xFFA09384)
     Mana.Storm -> Color(0xFFB8741F) // The Amber player color.
 }
