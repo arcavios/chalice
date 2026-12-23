@@ -362,7 +362,7 @@ class AppTest : ScreenTest() {
 
     @Test
     fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
-        tapText("Timer")
+        tapLabel("Timer")
         sees("10:00")
         val buttons = listOf("Reset", "Resume", "Add time").map { bounds(label(it)) }
         assertEquals(1, buttons.map { it.size to it.top }.distinct().size, "the same size, in one row")
@@ -392,7 +392,7 @@ class AppTest : ScreenTest() {
 
     @Test
     fun timeCanBeAddedToTheRunningTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
-        tapText("Timer")
+        tapLabel("Timer")
         tapLabel("Resume")
         tapLabel("Add time")
         tapText("Add")
@@ -410,7 +410,7 @@ class AppTest : ScreenTest() {
     @Test
     fun thePausedTimerFitsSideBySide() =
         app(saved = { putString("orientation", "Landscape"); putLong("timer_paused_at", 10 * MINUTE) }, landscape = true) {
-            tapText("Timer")
+            tapLabel("Timer")
             sees("10:00")
             label("Resume").assertIsDisplayed()
             screenshot("Side by side", "6 paused timer")
@@ -438,7 +438,7 @@ class AppTest : ScreenTest() {
         tapText("Start")
         later(MINUTE)
         restart()
-        tapText("Timer")
+        tapLabel("Timer")
         sees(Regex("48:5\\d"))
         label("Pause").assertIsDisplayed()
     }
@@ -458,7 +458,7 @@ class AppTest : ScreenTest() {
 
         // It still opens the menu.
         openMenu()
-        tapText("Timer")
+        tapLabel("Timer")
         tapLabel("Pause")
         tapLabel("Close timer")
         val paused = medallionTime()

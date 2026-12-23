@@ -71,8 +71,11 @@ import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_heads
 import com.arcavios.chalice.resources.ic_land
+import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
+import com.arcavios.chalice.resources.ic_pick_player
 import com.arcavios.chalice.resources.ic_tails
+import com.arcavios.chalice.resources.ic_time
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
 
@@ -197,15 +200,15 @@ fun GameMenuDialog(
                 Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6)) { randomize(die(6)) }
                 Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20)) { askDieSize = true }
                 Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin_flip)) { randomize(Coin) }
-                Chip("player", Modifier.weight(1f), onClick = onPickPlayer)
+                Chip("player", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_pick_player), onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), onClick = onShowHistory)
                 Chip("Mana", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_land), onClick = onShowMana)
-                Chip("Timer", Modifier.weight(1f), onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_time), onClick = onShowTimer)
             }
         }
 
