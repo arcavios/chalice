@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -50,7 +51,6 @@ import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.resources.Res
 import com.arcavios.chalice.resources.ic_pause
-import com.arcavios.chalice.resources.ic_undo
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 
@@ -102,7 +102,7 @@ private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TimerButton(painterResource(Res.drawable.ic_undo), "Reset", ResetGrey, state::resetTimer)
+        TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, state::resetTimer)
         if (state.timerEndsAt != null) {
             TimerButton(painterResource(Res.drawable.ic_pause), "Pause", PauseYellow, state::pauseTimer)
         } else {
