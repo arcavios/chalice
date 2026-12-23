@@ -46,7 +46,10 @@ import kotlinx.coroutines.delay
 private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
-/** One countdown for the whole table. It keeps running when this dialog closes, and when the app does. */
+/**
+ * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. Starting it closes
+ * this dialog, as the medallion then shows the time left.
+ */
 @Composable
 fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
     val running = state.timerEndsAt != null
@@ -76,6 +79,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 // The minutes may still be being typed.
                 keyboard?.hide()
                 if (running) state.pauseTimer() else state.startTimer()
+                if (!started) onDismiss()
             }
         }
     }
