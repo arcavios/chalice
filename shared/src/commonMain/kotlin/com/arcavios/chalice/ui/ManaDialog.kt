@@ -32,7 +32,14 @@ import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.Mana
 import com.arcavios.chalice.resources.Res
-import com.arcavios.chalice.resources.ic_bolt
+import com.arcavios.chalice.resources.ic_mana_black
+import com.arcavios.chalice.resources.ic_mana_blue
+import com.arcavios.chalice.resources.ic_mana_colorless
+import com.arcavios.chalice.resources.ic_mana_green
+import com.arcavios.chalice.resources.ic_mana_red
+import com.arcavios.chalice.resources.ic_mana_white
+import com.arcavios.chalice.resources.ic_storm
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** Mana of each color plus the storm count. The values outlive this dialog, but not the app. */
@@ -98,7 +105,7 @@ private fun ManaTile(mana: Mana, value: Int, onChange: (Int) -> Unit, modifier: 
     }
 }
 
-/** A circle the size of a [RoundIconButton] in the mana's color. */
+/** A circle the size of a [RoundIconButton] in the mana's color, with its symbol. */
 @Composable
 private fun ManaBadge(mana: Mana) {
     Box(
@@ -111,8 +118,22 @@ private fun ManaBadge(mana: Mana) {
             .semantics { contentDescription = mana.label },
         contentAlignment = Alignment.Center,
     ) {
-        if (mana == Mana.Storm) {
-            Icon(painterResource(Res.drawable.ic_bolt), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-        }
+        Icon(
+            painterResource(manaSymbol(mana)),
+            contentDescription = null,
+            // White symbols would be hard to see on the two light circles.
+            tint = if (mana == Mana.White || mana == Mana.Colorless) Background else Color.White,
+            modifier = Modifier.size(22.dp),
+        )
     }
+}
+
+internal fun manaSymbol(mana: Mana): DrawableResource = when (mana) {
+    Mana.White -> Res.drawable.ic_mana_white
+    Mana.Blue -> Res.drawable.ic_mana_blue
+    Mana.Black -> Res.drawable.ic_mana_black
+    Mana.Red -> Res.drawable.ic_mana_red
+    Mana.Green -> Res.drawable.ic_mana_green
+    Mana.Colorless -> Res.drawable.ic_mana_colorless
+    Mana.Storm -> Res.drawable.ic_storm
 }
