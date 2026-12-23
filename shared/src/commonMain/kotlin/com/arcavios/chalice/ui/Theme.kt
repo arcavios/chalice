@@ -33,6 +33,10 @@ val OnAccent = Background
 val Gain = Color(0xFF8FD6A8)
 val Loss = Color(0xFFF19A9A)
 
+/** The timer's buttons, as soft as [Gain], which is the one that adds time. */
+val PauseYellow = Color(0xFFF2D479)
+val ResetGrey = Color(0xFFB3B3BD)
+
 // Shared resources can only be loaded while composing, so the theme loads the typeface once and hands it down.
 private val LocalOutfit = staticCompositionLocalOf<FontFamily> { error("No ChaliceTheme") }
 

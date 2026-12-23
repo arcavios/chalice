@@ -313,18 +313,18 @@ class AppTest : ScreenTest() {
         later(61_000)
         assertEquals("46:59", medallionTime())
         openTimer()
-        tapText("Pause")
+        tapLabel("Pause")
         val paused = medallionTime().orEmpty()
         assertTrue(Regex("46:5\\d").matches(paused), "paused at $paused")
         later(60_000)
         sees(paused)
         screenshot("Timer", "2 paused")
         // Only starting it closes the dialog.
-        tapText("Resume")
-        sees("Pause")
+        tapLabel("Resume")
+        label("Pause").assertIsDisplayed()
         later(60_000)
         sees(Regex("45:5\\d"))
-        tapText("Reset")
+        tapLabel("Reset")
         sees("48")
     }
 
@@ -357,7 +357,9 @@ class AppTest : ScreenTest() {
     fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
         tapText("Timer")
         sees("10:00")
-        assertTrue(bounds(label("Add time")).bottom <= bounds(text("10:00")).top, "the + is above the time")
+        val buttons = listOf("Reset", "Resume", "Add time").map { bounds(label(it)) }
+        assertEquals(1, buttons.map { it.size to it.top }.distinct().size, "the same size, in one row")
+        assertTrue(buttons.first().top >= bounds(text("10:00")).bottom, "below the time")
         screenshot("Timer", "8 paused with time to add")
         tapLabel("Add time")
         sees("ADD TIME")
@@ -368,7 +370,7 @@ class AppTest : ScreenTest() {
         tapText("Add")
         assertEquals(0, count(hasText("ADD TIME")))
         sees("16:00")
-        sees("Resume")
+        label("Resume").assertIsDisplayed()
 
         // The number can be typed, and closing the dialog adds nothing.
         tapLabel("Add time")
@@ -384,11 +386,11 @@ class AppTest : ScreenTest() {
     @Test
     fun timeCanBeAddedToTheRunningTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
         tapText("Timer")
-        tapText("Resume")
+        tapLabel("Resume")
         tapLabel("Add time")
         tapText("Add")
         sees(Regex("14:5\\d"))
-        sees("Pause")
+        label("Pause").assertIsDisplayed()
 
         // Once the time is up there is nothing to add to, so the dialog closes too.
         tapLabel("Add time")
@@ -403,7 +405,7 @@ class AppTest : ScreenTest() {
         app(saved = { putString("orientation", "Landscape"); putLong("timer_paused_at", 10 * MINUTE) }, landscape = true) {
             tapText("Timer")
             sees("10:00")
-            sees("Resume")
+            label("Resume").assertIsDisplayed()
             screenshot("Side by side", "6 paused timer")
         }
 
@@ -431,7 +433,7 @@ class AppTest : ScreenTest() {
         restart()
         tapText("Timer")
         sees(Regex("48:5\\d"))
-        sees("Pause")
+        label("Pause").assertIsDisplayed()
     }
 
     @Test
@@ -450,7 +452,7 @@ class AppTest : ScreenTest() {
         // It still opens the menu.
         openMenu()
         tapText("Timer")
-        tapText("Pause")
+        tapLabel("Pause")
         tapLabel("Close timer")
         val paused = medallionTime()
         assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
@@ -459,7 +461,7 @@ class AppTest : ScreenTest() {
         screenshot("Timer", "6 paused on the medallion")
 
         openTimer()
-        tapText("Reset")
+        tapLabel("Reset")
         tapLabel("Close timer")
         assertEquals(null, medallionTime())
     }
@@ -469,12 +471,12 @@ class AppTest : ScreenTest() {
         openTimer()
         tapText("Start")
         hold(label("Game menu"), millis = 1000)
-        sees("Pause")
-        tapText("Pause")
+        label("Pause").assertIsDisplayed()
+        tapLabel("Pause")
         tapLabel("Close timer")
         // Also while it is paused, and a tap still opens the menu.
         hold(label("Game menu"), millis = 1000)
-        sees("Resume")
+        label("Resume").assertIsDisplayed()
         tapLabel("Close timer")
         openMenu()
         sees("NEW GAME")

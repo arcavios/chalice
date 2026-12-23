@@ -116,7 +116,7 @@ class PhoneTest {
         app.tapText("Start")
         app.restart()
         app.tapText("Timer")
-        app.sees("Pause")
+        app.seesLabel("Pause")
         app.tapLabel("Close timer")
         assertEquals("a fresh game at 40", 2, app.count(hasText("40")))
     }
