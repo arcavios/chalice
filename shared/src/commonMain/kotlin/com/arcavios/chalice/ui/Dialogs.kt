@@ -69,7 +69,10 @@ import com.arcavios.chalice.resources.ic_coin_flip
 import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_group
+import com.arcavios.chalice.resources.ic_heads
+import com.arcavios.chalice.resources.ic_land
 import com.arcavios.chalice.resources.ic_mark
+import com.arcavios.chalice.resources.ic_tails
 import org.jetbrains.compose.resources.painterResource
 import kotlin.random.Random
 
@@ -93,7 +96,17 @@ private class Randomizer(
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
 
-private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) "heads" else "tails" }
+private const val HEADS = "heads"
+private const val TAILS = "tails"
+private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
+
+/** The side of the coin to show in place of the word, or null for a die. */
+@Composable
+private fun coinSide(result: String): Painter? = when (result) {
+    HEADS -> painterResource(Res.drawable.ic_heads)
+    TAILS -> painterResource(Res.drawable.ic_tails)
+    else -> null
+}
 
 /** [id] makes a repeated identical result (two 7s in a row) still animate. */
 private data class RollResult(val id: Int, val text: String)
@@ -191,7 +204,7 @@ fun GameMenuDialog(
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("History", Modifier.weight(1f), onClick = onShowHistory)
-                Chip("Mana", Modifier.weight(1f), onClick = onShowMana)
+                Chip("Mana", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_land), onClick = onShowMana)
                 Chip("Timer", Modifier.weight(1f), onClick = onShowTimer)
             }
         }
@@ -307,15 +320,24 @@ private fun RollResultDialog(
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
-                Text(
-                    text = shown.text,
-                    color = Accent,
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    style = NumberStyle,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                val side = coinSide(shown.text)
+                if (side != null) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        // The symbols are dark discs with the sun or moon cut out, which this fills in.
+                        Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
+                        Icon(side, contentDescription = shown.text, tint = Muted, modifier = Modifier.size(72.dp))
+                    }
+                } else {
+                    Text(
+                        text = shown.text,
+                        color = Accent,
+                        fontSize = 56.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        style = NumberStyle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             RollButton(againLabel, onAgain)
         }

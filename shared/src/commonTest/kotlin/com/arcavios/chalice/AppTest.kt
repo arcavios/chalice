@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -258,9 +259,15 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasText("DIE SIZE")))
 
         tapLabel("coin")
-        assertRolled("COIN") { it == "heads" || it == "tails" }
-        tapText("Flip Again")
-        assertRolled("COIN") { it == "heads" || it == "tails" }
+        // Flips until both sides have come up, which 100 flips are all but certain to do.
+        val sides = mutableSetOf<String>()
+        repeat(100) {
+            if (sides.size == 2) return@repeat
+            val side = listOf("heads", "tails").single { count(hasContentDescriptionExactly(it)) == 1 }
+            if (sides.add(side)) screenshot("Menu", if (side == "heads") "7 heads" else "8 tails")
+            tapText("Flip Again")
+        }
+        assertEquals(setOf("heads", "tails"), sides)
         tapLabel("Close coin")
         assertEquals(0, count(hasText("COIN")))
     }
