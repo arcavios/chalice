@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -246,6 +245,7 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasText("D6")))
 
         tapLabel("dN")
+        nameField("20").assertIsDisplayed()
         type(field(), "1")
         text("Roll").assertIsNotEnabled()
         type(field(), "20")
@@ -264,7 +264,7 @@ class AppTest : ScreenTest() {
         val sides = mutableSetOf<String>()
         repeat(100) {
             if (sides.size == 2) return@repeat
-            val side = listOf("heads", "tails").single { count(hasContentDescriptionExactly(it)) == 1 }
+            val side = listOf("heads", "tails").single { count(hasText(it)) == 1 }
             if (sides.add(side)) screenshot("Menu", if (side == "heads") "7 heads" else "8 tails")
             tapText("Flip Again")
         }

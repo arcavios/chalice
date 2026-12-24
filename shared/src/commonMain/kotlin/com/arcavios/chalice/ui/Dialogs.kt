@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,7 +90,7 @@ import kotlin.random.Random
 private val StartingLifeOptions = listOf(20, 30, 40)
 private const val MIN_DIE_SIZE = 2
 private const val MAX_DIE_SIZE = 1000
-private const val DEFAULT_DIE_SIZE = 6
+private const val DEFAULT_DIE_SIZE = 20
 private val DialogShape = RoundedCornerShape(28.dp)
 
 /**
@@ -115,7 +117,7 @@ private const val HEADS = "heads"
 private const val TAILS = "tails"
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
 
-/** The side of the coin to show in place of the word, or null for a die. */
+/** The side of the coin to show behind the word, or null for a die. */
 @Composable
 private fun coinSide(result: String): Painter? = when (result) {
     HEADS -> painterResource(Res.drawable.ic_heads)
@@ -347,7 +349,20 @@ private fun RollResultDialog(
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         // The symbols are dark discs with the sun or moon cut out, which this fills in.
                         Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
-                        Icon(side, contentDescription = shown.text, tint = Muted, modifier = Modifier.size(72.dp))
+                        Icon(side, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
+                        // Black on the sun, and white on the dark beside the moon.
+                        val heads = shown.text == HEADS
+                        Text(
+                            text = shown.text,
+                            color = if (heads) Color.Black else Color.White,
+                            // In dp, as the coin doesn't grow with the phone's text size either.
+                            fontSize = with(LocalDensity.current) { 14.dp.toSp() },
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = NumberStyle,
+                            modifier = Modifier.offset(x = if (heads) 0.dp else 7.dp),
+                        )
                     }
                 } else {
                     Text(
