@@ -589,6 +589,9 @@ class AppTest : ScreenTest() {
         tapLabel("Close menu")
         openMana()
         hold(label("Add one Red"), millis = 15_000)
+        Mana.entries.forEach {
+            assertTrue(bounds(label(it.label)).left > bounds(label("Remove one ${it.label}")).left, "${it.label} is inside its counter")
+        }
         screenshot("Side by side", "7 mana")
         tapLabel("Close mana")
         openColors("Player 1")

@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +27,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
@@ -72,14 +73,14 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Mana.entries.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { mana ->
                             ManaCounter(
                                 mana = mana,
                                 value = state.manaCount(mana),
                                 onChange = { state.changeMana(mana, it) },
-                                height = if (landscape) 44.dp else 52.dp,
-                                modifier = Modifier.weight(1f),
+                                badgeInside = landscape,
+                                modifier = Modifier.weight(1f).height(if (landscape) 44.dp else 52.dp),
                             )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -95,20 +96,43 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
 /**
  * The mana's symbol, with its count to the right. The count works like a life total: tap the right half to add 1 and the
  * left half to remove 1, or hold to keep going.
+ *
+ * With several counters in a row, the symbol goes inside the counter, as it could seem to belong to the one before it.
  */
 @Composable
-private fun ManaCounter(mana: Mana, value: Int, onChange: (Int) -> Unit, height: Dp, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(BadgeGap), verticalAlignment = Alignment.CenterVertically) {
-        ManaBadge(mana)
-        StepTile(mana.label, onChange, Modifier.weight(1f).height(height)) {
-            Text(
-                text = value.toString(),
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                style = NumberStyle,
-            )
+private fun ManaCounter(
+    mana: Mana,
+    value: Int,
+    onChange: (Int) -> Unit,
+    badgeInside: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val count = @Composable { countModifier: Modifier ->
+        Text(
+            text = value.toString(),
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            style = NumberStyle,
+            modifier = countModifier,
+        )
+    }
+
+    if (badgeInside) {
+        StepTile(mana.label, onChange, modifier) {
+            // The badge is wider than most numbers, so the pair is nudged right to look centered. The nudge is the
+            // same for every number, which keeps the badges lined up and still as the count changes.
+            Row(Modifier.offset(x = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ManaBadge(mana) }
+                Spacer(Modifier.width(BadgeGap))
+                count(Modifier.weight(1f))
+            }
+        }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(BadgeGap), verticalAlignment = Alignment.CenterVertically) {
+            ManaBadge(mana)
+            StepTile(mana.label, onChange, Modifier.weight(1f).fillMaxHeight()) { count(Modifier) }
         }
     }
 }
