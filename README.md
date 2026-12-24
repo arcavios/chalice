@@ -56,7 +56,7 @@ SIL Open Font License 1.1 (see `licenses/OFL-Outfit.txt`).
 
 Most of its icons come from Google's [Material Icons](https://github.com/google/material-design-icons) and Pictogrammers'
 [Material Design Icons](https://pictogrammers.com/library/mdi/), both under the Apache License 2.0. The coin is
-[Coin Flip](https://www.svgrepo.com/svg/261610/coin-flip) from SVG Repo, under the [SVG Repo License](https://www.svgrepo.com/page/licensing/).
+[Coin](https://www.svgrepo.com/svg/44273/coin) from SVG Repo, under the [SVG Repo License](https://www.svgrepo.com/page/licensing/).
 The app's own icon and the d20, color wheel, mana, storm, day, night and lore symbols come from the [Mana](https://mana.andrewgioia.com) font by Andrew Gioia, under the SIL Open
 Font License 1.1. The symbols themselves are © Wizards of the Coast.
 

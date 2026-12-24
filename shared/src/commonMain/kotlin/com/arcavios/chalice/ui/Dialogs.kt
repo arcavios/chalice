@@ -213,7 +213,7 @@ fun GameMenuDialog(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 32.dp) { randomize(die(6)) }
                 Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 27.dp) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 27.dp) { randomize(Coin) }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 25.dp) { randomize(Coin) }
                 Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
