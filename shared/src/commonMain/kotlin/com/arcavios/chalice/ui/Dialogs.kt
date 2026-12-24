@@ -392,7 +392,10 @@ private fun Wordmark() {
         Text(
             "CHALICE",
             color = Accent,
-            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 28.sp, stepSize = 0.5.sp),
+            // In dp, so the letters stay shorter than the mark whatever the phone's text size is.
+            autoSize = with(LocalDensity.current) {
+                TextAutoSize.StepBased(minFontSize = 12.dp.toSp(), maxFontSize = 24.dp.toSp(), stepSize = 0.5.dp.toSp())
+            },
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
