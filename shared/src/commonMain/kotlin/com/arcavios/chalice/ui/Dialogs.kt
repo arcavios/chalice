@@ -211,8 +211,8 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 26.dp) { askDieSize = true }
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 32.dp) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 27.dp) { askDieSize = true }
                 Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 27.dp) { randomize(Coin) }
                 Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
@@ -220,16 +220,16 @@ fun GameMenuDialog(
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 24.dp, onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
                 Chip(
                     "Mana",
                     Modifier.weight(1f),
                     icon = painterResource(Res.drawable.ic_color_wheel),
-                    iconSize = 24.dp,
+                    iconSize = 25.dp,
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 28.dp, onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
             }
         }
 
@@ -398,8 +398,8 @@ private fun Wordmark() {
             contentDescription = null,
             modifier = Modifier.size(32.dp),
         )
-        Spacer(Modifier.width(14.dp))
-        // Grows to fill the space beside the mark, which a narrow phone has much less of.
+        // Grows to fill the space beside the mark, which a narrow phone has much less of. The mark is narrower than its
+        // square, so the smaller padding there leaves the same gap on both sides.
         Text(
             "CHALICE",
             color = Accent,
@@ -407,7 +407,8 @@ private fun Wordmark() {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
-            modifier = Modifier.padding(end = 8.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f).padding(start = 6.dp, end = 16.dp),
         )
     }
 }
@@ -544,7 +545,8 @@ internal fun <T> Segmented(
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
  * A [shortText] takes its place in the same way.
  *
- * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 24dp tall. A [shortText] is as tall.
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 25dp tall, or a
+ * little less if it would look bigger than the rest, like a [shortText] and the square d6.
  */
 @Composable
 internal fun Chip(
@@ -552,7 +554,7 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
-    iconSize: Dp = 24.dp,
+    iconSize: Dp = 25.dp,
     iconTint: Color = Color.White,
     shortText: AnnotatedString? = null,
     onClick: () -> Unit,
@@ -571,7 +573,7 @@ internal fun Chip(
                 shortText,
                 fontWeight = FontWeight.SemiBold,
                 // In dp, to stay as tall as the icons whatever the phone's text size is.
-                fontSize = with(LocalDensity.current) { 24.dp.toSp() },
+                fontSize = with(LocalDensity.current) { 26.dp.toSp() },
                 maxLines = 1,
                 // The raised letters make it sit high, so the nudge centers it.
                 modifier = Modifier.offset(y = 1.5.dp).clearAndSetSemantics { contentDescription = text },
