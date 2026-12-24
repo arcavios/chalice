@@ -179,6 +179,7 @@ fun GameMenuDialog(
     // A landscape screen (side-by-side players) is short, so the menu splits into two columns.
     val landscape = isLandscape()
     val spacing = if (landscape) 16.dp else 20.dp
+    val edge = if (landscape) 20.dp else 24.dp
 
     val gameSetup = @Composable {
         Labeled("Players") {
@@ -231,7 +232,9 @@ fun GameMenuDialog(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(if (landscape) 20.dp else 24.dp),
+                .padding(horizontal = edge)
+                // The top row has the same space above it as below it, down to the line.
+                .padding(top = spacing, bottom = edge),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
