@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arcavios.chalice.GameState
@@ -42,6 +41,12 @@ import com.arcavios.chalice.resources.ic_storm
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+private val BadgeSize = 36.dp
+private val BadgeGap = 12.dp
+
+/** Room for three digits between the − and the +. */
+private val CounterWidth = 144.dp
+
 /** Mana of each color plus the storm count. The values outlive this dialog, but not the app. */
 @Composable
 fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
@@ -52,7 +57,9 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
 
     BrandDialog(onDismiss = onDismiss) {
         Column(
-            Modifier.dialogPadding(edge = if (landscape) 20.dp else 24.dp, spacing = spacing),
+            // Upright, the window is only as wide as one symbol and its counter.
+            (if (landscape) Modifier else Modifier.width(BadgeSize + BadgeGap + CounterWidth + 48.dp))
+                .dialogPadding(if (landscape) 20.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             DialogHeader("Mana", onDismiss)
@@ -65,13 +72,14 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Mana.entries.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         row.forEach { mana ->
-                            ManaTile(
+                            ManaCounter(
                                 mana = mana,
                                 value = state.manaCount(mana),
                                 onChange = { state.changeMana(mana, it) },
-                                modifier = Modifier.weight(1f).height(if (landscape) 44.dp else 52.dp),
+                                height = if (landscape) 44.dp else 52.dp,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -84,15 +92,15 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
     }
 }
 
-/** Works like a life total: tap the right half to add 1 and the left half to remove 1, or hold to keep going. */
+/**
+ * The mana's symbol, with its count to the right. The count works like a life total: tap the right half to add 1 and the
+ * left half to remove 1, or hold to keep going.
+ */
 @Composable
-private fun ManaTile(mana: Mana, value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
-    StepTile(mana.label, onChange, modifier) {
-        // The badge is wider than most numbers, so the pair is nudged right to look centered. The nudge is the
-        // same for every number, which keeps the badges lined up and still as the count changes.
-        Row(Modifier.offset(x = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ManaBadge(mana) }
-            Spacer(Modifier.width(12.dp))
+private fun ManaCounter(mana: Mana, value: Int, onChange: (Int) -> Unit, height: Dp, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(BadgeGap), verticalAlignment = Alignment.CenterVertically) {
+        ManaBadge(mana)
+        StepTile(mana.label, onChange, Modifier.weight(1f).height(height)) {
             Text(
                 text = value.toString(),
                 color = Color.White,
@@ -100,7 +108,6 @@ private fun ManaTile(mana: Mana, value: Int, onChange: (Int) -> Unit, modifier: 
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 style = NumberStyle,
-                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -111,7 +118,7 @@ private fun ManaTile(mana: Mana, value: Int, onChange: (Int) -> Unit, modifier: 
 private fun ManaBadge(mana: Mana) {
     Box(
         Modifier
-            .size(36.dp)
+            .size(BadgeSize)
             .clip(CircleShape)
             .background(manaColor(mana))
             // Keeps the black badge visible on the near-black tile.

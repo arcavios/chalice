@@ -231,18 +231,20 @@ fun GameMenuDialog(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .dialogPadding(edge = if (landscape) 20.dp else 24.dp, spacing = spacing),
+                .dialogPadding(if (landscape) 20.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Wordmark() }
-                RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
-                Spacer(Modifier.width(10.dp))
-                RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
-                Spacer(Modifier.width(10.dp))
-                CloseButton("Close menu", onDismiss)
+            Column(verticalArrangement = Arrangement.spacedBy(titleSpace())) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Wordmark() }
+                    RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
+                    Spacer(Modifier.width(10.dp))
+                    RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
+                    Spacer(Modifier.width(10.dp))
+                    CloseButton("Close menu", onDismiss)
+                }
+                HorizontalDivider(color = Hairline)
             }
-            HorizontalDivider(color = Hairline)
 
             if (landscape) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -301,7 +303,7 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
     val roll: () -> Unit = { sides?.let(onRoll) }
 
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.dialogPadding(edge = 24.dp, spacing = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader("Die size", onDismiss)
             OutlinedTextField(
                 value = text,
@@ -330,7 +332,7 @@ private fun RollResultDialog(
     onDismiss: () -> Unit,
 ) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.dialogPadding(edge = 24.dp, spacing = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
                 val side = coinSide(shown.text)
@@ -408,7 +410,7 @@ private fun Wordmark() {
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(top = 20.dp, bottom = 24.dp)) {
+        Column(Modifier.padding(top = titleSpace(), bottom = 24.dp)) {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 DialogHeader("History", onDismiss)
             }

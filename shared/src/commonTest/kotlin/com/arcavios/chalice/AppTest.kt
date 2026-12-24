@@ -295,6 +295,12 @@ class AppTest : ScreenTest() {
         hold(label("Add one Storm"), millis = 3000)
         sees("2")
         sees("27")
+        // Three digits, the most that a count can have.
+        hold(label("Add one Blue"), millis = 15_000)
+        sees(Regex("\\d{3}"))
+        Mana.entries.forEach {
+            assertTrue(bounds(label(it.label)).right <= bounds(label("Remove one ${it.label}")).left, "${it.label} is left of its count")
+        }
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
         openMana()
@@ -581,6 +587,10 @@ class AppTest : ScreenTest() {
         screenshot("Side by side", "1 settings")
         tapLabel("Close settings")
         tapLabel("Close menu")
+        openMana()
+        hold(label("Add one Red"), millis = 15_000)
+        screenshot("Side by side", "7 mana")
+        tapLabel("Close mana")
         openColors("Player 1")
         openColors("Player 2")
         val (left, right) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }

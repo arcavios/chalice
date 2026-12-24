@@ -43,11 +43,13 @@ internal val SmallTileShape = RoundedCornerShape(14.dp)
 internal fun Modifier.tile(shape: Shape = TileShape, color: Color = Color.Black.copy(alpha = 0.35f), border: Color = Hairline) =
     clip(shape).background(color).border(1.dp, border, shape)
 
-/**
- * The space around a dialog's content: [edge] on every side but the top. The top has the [spacing] between the rows, so the
- * title has the same space above it as below it, down to the line.
- */
-internal fun Modifier.dialogPadding(edge: Dp, spacing: Dp) = padding(start = edge, top = spacing, end = edge, bottom = edge)
+/** The space above a dialog's title, and below it down to the line. */
+@Composable
+internal fun titleSpace(): Dp = if (isLandscape()) 12.dp else 16.dp
+
+/** The space around a dialog's content: [edge] on every side but the top, which has the [titleSpace]. */
+@Composable
+internal fun Modifier.dialogPadding(edge: Dp) = padding(start = edge, top = titleSpace(), end = edge, bottom = edge)
 
 /** A [BrandDialog] with a title and an X. It scrolls, so everything can be reached on a short screen or above the keyboard. */
 @Composable
@@ -63,7 +65,7 @@ internal fun TitledDialog(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .dialogPadding(edge = if (landscape) 20.dp else 24.dp, spacing = spacing),
+                .dialogPadding(if (landscape) 20.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             DialogHeader(title, onDismiss, closeDescription)
@@ -74,11 +76,13 @@ internal fun TitledDialog(
 
 @Composable
 internal fun DialogHeader(title: String, onClose: () -> Unit, closeDescription: String = "Close ${title.lowercase()}") {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), color = TextSecondary, style = LabelStyle, modifier = Modifier.weight(1f))
-        CloseButton(closeDescription, onClose)
+    Column(verticalArrangement = Arrangement.spacedBy(titleSpace())) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title.uppercase(), color = TextSecondary, style = LabelStyle, modifier = Modifier.weight(1f))
+            CloseButton(closeDescription, onClose)
+        }
+        HorizontalDivider(color = Hairline)
     }
-    HorizontalDivider(color = Hairline)
 }
 
 @Composable

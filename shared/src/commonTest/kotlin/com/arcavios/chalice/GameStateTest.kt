@@ -159,12 +159,14 @@ class GameStateTest {
     }
 
     @Test
-    fun manaCountsUpFromZeroAndIsNotSaved() {
+    fun manaCountsFromZeroTo999AndIsNotSaved() {
         game.changeMana(Mana.Storm, -1)
         assertEquals(0, game.manaCount(Mana.Storm))
         game.changeMana(Mana.Storm, 4)
         assertEquals(4, game.manaCount(Mana.Storm))
         assertEquals(0, launch().manaCount(Mana.Storm))
+        game.changeMana(Mana.Storm, 2000)
+        assertEquals(999, game.manaCount(Mana.Storm))
         game.resetMana()
         assertEquals(0, game.manaCount(Mana.Storm))
     }
