@@ -385,10 +385,11 @@ private fun Wordmark() {
         Image(
             painter = painterResource(Res.drawable.ic_mark),
             contentDescription = null,
-            modifier = Modifier.size(32.dp),
+            // The mark is narrower than its square, so this lines it up with the menu's left edge.
+            modifier = Modifier.offset(x = (-9).dp).size(32.dp),
         )
-        // Grows to fill the space beside the mark, which a narrow phone has much less of. The mark is narrower than its
-        // square, so the smaller padding there leaves the same gap on both sides.
+        // Grows to fill the space beside the mark, which a narrow phone has much less of.
+        // The padding leaves the same gap between them as there is between the mark and the dialog's edge.
         Text(
             "CHALICE",
             color = Accent,
@@ -399,8 +400,7 @@ private fun Wordmark() {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).padding(start = 6.dp, end = 16.dp),
+            modifier = Modifier.padding(start = 4.5.dp, end = 8.dp),
         )
     }
 }
