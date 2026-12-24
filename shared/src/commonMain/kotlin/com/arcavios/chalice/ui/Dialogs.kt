@@ -52,19 +52,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -78,6 +72,7 @@ import com.arcavios.chalice.resources.ic_coin
 import com.arcavios.chalice.resources.ic_color_wheel
 import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
+import com.arcavios.chalice.resources.ic_fortune_wheel
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_heads
 import com.arcavios.chalice.resources.ic_hourglass
@@ -106,12 +101,6 @@ private class Randomizer(
 
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
-
-/** "1st", for picking who goes first. */
-private val First = buildAnnotatedString {
-    append("1")
-    withStyle(SpanStyle(fontSize = 0.6.em, baselineShift = BaselineShift.Superscript)) { append("st") }
-}
 
 private const val HEADS = "heads"
 private const val TAILS = "tails"
@@ -211,25 +200,25 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 32.dp) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 27.dp) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 25.dp) { randomize(Coin) }
-                Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 34.dp) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 30.dp) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 28.dp) { randomize(Coin) }
+                Chip("First player", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_fortune_wheel), iconSize = 28.dp, onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 28.dp, onClick = onShowHistory)
                 Chip(
                     "Mana",
                     Modifier.weight(1f),
                     icon = painterResource(Res.drawable.ic_color_wheel),
-                    iconSize = 25.dp,
+                    iconSize = 28.dp,
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 33.dp, onClick = onShowTimer)
             }
         }
 
@@ -543,10 +532,9 @@ internal fun <T> Segmented(
 /**
  * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
- * A [shortText] takes its place in the same way.
  *
- * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 25dp tall, or a
- * little less if it would look bigger than the rest, like a [shortText] and the square d6.
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 28dp tall, or a
+ * little less if it would look bigger than the rest, like the square d6.
  */
 @Composable
 internal fun Chip(
@@ -554,9 +542,8 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
-    iconSize: Dp = 25.dp,
+    iconSize: Dp = 28.dp,
     iconTint: Color = Color.White,
-    shortText: AnnotatedString? = null,
     onClick: () -> Unit,
 ) {
     Box(
@@ -568,16 +555,6 @@ internal fun Chip(
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(iconSize))
-        } else if (shortText != null) {
-            Text(
-                shortText,
-                fontWeight = FontWeight.SemiBold,
-                // In dp, to stay as tall as the icons whatever the phone's text size is.
-                fontSize = with(LocalDensity.current) { 26.dp.toSp() },
-                maxLines = 1,
-                // The raised letters make it sit high, so the nudge centers it.
-                modifier = Modifier.offset(y = 1.5.dp).clearAndSetSemantics { contentDescription = text },
-            )
         } else {
             Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
         }
