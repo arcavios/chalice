@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,19 +51,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -76,6 +72,7 @@ import com.arcavios.chalice.resources.ic_coin
 import com.arcavios.chalice.resources.ic_color_wheel
 import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
+import com.arcavios.chalice.resources.ic_fortune_wheel
 import com.arcavios.chalice.resources.ic_group
 import com.arcavios.chalice.resources.ic_heads
 import com.arcavios.chalice.resources.ic_hourglass
@@ -88,7 +85,7 @@ import kotlin.random.Random
 private val StartingLifeOptions = listOf(20, 30, 40)
 private const val MIN_DIE_SIZE = 2
 private const val MAX_DIE_SIZE = 1000
-private const val DEFAULT_DIE_SIZE = 6
+private const val DEFAULT_DIE_SIZE = 20
 private val DialogShape = RoundedCornerShape(28.dp)
 
 /**
@@ -105,17 +102,11 @@ private class Randomizer(
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
 
-/** "1st", for picking who goes first. */
-private val First = buildAnnotatedString {
-    append("1")
-    withStyle(SpanStyle(fontSize = 0.6.em, baselineShift = BaselineShift.Superscript)) { append("st") }
-}
-
 private const val HEADS = "heads"
 private const val TAILS = "tails"
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
 
-/** The side of the coin to show in place of the word, or null for a die. */
+/** The side of the coin to show behind the word, or null for a die. */
 @Composable
 private fun coinSide(result: String): Painter? = when (result) {
     HEADS -> painterResource(Res.drawable.ic_heads)
@@ -209,25 +200,25 @@ fun GameMenuDialog(
     val actions = @Composable {
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 25.dp) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin)) { randomize(Coin) }
-                Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
+                Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 34.dp) { randomize(die(6)) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 30.dp) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 28.dp) { randomize(Coin) }
+                Chip("First player", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_fortune_wheel), iconSize = 28.dp, onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 28.dp, onClick = onShowHistory)
                 Chip(
                     "Mana",
                     Modifier.weight(1f),
                     icon = painterResource(Res.drawable.ic_color_wheel),
-                    iconSize = 25.dp,
+                    iconSize = 28.dp,
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 33.dp, onClick = onShowTimer)
             }
         }
 
@@ -240,18 +231,20 @@ fun GameMenuDialog(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(if (landscape) 20.dp else 24.dp),
+                .dialogPadding(if (landscape) 20.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Wordmark() }
-                RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
-                Spacer(Modifier.width(10.dp))
-                RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
-                Spacer(Modifier.width(10.dp))
-                CloseButton("Close menu", onDismiss)
+            Column(verticalArrangement = Arrangement.spacedBy(titleSpace())) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Wordmark() }
+                    RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
+                    Spacer(Modifier.width(10.dp))
+                    RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
+                    Spacer(Modifier.width(10.dp))
+                    CloseButton("Close menu", onDismiss)
+                }
+                HorizontalDivider(color = Hairline)
             }
-            HorizontalDivider(color = Hairline)
 
             if (landscape) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -310,7 +303,7 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
     val roll: () -> Unit = { sides?.let(onRoll) }
 
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader("Die size", onDismiss)
             OutlinedTextField(
                 value = text,
@@ -339,7 +332,7 @@ private fun RollResultDialog(
     onDismiss: () -> Unit,
 ) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
                 val side = coinSide(shown.text)
@@ -347,7 +340,20 @@ private fun RollResultDialog(
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         // The symbols are dark discs with the sun or moon cut out, which this fills in.
                         Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
-                        Icon(side, contentDescription = shown.text, tint = Muted, modifier = Modifier.size(72.dp))
+                        Icon(side, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
+                        // Black on the sun, and white on the dark beside the moon.
+                        val heads = shown.text == HEADS
+                        Text(
+                            text = shown.text,
+                            color = if (heads) Color.Black else Color.White,
+                            // In dp, as the coin doesn't grow with the phone's text size either.
+                            fontSize = with(LocalDensity.current) { 14.dp.toSp() },
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = NumberStyle,
+                            modifier = Modifier.offset(x = if (heads) 0.dp else 7.dp),
+                        )
                     }
                 } else {
                     Text(
@@ -381,18 +387,22 @@ private fun Wordmark() {
         Image(
             painter = painterResource(Res.drawable.ic_mark),
             contentDescription = null,
-            modifier = Modifier.size(32.dp),
+            // The mark is narrower than its square, so this lines it up with the menu's left edge.
+            modifier = Modifier.offset(x = (-9).dp).size(32.dp),
         )
-        Spacer(Modifier.width(14.dp))
         // Grows to fill the space beside the mark, which a narrow phone has much less of.
+        // The padding leaves the same gap between them as there is between the mark and the dialog's edge.
         Text(
             "CHALICE",
             color = Accent,
-            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 28.sp, stepSize = 0.5.sp),
+            // In dp, so the letters stay shorter than the mark whatever the phone's text size is.
+            autoSize = with(LocalDensity.current) {
+                TextAutoSize.StepBased(minFontSize = 12.dp.toSp(), maxFontSize = 24.dp.toSp(), stepSize = 0.5.dp.toSp())
+            },
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
-            modifier = Modifier.padding(end = 8.dp),
+            modifier = Modifier.padding(start = 4.5.dp, end = 8.dp),
         )
     }
 }
@@ -400,7 +410,7 @@ private fun Wordmark() {
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(vertical = 24.dp)) {
+        Column(Modifier.padding(top = titleSpace(), bottom = 24.dp)) {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 DialogHeader("History", onDismiss)
             }
@@ -527,9 +537,9 @@ internal fun <T> Segmented(
 /**
  * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
- * A [shortText] takes its place in the same way.
  *
- * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 25dp tall.
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 28dp tall, or a
+ * little less if it would look bigger than the rest, like the square d6.
  */
 @Composable
 internal fun Chip(
@@ -537,9 +547,8 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
-    iconSize: Dp = 25.dp,
+    iconSize: Dp = 28.dp,
     iconTint: Color = Color.White,
-    shortText: AnnotatedString? = null,
     onClick: () -> Unit,
 ) {
     Box(
@@ -551,14 +560,6 @@ internal fun Chip(
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = text, tint = iconTint, modifier = Modifier.size(iconSize))
-        } else if (shortText != null) {
-            Text(
-                shortText,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 28.sp,
-                maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = text },
-            )
         } else {
             Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
         }

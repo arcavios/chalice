@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
@@ -246,6 +245,7 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasText("D6")))
 
         tapLabel("dN")
+        nameField("20").assertIsDisplayed()
         type(field(), "1")
         text("Roll").assertIsNotEnabled()
         type(field(), "20")
@@ -264,7 +264,7 @@ class AppTest : ScreenTest() {
         val sides = mutableSetOf<String>()
         repeat(100) {
             if (sides.size == 2) return@repeat
-            val side = listOf("heads", "tails").single { count(hasContentDescriptionExactly(it)) == 1 }
+            val side = listOf("heads", "tails").single { count(hasText(it)) == 1 }
             if (sides.add(side)) screenshot("Menu", if (side == "heads") "7 heads" else "8 tails")
             tapText("Flip Again")
         }
@@ -295,6 +295,12 @@ class AppTest : ScreenTest() {
         hold(label("Add one Storm"), millis = 3000)
         sees("2")
         sees("27")
+        // Three digits, the most that a count can have.
+        hold(label("Add one Blue"), millis = 15_000)
+        sees(Regex("\\d{3}"))
+        Mana.entries.forEach {
+            assertTrue(bounds(label(it.label)).right <= bounds(label("Remove one ${it.label}")).left, "${it.label} is left of its count")
+        }
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
         openMana()
@@ -581,6 +587,13 @@ class AppTest : ScreenTest() {
         screenshot("Side by side", "1 settings")
         tapLabel("Close settings")
         tapLabel("Close menu")
+        openMana()
+        hold(label("Add one Red"), millis = 15_000)
+        Mana.entries.forEach {
+            assertTrue(bounds(label(it.label)).left > bounds(label("Remove one ${it.label}")).left, "${it.label} is inside its counter")
+        }
+        screenshot("Side by side", "7 mana")
+        tapLabel("Close mana")
         openColors("Player 1")
         openColors("Player 2")
         val (left, right) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }
@@ -621,7 +634,7 @@ class AppTest : ScreenTest() {
         sees("Chalice 1.2.3")
         sees("Privacy Policy")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
-        assertEquals(1, count(hasText("Coin icons created by Smashicons - Flaticon", substring = true)))
+        assertEquals(1, count(hasText("Wheel of fortune icons created by smashingstocks - Flaticon", substring = true)))
         screenshot("Menu", "6 about")
     }
 
