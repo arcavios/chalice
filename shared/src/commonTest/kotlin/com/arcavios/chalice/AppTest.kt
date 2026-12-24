@@ -184,13 +184,11 @@ class AppTest : ScreenTest() {
     }
 
     @Test
-    fun theMenusMarkAndTitleAreEvenlySpacedFromTheLeft() = app {
+    fun theMenusTitleSitsCloseToItsMark() = app {
         val mark = bounds(tagged("mark"))
-        // The labels are 24dp from the menu's edge.
-        val edgeToMark = 24f + dp(mark.left - bounds(text("PLAYERS")).left)
+        assertEquals(0f, dp(mark.left - bounds(text("PLAYERS")).left), 1f, "the mark lines up with the labels")
         // The C starts almost 1dp into its text.
         val markToTitle = 1f + dp(bounds(text("CHALICE")).left - mark.right)
-        assertEquals(16f, edgeToMark, 1f, "from the menu's edge to the mark")
         assertEquals(16f, markToTitle, 1f, "from the mark to the title")
     }
 

@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -65,7 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -231,17 +229,16 @@ fun GameMenuDialog(
         }
     }
 
-    val edge = if (landscape) 20.dp else 24.dp
     BrandDialog(onDismiss = onDismiss) {
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .dialogPadding(edge),
+                .dialogPadding(if (landscape) 20.dp else 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(titleSpace())) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { Wordmark(edge) }
+                    Box(Modifier.weight(1f)) { Wordmark() }
                     RoundIconButton(painterResource(Res.drawable.ic_group), "Edit players", onClick = onShowPlayerList)
                     Spacer(Modifier.width(10.dp))
                     RoundIconButton(rememberVectorPainter(Icons.Rounded.Settings), "Settings") { showSettings = true }
@@ -385,25 +382,12 @@ private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = tru
     }
 }
 
-/** The space between the menu's edge and the mark, and between the mark and the title. */
-private val WordmarkGap = 16.dp
-
-/**
- * The app's mark (a matte chalice, straight on the menu) and wordmark. It starts [WordmarkGap] from the menu's edge, which is
- * inside the menu's own padding of [edge].
- */
+/** The app's mark (a matte chalice, straight on the menu) and wordmark. */
 @Composable
-private fun Wordmark(edge: Dp) {
-    Row(
-        // Unlike an offset, this also gives the title the space that moving left frees up.
-        Modifier.layout { measurable, constraints ->
-            val shift = (edge - WordmarkGap).roundToPx()
-            val row = measurable.measure(constraints.offset(horizontal = shift))
-            layout(row.width - shift, row.height) { row.placeRelative(-shift, 0) }
-        },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // The chalice is 14dp wide in the middle of its 32dp square, so only the chalice itself takes up space.
+private fun Wordmark() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The chalice is 14dp wide in the middle of its 32dp square, so this lines it up with the menu's left edge.
+        // Unlike an offset, it also gives the title the space beside the chalice.
         Box(Modifier.width(14.dp).testTag("mark"), contentAlignment = Alignment.Center) {
             Image(
                 painter = painterResource(Res.drawable.ic_mark),
@@ -422,9 +406,9 @@ private fun Wordmark(edge: Dp) {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
-            // The C has almost 1dp of space of its own on its left. The space at the end keeps the title from growing up to
-            // the buttons on a narrow phone.
-            modifier = Modifier.padding(start = WordmarkGap - 1.dp, end = 23.5.dp),
+            // The title starts 16dp after the chalice, as the C has almost 1dp of space of its own on its left.
+            // The space at the end keeps the title from growing up to the buttons on a narrow phone.
+            modifier = Modifier.padding(start = 15.dp, end = 15.5.dp),
         )
     }
 }
