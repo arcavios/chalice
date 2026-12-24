@@ -621,7 +621,6 @@ class AppTest : ScreenTest() {
         sees("Chalice 1.2.3")
         sees("Privacy Policy")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
-        assertEquals(1, count(hasText("Coin icons created by Smashicons - Flaticon", substring = true)))
         screenshot("Menu", "6 about")
     }
 

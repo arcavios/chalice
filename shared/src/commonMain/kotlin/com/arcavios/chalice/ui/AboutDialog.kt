@@ -15,10 +15,7 @@ private const val FAN_CONTENT_NOTICE =
     "Chalice is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. " +
         "Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
 
-/** The credit that the icon's license asks for. */
-private const val COIN_ICON_CREDIT = "Coin icons created by Smashicons - Flaticon (flaticon.com/free-icons/coin)."
-
-/** The app's version, legal notice, credits and privacy policy, opened from the settings. */
+/** The app's version, legal notice and privacy policy, opened from the settings. */
 @Composable
 fun AboutDialog(version: String, onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
@@ -26,7 +23,6 @@ fun AboutDialog(version: String, onDismiss: () -> Unit) {
     TitledDialog("About", onDismiss) {
         Text("Chalice $version", fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Text(FAN_CONTENT_NOTICE, color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
-        Text(COIN_ICON_CREDIT, color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
         Chip("Privacy Policy", Modifier.fillMaxWidth()) {
             // Fails on a device without a browser, where there is nothing to open.
             runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) }.getOrDefault(Unit)

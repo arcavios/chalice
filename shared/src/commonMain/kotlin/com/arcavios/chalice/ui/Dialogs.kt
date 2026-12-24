@@ -212,24 +212,24 @@ fun GameMenuDialog(
         Labeled("Random") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("d6", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d6), iconSize = 30.dp) { randomize(die(6)) }
-                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 25.dp) { askDieSize = true }
-                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin)) { randomize(Coin) }
+                Chip("dN", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_d20), iconSize = 26.dp) { askDieSize = true }
+                Chip("coin", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_coin), iconSize = 27.dp) { randomize(Coin) }
                 Chip("First player", Modifier.weight(1f), shortText = First, onClick = onPickPlayer)
             }
         }
 
         Labeled("Tracking") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 25.dp, onClick = onShowHistory)
+                Chip("History", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_lore), iconSize = 24.dp, onClick = onShowHistory)
                 Chip(
                     "Mana",
                     Modifier.weight(1f),
                     icon = painterResource(Res.drawable.ic_color_wheel),
-                    iconSize = 25.dp,
+                    iconSize = 24.dp,
                     iconTint = Color.Unspecified,
                     onClick = onShowMana,
                 )
-                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 30.dp, onClick = onShowTimer)
+                Chip("Timer", Modifier.weight(1f), icon = painterResource(Res.drawable.ic_hourglass), iconSize = 28.dp, onClick = onShowTimer)
             }
         }
 
@@ -544,7 +544,7 @@ internal fun <T> Segmented(
  * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
  * A [shortText] takes its place in the same way.
  *
- * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 25dp tall.
+ * Icons fill their own square by different amounts, so each has an [iconSize] that makes it look about 24dp tall. A [shortText] is as tall.
  */
 @Composable
 internal fun Chip(
@@ -552,7 +552,7 @@ internal fun Chip(
     modifier: Modifier = Modifier,
     shape: Shape = SmallTileShape,
     icon: Painter? = null,
-    iconSize: Dp = 25.dp,
+    iconSize: Dp = 24.dp,
     iconTint: Color = Color.White,
     shortText: AnnotatedString? = null,
     onClick: () -> Unit,
@@ -570,9 +570,11 @@ internal fun Chip(
             Text(
                 shortText,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 28.sp,
+                // In dp, to stay as tall as the icons whatever the phone's text size is.
+                fontSize = with(LocalDensity.current) { 24.dp.toSp() },
                 maxLines = 1,
-                modifier = Modifier.clearAndSetSemantics { contentDescription = text },
+                // The raised letters make it sit high, so the nudge centers it.
+                modifier = Modifier.offset(y = 1.5.dp).clearAndSetSemantics { contentDescription = text },
             )
         } else {
             Text(text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
