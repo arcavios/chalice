@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
@@ -143,6 +144,11 @@ internal class AppRobot(private val compose: ComposeUiTest) {
     fun text(text: String) = compose.onNode(hasText(text))
     fun label(description: String) = compose.onNode(hasContentDescriptionExactly(description))
     fun bounds(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
+
+    fun tagged(tag: String) = compose.onNode(hasTestTag(tag))
+
+    /** How many dp [pixels] are on this phone. */
+    fun dp(pixels: Float) = pixels / compose.density.density
 
     /** The only text field on screen. */
     fun field() = compose.onNode(hasSetTextAction())

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -384,14 +386,16 @@ private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = tru
 @Composable
 private fun Wordmark() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painter = painterResource(Res.drawable.ic_mark),
-            contentDescription = null,
-            // The mark is narrower than its square, so this lines it up with the menu's left edge.
-            modifier = Modifier.offset(x = (-9).dp).size(32.dp),
-        )
+        // The chalice is 14dp wide in the middle of its 32dp square, so this lines it up with the menu's left edge.
+        // Unlike an offset, it also gives the title the space beside the chalice.
+        Box(Modifier.width(14.dp).testTag("mark"), contentAlignment = Alignment.Center) {
+            Image(
+                painter = painterResource(Res.drawable.ic_mark),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(32.dp),
+            )
+        }
         // Grows to fill the space beside the mark, which a narrow phone has much less of.
-        // The padding leaves the same gap between them as there is between the mark and the dialog's edge.
         Text(
             "CHALICE",
             color = Accent,
@@ -402,7 +406,9 @@ private fun Wordmark() {
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 0.1.em,
             maxLines = 1,
-            modifier = Modifier.padding(start = 4.5.dp, end = 8.dp),
+            // The title starts 16dp after the chalice, as the C has almost 1dp of space of its own on its left.
+            // The space at the end keeps the title from growing up to the buttons on a narrow phone.
+            modifier = Modifier.padding(start = 15.dp, end = 15.5.dp),
         )
     }
 }
