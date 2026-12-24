@@ -179,7 +179,6 @@ fun GameMenuDialog(
     // A landscape screen (side-by-side players) is short, so the menu splits into two columns.
     val landscape = isLandscape()
     val spacing = if (landscape) 16.dp else 20.dp
-    val edge = if (landscape) 20.dp else 24.dp
 
     val gameSetup = @Composable {
         Labeled("Players") {
@@ -232,9 +231,7 @@ fun GameMenuDialog(
         Column(
             Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = edge)
-                // The top row has the same space above it as below it, down to the line.
-                .padding(top = spacing, bottom = edge),
+                .dialogPadding(edge = if (landscape) 20.dp else 24.dp, spacing = spacing),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +301,7 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
     val roll: () -> Unit = { sides?.let(onRoll) }
 
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(edge = 24.dp, spacing = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader("Die size", onDismiss)
             OutlinedTextField(
                 value = text,
@@ -333,7 +330,7 @@ private fun RollResultDialog(
     onDismiss: () -> Unit,
 ) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Column(Modifier.dialogPadding(edge = 24.dp, spacing = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             Crossfade(targetState = result, label = "roll") { shown ->
                 val side = coinSide(shown.text)
@@ -411,7 +408,7 @@ private fun Wordmark() {
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
     BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.padding(vertical = 24.dp)) {
+        Column(Modifier.padding(top = 20.dp, bottom = 24.dp)) {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 DialogHeader("History", onDismiss)
             }

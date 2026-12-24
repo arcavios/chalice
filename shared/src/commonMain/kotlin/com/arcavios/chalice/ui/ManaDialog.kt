@@ -48,11 +48,12 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
     // A landscape screen is wide but short, so the counts sit side by side.
     val landscape = isLandscape()
     val columns = if (landscape) 3 else 1
+    val spacing = if (landscape) 12.dp else 20.dp
 
     BrandDialog(onDismiss = onDismiss) {
         Column(
-            Modifier.padding(if (landscape) 20.dp else 24.dp),
-            verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 20.dp),
+            Modifier.dialogPadding(edge = if (landscape) 20.dp else 24.dp, spacing = spacing),
+            verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
             DialogHeader("Mana", onDismiss)
 
