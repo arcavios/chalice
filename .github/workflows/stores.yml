@@ -36,17 +36,19 @@ jobs:
     steps:
       - name: Get the bundle from the release
         run: |
-          if ! gh release download "$TAG" --pattern chalice-google-play.aab; then
-            echo "::error::Release $TAG has no chalice-google-play.aab. It is only built when the PLAY_UPLOAD_KEYSTORE and PLAY_UPLOAD_PASSWORD secrets are in the release environment."
+          # Its name has the version and version code, except in the oldest releases.
+          if ! gh release download "$TAG" --pattern 'chalice-google-play*.aab'; then
+            echo "::error::Release $TAG has no bundle for Google Play. It is only built when the PLAY_UPLOAD_KEYSTORE and PLAY_UPLOAD_PASSWORD secrets are in the release environment."
             exit 1
           fi
+          echo "BUNDLE=$(ls chalice-google-play*.aab)" >> "$GITHUB_ENV"
 
       - name: Check the service account
         env:
           SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           if [ -z "$SERVICE_ACCOUNT" ]; then
-            echo "::error::Add the PLAY_SERVICE_ACCOUNT_JSON secret to the release environment: the key of a Google Cloud service account that has release permissions in the Play Console."
+            echo "::error::Add the PLAY_SERVICE_ACCOUNT_JSON secret to the release environment: the key of a Google Cloud service account that has release permissions in the Play Console. Until then, upload $BUNDLE from release $TAG in the Play Console by hand."
             exit 1
           fi
 
@@ -55,7 +57,7 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.arcavios.chalice
-          releaseFiles: chalice-google-play.aab
+          releaseFiles: ${{ env.BUNDLE }}
           releaseName: ${{ env.TAG }}
           track: ${{ vars.PLAY_TRACK || 'production' }}
           status: completed
