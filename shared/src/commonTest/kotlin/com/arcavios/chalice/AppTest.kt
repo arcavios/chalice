@@ -642,9 +642,22 @@ class AppTest : ScreenTest() {
         tapText("About")
         sees("Chalice 1.2.3")
         sees("Privacy Policy")
+        assertTrue(bounds(text("Credits")).right <= bounds(text("Privacy Policy")).left, "credits are on the left")
+        assertEquals(0, count(hasText("unofficial Fan Content", substring = true)), "only in the credits")
+        screenshot("Menu", "6 about")
+    }
+
+    @Test
+    fun creditsShowTheFanContentNoticeAndIconCredit() = game {
+        openSettings()
+        tapText("About")
+        tapText("Credits")
         assertEquals(1, count(hasText("unofficial Fan Content", substring = true)))
         assertEquals(1, count(hasText("Wheel of fortune icons created by smashingstocks - Flaticon", substring = true)))
-        screenshot("Menu", "6 about")
+        screenshot("Menu", "9 credits")
+        tapLabel("Close credits")
+        assertEquals(0, count(hasText("unofficial Fan Content", substring = true)))
+        sees("Chalice 1.2.3")
     }
 
     // Saving
