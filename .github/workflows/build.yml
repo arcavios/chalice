@@ -115,11 +115,14 @@ jobs:
           PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
         run: ./gradlew bundleRelease -PversionCode=${{ env.BUILD_NUMBER }} -PversionName=${{ steps.version.outputs.name }}
 
+      # Named after its version and version code, such as chalice-google-play-0.0.5-58.aab, so that an older bundle can't be
+      # mistaken for this one: Google Play takes each version code only once.
       - name: Check the bundle's signature
         if: env.PLAY_UPLOAD_KEYSTORE_FILE != ''
         run: |
-          cp app/build/outputs/bundle/release/app-release.aab chalice-google-play.aab
-          signer=$(keytool -printcert -jarfile chalice-google-play.aab | grep -m1 'SHA256:' | tr -d ' \t' || true)
+          bundle="chalice-google-play-${{ steps.version.outputs.name }}-$BUILD_NUMBER.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$bundle"
+          signer=$(keytool -printcert -jarfile "$bundle" | grep -m1 'SHA256:' | tr -d ' \t' || true)
           echo "Signed with $signer"
           if [ -z "$signer" ]; then
             echo "::error::The bundle is unsigned."
@@ -136,7 +139,7 @@ jobs:
         if: env.PLAY_UPLOAD_KEYSTORE_FILE != ''
         with:
           name: chalice-google-play
-          path: chalice-google-play.aab
+          path: chalice-google-play-*.aab
           if-no-files-found: error
 
   # The iOS IPA. It is unsigned, so whoever installs it signs it with their own Apple ID.
@@ -216,8 +219,8 @@ jobs:
 
       - name: Put the APK and bundle in the release
         run: |
-          files=(chalice.apk)
-          if [ -f chalice-google-play.aab ]; then files+=(chalice-google-play.aab); fi
+          shopt -s nullglob
+          files=(chalice.apk chalice-google-play-*.aab)
           .github/draft-release.sh "${{ needs.build-android.outputs.version }}" "${files[@]}"
 
   draft-release-ios:

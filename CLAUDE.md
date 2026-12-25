@@ -43,6 +43,9 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 - **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
   to the stores: **publish android** to Google Play, and **publish ios**, which is off until the App Store is set up.
   Any of these can also be run by hand for any branch, from GitHub's Actions page.
+- **Google Play takes each version code only once.** So the bundle in a release is named after its version and version code,
+  such as `chalice-google-play-0.0.5-58.aab`. When uploading it by hand, take it from the newest release, which is a draft
+  until it is published: GitHub's **Latest** label is on the one before.
 - Every job on GitHub gets Java, Gradle and what they download from `.github/actions/setup`, which keeps the downloads
   between runs. Use it in new jobs too, and leave it out of jobs that don't build anything.
 - Pull requests can only use downloads kept by `main`. So after each merge, `downloads.yml` keeps what the tests need, if a

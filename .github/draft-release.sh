@@ -4,7 +4,7 @@
 # other adds its apps to it, even if it has been published since. A merge that main has moved past drafts nothing, as
 # the newer merge's draft has every change it has.
 #
-# Usage: draft-release.sh VERSION FILE...  Needs GH_TOKEN, GH_REPO and GITHUB_SHA.
+# Usage: draft-release.sh VERSION FILE...  Needs GH_TOKEN, GH_REPO, GITHUB_SHA and BUILD_NUMBER.
 set -euo pipefail
 
 version=$1
@@ -37,6 +37,7 @@ gh release create "v$version" "$@" \
 **iPhone and iPad:** download **chalice.ipa** below and install it with a sideloading tool such as AltStore or
 Sideloadly, which signs it with your Apple ID. The app is unsigned, so it can't be opened directly.
 
-**chalice-google-play.aab** is the same app for Google Play, where publishing this release sends it.
+**chalice-google-play-$version-$BUILD_NUMBER.aab** is the same app for Google Play, where publishing this release sends it.
+Its version code is $BUILD_NUMBER.
 
 Each phone's app is added once its own tests pass, so one may arrive a little after the other."
