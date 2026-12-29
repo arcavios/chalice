@@ -7,7 +7,8 @@ A life tracker for Magic: the Gathering, for Android and iOS. The screens and ru
 
 Every feature of the app is tested, and stays that way. In the same commit as a change to the app:
 
-- **New feature:** add tests for it, and a `screenshot(...)` of each new screen or state.
+- **New feature:** add tests for it, and a `screenshot(...)` of each new screen or state. Never of an animation: only take
+  screenshots of a screen at rest.
 - **Changed feature:** update its tests and screenshots to the new behavior.
 - **Removed feature:** remove its tests and screenshots.
 - **Bug fix:** add a test that fails without the fix.
