@@ -4,10 +4,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
@@ -15,13 +13,17 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import com.arcavios.chalice.ui.drawnSides
 import com.arcavios.chalice.ui.manaSymbol
+import com.arcavios.chalice.ui.numbersNextTo
+import com.arcavios.chalice.ui.oppositeNumber
 import com.arcavios.chalice.ui.seatsAroundTable
 import com.arcavios.chalice.ui.slideMillis
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -294,10 +296,17 @@ class AppTest : ScreenTest() {
     fun diceAndCoinsGiveResults() = game {
         openMenu()
         tapLabel("d6")
+        assertEquals(0, count(hasTestTag("die")), "no result while the die rolls")
         repeat(5) {
+            // Lets the die land, even if the window only opened at the end of the last step.
+            play(2000)
             assertRolled("D6") { it.toInt() in 1..6 }
             tapText("Roll Again")
         }
+        // The last tap rolled it once more, and it can't be rolled again before it lands.
+        tapText("Roll Again")
+        play(800)
+        assertRolled("D6") { it.toInt() in 1..6 }
         screenshot("Menu", "2 die roll")
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
         tapLabel("Close d6")
@@ -310,6 +319,7 @@ class AppTest : ScreenTest() {
         type(field(), "20")
         screenshot("Menu", "3 die size")
         tapText("Roll")
+        play(2000)
         assertRolled("D20") { it.toInt() in 1..20 }
         label("Close d20").assertIsDisplayed()
         tapText("Roll Again")
@@ -337,6 +347,50 @@ class AppTest : ScreenTest() {
         assertEquals(1, count(hasText("heads")) + count(hasText("tails")))
         tapLabel("Close coin")
         assertEquals(0, count(hasText("COIN")))
+    }
+
+    @Test
+    fun diceOfEverySizeGiveResults() = game {
+        openMenu()
+        // The dice that exist, which each have a shape of their own, and one that is only a number.
+        for ((i, sides) in listOf(4, 6, 8, 10, 12, 20, 1000).withIndex()) {
+            tapLabel("dN")
+            type(field(), "$sides")
+            tapText("Roll")
+            assertEquals(0, count(hasTestTag("die")), "no result while the d$sides rolls")
+            play(2000)
+            assertRolled("D$sides") { it.toInt() in 1..sides }
+            screenshot("Dice", "${i + 1} d$sides")
+            tapLabel("Close d$sides")
+        }
+    }
+
+    @Test
+    fun realDiceHaveTheirOwnShape() {
+        for (sides in listOf(4, 6, 8, 10, 12, 20)) assertEquals(sides, drawnSides(sides))
+        for (sides in listOf(2, 7, 100)) assertNull(drawnSides(sides))
+    }
+
+    @Test
+    fun oppositeSidesOfADieAddUp() {
+        for (sides in listOf(6, 8, 10, 12, 20)) {
+            for (number in 1..sides) assertEquals(sides + 1 - number, oppositeNumber(sides, number), "opposite $number on a d$sides")
+        }
+        for (number in 1..4) {
+            assertNull(oppositeNumber(4, number), "a d4 has a point opposite each side")
+            assertEquals((1..4).toSet() - number, numbersNextTo(4, number))
+        }
+    }
+
+    @Test
+    fun numbersAreWhereTheyAreOnRealDice() {
+        assertEquals(setOf(4, 5, 8, 9), numbersNextTo(10, 1))
+        assertEquals(setOf(2, 3, 4, 5, 6), numbersNextTo(12, 1))
+        assertEquals(setOf(7, 8, 9, 10, 11), numbersNextTo(12, 12))
+        assertEquals(setOf(7, 13, 19), numbersNextTo(20, 1))
+        assertEquals(setOf(2, 8, 14), numbersNextTo(20, 20))
+        assertEquals(setOf(12, 18, 20), numbersNextTo(20, 2))
+        assertEquals(setOf(8, 12, 17), numbersNextTo(20, 10))
     }
 
     @Test
@@ -775,9 +829,9 @@ class AppTest : ScreenTest() {
     private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 
     private fun AppRobot.assertRolled(title: String, valid: (String) -> Boolean) {
-        // The result sits in a container of its own, below the title.
-        val results = all(hasParent(hasAnySibling(hasText(title))) and !hasClickAction()).fetchSemanticsNodes()
-            .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.single()?.text }
+        sees(title)
+        val results = all(hasTestTag("die")).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
         assertTrue(results.size == 1 && valid(results.single()), "$title gave $results")
     }
 
