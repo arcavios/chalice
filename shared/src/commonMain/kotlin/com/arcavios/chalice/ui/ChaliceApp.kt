@@ -123,7 +123,8 @@ fun ChaliceApp(state: GameState, version: String) {
                 seat = index,
                 rotation = rotation,
                 highlight = when {
-                    highlighted != index -> Highlight.None
+                    highlighted == null -> Highlight.None
+                    highlighted != index -> Highlight.Other
                     cycling -> Highlight.Cycling
                     else -> Highlight.Picked
                 },

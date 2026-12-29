@@ -61,13 +61,7 @@ Most of its icons come from Google's [Material Icons](https://github.com/google/
 The app's own icon and the d20, color wheel, mana, storm, day, night and lore symbols come from the [Mana](https://mana.andrewgioia.com) font by Andrew Gioia, under the SIL Open
 Font License 1.1. The symbols themselves are © Wizards of the Coast.
 
-Aetherflux Reservoir, pictured below, is illustrated by Cliff Childs. The image comes from [Scryfall](https://scryfall.com).
-
 Chalice is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of
 the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
 [Privacy Policy](https://arcavios.github.io/chalice/privacy).
-
----
-
-![Aetherflux Reservoir](https://cards.scryfall.io/display/front/9/6/96b6b2e1-c3e6-464c-8a13-b15deb34e862.webp?1783937164)
