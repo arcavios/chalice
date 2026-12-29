@@ -10,11 +10,13 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.arcavios.chalice.ui.manaSymbol
+import com.arcavios.chalice.ui.slideMillis
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -190,6 +192,32 @@ class AppTest : ScreenTest() {
         // The C starts almost 1dp into its text.
         val markToTitle = 1f + dp(bounds(text("CHALICE")).left - mark.right)
         assertEquals(16f, markToTitle, 1f, "from the mark to the title")
+    }
+
+    @Test
+    fun theSelectionSlidesToTheChosenOption() = app {
+        // The players are above the starting life.
+        for ((row, choices) in listOf(listOf("6", "3", "2"), listOf("40", "30", "20")).withIndex()) {
+            fun selection() = bounds(all(hasTestTag("selection"))[row])
+            for (choice in choices) {
+                val option = all(hasText(choice) and hasClickAction())[0]
+                val start = selection().center.x
+                val end = bounds(option).center.x
+                tap(option, playAfter = 100)
+                val between = selection().center.x
+                assertTrue(between > minOf(start, end) + 2 && between < maxOf(start, end) - 2, "on its way to $choice")
+                play(500)
+                assertEquals(end, selection().center.x, 2f, "behind $choice")
+            }
+        }
+    }
+
+    @Test
+    fun theSelectionSlidesFasterWhenItGoesFurther() {
+        val near = slideMillis(1 / 5f)
+        val far = slideMillis(4 / 5f)
+        assertTrue(far > near)
+        assertTrue(far < near * 2, "four times as far in less than twice the time")
     }
 
     @Test

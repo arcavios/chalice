@@ -111,10 +111,10 @@ internal class AppRobot(private val compose: ComposeUiTest) {
     fun tapText(text: String) = tap(hasText(text))
     fun tapLabel(description: String) = tap(hasContentDescriptionExactly(description))
     private fun tap(matcher: SemanticsMatcher) = tap(compose.onNode(matcher))
-    fun tap(node: SemanticsNodeInteraction) = hold(node, millis = 50)
+    fun tap(node: SemanticsNodeInteraction, playAfter: Long = 500) = hold(node, millis = 50, playAfter = playAfter)
 
-    /** Holds a finger down for [millis], sliding it down by [drift] halfway. */
-    fun hold(node: SemanticsNodeInteraction, millis: Long, drift: Float = 0f) {
+    /** Holds a finger down for [millis], sliding it down by [drift] halfway, then plays [playAfter] of the app's time. */
+    fun hold(node: SemanticsNodeInteraction, millis: Long, drift: Float = 0f, playAfter: Long = 500) {
         // From its corner on screen, as a sideways panel swaps its width and height.
         val middle = bounds(node).let { Offset(it.width / 2, it.height / 2) }
         node.performTouchInput { down(middle) }
@@ -122,7 +122,7 @@ internal class AppRobot(private val compose: ComposeUiTest) {
         if (drift != 0f) repeat(3) { node.performTouchInput { moveBy(Offset(0f, drift / 3)) } }
         play(millis / 2)
         node.performTouchInput { up() }
-        play()
+        play(playAfter)
     }
 
     /** Replaces what is in a field. The phone's own keyboard is in PhoneTest, as only a real phone has one. */

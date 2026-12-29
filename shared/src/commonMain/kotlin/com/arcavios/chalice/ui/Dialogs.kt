@@ -1,6 +1,8 @@
 package com.arcavios.chalice.ui
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,8 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -82,6 +88,8 @@ import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
 import com.arcavios.chalice.resources.ic_tails
 import org.jetbrains.compose.resources.painterResource
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private val StartingLifeOptions = listOf(20, 30, 40)
@@ -495,6 +503,16 @@ internal fun Labeled(label: String, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * How long the white background takes to slide over [fraction] of the width. A longer way takes a little longer, but not by
+ * as much as it is longer, so it also goes faster.
+ */
+internal fun slideMillis(fraction: Float): Int = (160 + 160 * fraction).roundToInt()
+
+private val SegmentGap = 4.dp
+private val SegmentShape = RoundedCornerShape(12.dp)
+
+/** One of [options], picked by tapping it. The white background slides over to it from the one before. */
 @Composable
 internal fun <T> Segmented(
     options: List<T>,
@@ -505,35 +523,56 @@ internal fun <T> Segmented(
     /** Draws an option in place of its [label], which then only names it for accessibility. */
     icon: (@Composable (option: T, color: Color) -> Unit)? = null,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tile()
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            val color = if (isSelected) OnAccent else Color.White
-            Box(
+    val selectedIndex = options.indexOf(selected)
+    // Where the white background is, counted in options. It is between two of them while it slides.
+    val position = remember { Animatable(selectedIndex.toFloat()) }
+    LaunchedEffect(selectedIndex) {
+        // From wherever it is now, as it may still be sliding to another option.
+        val fraction = abs(selectedIndex - position.value) / options.size
+        if (fraction > 0) position.animateTo(selectedIndex.toFloat(), tween(slideMillis(fraction)))
+    }
+
+    Box(Modifier.fillMaxWidth().tile().padding(SegmentGap)) {
+        if (selectedIndex >= 0) {
+            Spacer(
                 Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isSelected) Accent else Color.Transparent)
-                    .clickable { onSelect(option) }
-                    .then(if (icon != null) Modifier.semantics { contentDescription = label(option) } else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) {
-                    icon(option, color)
-                } else {
-                    Text(
-                        text = label(option),
-                        color = color,
-                        fontWeight = FontWeight.SemiBold,
-                        style = textStyle,
-                    )
+                    .matchParentSize()
+                    .layout { measurable, constraints ->
+                        val gap = SegmentGap.toPx()
+                        val width = (constraints.maxWidth - gap * (options.size - 1)) / options.size
+                        val background = measurable.measure(Constraints.fixed(width.roundToInt(), constraints.maxHeight))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            background.placeRelative((position.value * (width + gap)).roundToInt(), 0)
+                        }
+                    }
+                    .testTag("selection")
+                    .background(Accent, SegmentShape)
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SegmentGap)) {
+            options.forEachIndexed { index, option ->
+                // Turns dark as the white background slides in behind it.
+                val covered = (1 - abs(position.value - index)).coerceIn(0f, 1f)
+                val color = lerp(Color.White, OnAccent, covered)
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(40.dp)
+                        .clip(SegmentShape)
+                        .clickable { onSelect(option) }
+                        .then(if (icon != null) Modifier.semantics { contentDescription = label(option) } else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (icon != null) {
+                        icon(option, color)
+                    } else {
+                        Text(
+                            text = label(option),
+                            color = color,
+                            fontWeight = FontWeight.SemiBold,
+                            style = textStyle,
+                        )
+                    }
                 }
             }
         }
