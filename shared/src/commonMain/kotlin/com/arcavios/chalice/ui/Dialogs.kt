@@ -2,7 +2,6 @@ package com.arcavios.chalice.ui
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -44,7 +43,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,14 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -86,11 +82,9 @@ import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_fortune_wheel
 import com.arcavios.chalice.resources.ic_group
-import com.arcavios.chalice.resources.ic_heads
 import com.arcavios.chalice.resources.ic_hourglass
 import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
-import com.arcavios.chalice.resources.ic_tails
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -116,16 +110,7 @@ private class Randomizer(
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
 
-private const val HEADS = "heads"
-private const val TAILS = "tails"
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
-
-private const val FLIP_MS = 1100
-private val CoinGold = Color(0xFFE0B040)
-
-/** How far up the coin goes, which keeps it inside the dialog, and how much bigger it looks up there. */
-private val FlipHeight = 56.dp
-private const val FLIP_GROWTH = 0.2f
 
 /** [id] makes a repeated identical result (two 7s in a row) still animate. */
 private data class RollResult(val id: Int, val text: String)
@@ -352,7 +337,7 @@ private fun RollResultDialog(
         Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
             if (isCoin) {
-                FlippingCoin(result, landed, onLand = { landedId = result.id })
+                FlippingCoin(result.id, result.text, landed, onLand = { landedId = result.id })
             } else {
                 Crossfade(targetState = result, label = "roll") { shown ->
                     Text(
@@ -369,79 +354,6 @@ private fun RollResultDialog(
             // A coin in the air has to land before it can be flipped again.
             RollButton(againLabel, { if (landed) onAgain() })
         }
-    }
-}
-
-/**
- * Tosses the coin from the side it last landed on, turning end over end until it lands on [result]. Until it has [landed],
- * the sides that flash by are only a picture, so a screen reader doesn't read them out.
- */
-@Composable
-private fun FlippingCoin(result: RollResult, landed: Boolean, onLand: () -> Unit) {
-    var lastSide by remember { mutableStateOf(HEADS) }
-    // From 0 to 1. A new one for each flip, so the result never shows before the coin is in the air.
-    val flight = remember(result.id) { Animatable(0f) }
-    LaunchedEffect(result.id) {
-        flight.animateTo(1f, tween(FLIP_MS, easing = LinearEasing))
-        lastSide = result.text
-        onLand()
-    }
-
-    // It takes an odd number of half turns to land on the other side.
-    val halfTurns = if (result.text == lastSide) 6 else 7
-    // Spins fastest when it is tossed. The number of half turns so far.
-    fun turned() = flight.value.let { it * (2 - it) } * halfTurns
-    val side by remember(result.id, lastSide) {
-        derivedStateOf { if (turned().roundToInt() % 2 == 0) lastSide else otherSide(lastSide) }
-    }
-
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .then(if (landed) Modifier else Modifier.clearAndSetSemantics {}),
-        contentAlignment = Alignment.Center,
-    ) {
-        CoinSide(
-            side,
-            Modifier.graphicsLayer {
-                val height = 4 * flight.value * (1 - flight.value)
-                translationY = -height * FlipHeight.toPx()
-                scaleX = 1 + FLIP_GROWTH * height
-                scaleY = scaleX
-                // Only the tilt of the side that faces the player, so that side is never upside down.
-                rotationX = (turned() - turned().roundToInt()) * 180
-                cameraDistance = 12 * density
-            },
-        )
-    }
-}
-
-private fun otherSide(side: String) = if (side == HEADS) TAILS else HEADS
-
-@Composable
-private fun CoinSide(side: String, modifier: Modifier = Modifier) {
-    val heads = side == HEADS
-    // Both are loaded from the start, as the sides swap quickly.
-    val sun = painterResource(Res.drawable.ic_heads)
-    val moon = painterResource(Res.drawable.ic_tails)
-    Box(modifier, contentAlignment = Alignment.Center) {
-        // The symbols are dark discs with the sun or moon cut out, which this fills in.
-        Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
-        Icon(if (heads) sun else moon, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
-        // The coin's rim, just over the edge of the disc so that no gap shows between them.
-        Box(Modifier.size(78.dp).border(4.dp, CoinGold, CircleShape))
-        // Black on the sun, and white on the dark beside the moon.
-        Text(
-            text = side,
-            color = if (heads) Color.Black else Color.White,
-            // In dp, as the coin doesn't grow with the phone's text size either.
-            fontSize = with(LocalDensity.current) { 14.dp.toSp() },
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            softWrap = false,
-            style = NumberStyle,
-            modifier = Modifier.offset(x = if (heads) 0.dp else 7.dp),
-        )
     }
 }
 
