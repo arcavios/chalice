@@ -67,8 +67,9 @@ private val EdgeBrush = Brush.horizontalGradient(listOf(SilverDark, SilverLight,
 private val FaceBrush = Brush.linearGradient(listOf(Color(0xFFE8EAEF), Color(0xFFADB2BE), Color(0xFFDCDFE6)))
 
 /**
- * Tosses the coin from the side it last landed on, turning end over end until it lands on [result]. [id] is new for every
- * flip. If it isn't [animated], it is there at once. Until it has [landed], the sides that flash by are only a picture, so a screen reader doesn't read them out.
+ * Tosses the coin from the side it last landed on, turning end over end until it lands on [result]. If it isn't [animated],
+ * it is there at once. [id] is new for every flip. Until the coin has [landed], the sides that flash by are only a picture,
+ * so a screen reader doesn't read them out.
  */
 @Composable
 internal fun FlippingCoin(id: Int, result: String, animated: Boolean, landed: Boolean, onLand: () -> Unit) {

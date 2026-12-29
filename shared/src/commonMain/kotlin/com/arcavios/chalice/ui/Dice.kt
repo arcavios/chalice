@@ -192,9 +192,9 @@ private fun spun(time: Float) = if (time < 0.5f) time * 4 / 3 else 1 - (1 - time
 
 /**
  * Rolls a die that stops on [result], with a little pop. A die that exists spins in place, with pips on a d6 and numbers on
- * the others. For any other number of [sides], it is just a number that keeps changing. [id] is new for every roll. If it
- * isn't [animated], it is there at once. Until
- * the die has [landed], it is only a picture, so a screen reader doesn't read out the result early.
+ * the others. For any other number of [sides], it is just a number that keeps changing. If it isn't [animated], the result
+ * is there at once. [id] is new for every roll. Until the die has [landed], it is only a picture, so a screen reader doesn't
+ * read out the result early.
  */
 @Composable
 internal fun RollingDie(id: Int, result: Int, sides: Int, animated: Boolean, landed: Boolean, onLand: () -> Unit) {
