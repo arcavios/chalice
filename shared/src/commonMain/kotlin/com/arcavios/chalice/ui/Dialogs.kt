@@ -1,6 +1,5 @@
 package com.arcavios.chalice.ui
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -65,7 +64,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,17 +96,18 @@ private val DialogShape = RoundedCornerShape(28.dp)
 
 /**
  * A die or coin: what to call it, the button that repeats it, and how to get one result.
- * [asksSize] marks the dN die, whose repeat button goes back to the size picker.
+ * [sides] is null for the coin. [asksSize] marks the dN die, whose repeat button goes back to the size picker.
  */
 private class Randomizer(
     val title: String,
     val againLabel: String,
+    val sides: Int? = null,
     val asksSize: Boolean = false,
     val draw: () -> String,
 )
 
 private fun die(sides: Int, asksSize: Boolean = false) =
-    Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
+    Randomizer("d$sides", "Roll Again", sides, asksSize) { Random.nextInt(1, sides + 1).toString() }
 
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
 
@@ -158,8 +157,7 @@ fun GameMenuDialog(
 
     randomizer?.let { r ->
         RollResultDialog(
-            title = r.title,
-            againLabel = r.againLabel,
+            randomizer = r,
             result = roll,
             onAgain = {
                 if (r.asksSize) {
@@ -323,36 +321,25 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
 /** Shows a die roll or coin flip, with a button to do it again. */
 @Composable
 private fun RollResultDialog(
-    title: String,
-    againLabel: String,
+    randomizer: Randomizer,
     result: RollResult,
     onAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val isCoin = result.text == HEADS || result.text == TAILS
     var landedId by remember { mutableIntStateOf(0) }
-    val landed = !isCoin || landedId == result.id
+    val landed = landedId == result.id
+    val onLand = { landedId = result.id }
 
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            DialogHeader(title, onDismiss)
-            if (isCoin) {
-                FlippingCoin(result.id, result.text, landed, onLand = { landedId = result.id })
+            DialogHeader(randomizer.title, onDismiss)
+            if (randomizer.sides == null) {
+                FlippingCoin(result.id, result.text, landed, onLand)
             } else {
-                Crossfade(targetState = result, label = "roll") { shown ->
-                    Text(
-                        text = shown.text,
-                        color = Accent,
-                        fontSize = 56.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        style = NumberStyle,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                RollingDie(result.id, result.text.toInt(), randomizer.sides, d20 = randomizer.asksSize, landed, onLand)
             }
-            // A coin in the air has to land before it can be flipped again.
-            RollButton(againLabel, { if (landed) onAgain() })
+            // It has to land before it can go again.
+            RollButton(randomizer.againLabel, { if (landed) onAgain() })
         }
     }
 }
