@@ -71,7 +71,6 @@ fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
                 label = { if (it) "On" else "Off" },
                 textStyle = optionStyle,
             )
-            Text("For coins, dice and picking the first player.", color = TextSecondary, fontSize = 13.sp)
         }
 
         Chip("About", Modifier.fillMaxWidth()) { showAbout = true }
