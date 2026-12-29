@@ -3,7 +3,6 @@ package com.arcavios.chalice.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -49,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,10 +105,11 @@ fun PlayerPanel(
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
-    val borderWidth by animateDpAsState(
-        targetValue = if (highlight == Highlight.None) 0.dp else 3.dp,
-        animationSpec = tween(120),
-        label = "highlightBorder",
+    // Lights up quickly and fades slowly, which leaves a trail behind the player picker.
+    val outlineAlpha = animateFloatAsState(
+        targetValue = if (highlight == Highlight.None) 0f else 1f,
+        animationSpec = tween(if (highlight == Highlight.None) 350 else 90),
+        label = "highlightOutline",
     )
 
     var mode by remember(state.gameId) { mutableStateOf<PanelMode>(PanelMode.Life) }
@@ -141,7 +142,6 @@ fun PlayerPanel(
             .rotateLayout(rotation)
             .clip(PanelShape)
             .background(playerColor(player.colorIndex))
-            .then(if (borderWidth > 0.dp) Modifier.border(borderWidth, Accent, PanelShape) else Modifier)
             // The outline alone says nothing to a screen reader.
             .semantics { if (highlight == Highlight.Picked) stateDescription = "Picked" }
     ) {
@@ -191,6 +191,8 @@ fun PlayerPanel(
                 )
             }
         }
+        // The alpha is only read while drawing, so the panel isn't composed again for every frame.
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = outlineAlpha.value }.border(3.dp, Accent, PanelShape))
     }
 }
 

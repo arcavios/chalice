@@ -48,6 +48,14 @@ import org.jetbrains.compose.resources.painterResource
 
 private val Gap = 6.dp
 
+/** The player picker goes past at least this many players, in whole laps, before the one it lands on. */
+private const val PICK_MIN_STEPS = 14
+
+/** How long the player picker stays on the first player it passes, and on the last one before it lands. */
+private const val PICK_FIRST_GAP_MS = 90f
+private const val PICK_LAST_GAP_MS = 380f
+private const val PICK_SHOWN_MS = 3500L
+
 @Composable
 fun ChaliceApp(state: GameState, version: String) {
     // The menu doubles as the game setup screen, so it opens whenever the app starts.
@@ -82,16 +90,19 @@ fun ChaliceApp(state: GameState, version: String) {
     fun pickRandomPlayer() {
         clearHighlight()
         pickJob = scope.launch {
-            val count = state.playerCount
-            val winner = Random.nextInt(count)
-            val steps = count * maxOf(3, 12 / count) + winner
+            val seats = seatsAroundTable(state.playerCount)
+            val laps = (PICK_MIN_STEPS + seats.size - 1) / seats.size
+            val steps = laps * seats.size + Random.nextInt(seats.size)
             cycling = true
-            for (step in 0..steps) {
-                highlighted = step % count
-                delay(50L + step * 6L)
+            for (step in 0 until steps) {
+                highlighted = seats[step % seats.size]
+                // Barely slows down at first, and most of all at the end.
+                val progress = step / (steps - 1f)
+                delay((PICK_FIRST_GAP_MS + (PICK_LAST_GAP_MS - PICK_FIRST_GAP_MS) * progress * progress).toLong())
             }
+            highlighted = seats[steps % seats.size]
             cycling = false
-            delay(3500)
+            delay(PICK_SHOWN_MS)
             highlighted = null
         }
     }
@@ -179,6 +190,13 @@ fun ChaliceApp(state: GameState, version: String) {
     }
 }
 
+/** How many players sit on the left with more than two, from the top down. The rest sit on the right, also from the top. */
+private fun leftCount(count: Int) = (count + 1) / 2
+
+/** The seats in the order they are around the table, so down the left side and back up the right. */
+internal fun seatsAroundTable(count: Int): List<Int> =
+    if (count == 2) listOf(0, 1) else (0 until leftCount(count)) + (leftCount(count) until count).reversed()
+
 /**
  * Two players sit either across from each other (portrait: player 1 at the bottom, and player 2
  * on top, upside down) or next to each other (landscape: the app turns to landscape and the panels
@@ -205,7 +223,7 @@ private fun PlayerGrid(
         return
     }
 
-    val leftCount = (count + 1) / 2
+    val leftCount = leftCount(count)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Gap)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Gap)) {
             for (i in 0 until leftCount) panel(i, 90, Modifier.weight(1f).fillMaxWidth())
