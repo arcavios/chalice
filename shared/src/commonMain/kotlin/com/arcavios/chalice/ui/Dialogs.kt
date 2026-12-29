@@ -82,11 +82,9 @@ import com.arcavios.chalice.resources.ic_d20
 import com.arcavios.chalice.resources.ic_d6
 import com.arcavios.chalice.resources.ic_fortune_wheel
 import com.arcavios.chalice.resources.ic_group
-import com.arcavios.chalice.resources.ic_heads
 import com.arcavios.chalice.resources.ic_hourglass
 import com.arcavios.chalice.resources.ic_lore
 import com.arcavios.chalice.resources.ic_mark
-import com.arcavios.chalice.resources.ic_tails
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -112,17 +110,7 @@ private class Randomizer(
 private fun die(sides: Int, asksSize: Boolean = false) =
     Randomizer("d$sides", "Roll Again", asksSize) { Random.nextInt(1, sides + 1).toString() }
 
-private const val HEADS = "heads"
-private const val TAILS = "tails"
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
-
-/** The side of the coin to show behind the word, or null for a die. */
-@Composable
-private fun coinSide(result: String): Painter? = when (result) {
-    HEADS -> painterResource(Res.drawable.ic_heads)
-    TAILS -> painterResource(Res.drawable.ic_tails)
-    else -> null
-}
 
 /** [id] makes a repeated identical result (two 7s in a row) still animate. */
 private data class RollResult(val id: Int, val text: String)
@@ -341,31 +329,17 @@ private fun RollResultDialog(
     onAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val isCoin = result.text == HEADS || result.text == TAILS
+    var landedId by remember { mutableIntStateOf(0) }
+    val landed = !isCoin || landedId == result.id
+
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(title, onDismiss)
-            Crossfade(targetState = result, label = "roll") { shown ->
-                val side = coinSide(shown.text)
-                if (side != null) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        // The symbols are dark discs with the sun or moon cut out, which this fills in.
-                        Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
-                        Icon(side, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
-                        // Black on the sun, and white on the dark beside the moon.
-                        val heads = shown.text == HEADS
-                        Text(
-                            text = shown.text,
-                            color = if (heads) Color.Black else Color.White,
-                            // In dp, as the coin doesn't grow with the phone's text size either.
-                            fontSize = with(LocalDensity.current) { 14.dp.toSp() },
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false,
-                            style = NumberStyle,
-                            modifier = Modifier.offset(x = if (heads) 0.dp else 7.dp),
-                        )
-                    }
-                } else {
+            if (isCoin) {
+                FlippingCoin(result.id, result.text, landed, onLand = { landedId = result.id })
+            } else {
+                Crossfade(targetState = result, label = "roll") { shown ->
                     Text(
                         text = shown.text,
                         color = Accent,
@@ -377,7 +351,8 @@ private fun RollResultDialog(
                     )
                 }
             }
-            RollButton(againLabel, onAgain)
+            // A coin in the air has to land before it can be flipped again.
+            RollButton(againLabel, { if (landed) onAgain() })
         }
     }
 }
