@@ -68,7 +68,8 @@ data class Player(
 
 /**
  * One line in the game log. Rapid taps on the same thing are merged, so three quick taps
- * read as a single "-3" rather than "-1 -1 -1".
+ * read as a single "-3" rather than "-1 -1 -1". A change made after the badge on the panel has faded
+ * gets its own line, even if it undoes the one before.
  */
 data class HistoryEntry(
     val seat: Int,
@@ -331,7 +332,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
         val now = clock()
         val last = history.lastOrNull()
-        if (last != null && last.seat == seat && last.kind == kind && now - last.time < MERGE_WINDOW_MS) {
+        if (last != null && last.seat == seat && last.kind == kind && now - last.time < RECENT_CHANGE_MS) {
             val merged = last.amount + amount
             if (merged == 0) {
                 history.removeAt(history.lastIndex)
@@ -380,7 +381,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val MAX_LIFE = 999
         private const val MAX_COUNTER = 999
         private const val MAX_HISTORY = 300
-        private const val MERGE_WINDOW_MS = 3000L
+
+        /** How long the badge on a panel shows a change, and adds the next one to it. The history does the same. */
+        internal const val RECENT_CHANGE_MS = 1500L
         internal const val KIND_LIFE = "life"
         private const val KIND_COMMANDER = "cmd:"
         private const val KEY_COUNT = "player_count"

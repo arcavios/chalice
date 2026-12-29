@@ -297,6 +297,16 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun historyKeepsAChangeThatIsUndoneAfterItsBadgeFades() = game {
+        tap(lifeHint("−", seat = 1))
+        play(1500)
+        tap(lifeHint("+", seat = 1))
+        openHistory()
+        sees("→ 19")
+        sees("→ 20")
+    }
+
+    @Test
     fun manaAndStormAreCounted() = game {
         openMana()
         repeat(3) { tapLabel("Add one White") }
