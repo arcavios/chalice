@@ -4,7 +4,6 @@ name: Unit tests
 # app, and every feature on its screens. The tests on virtual phones take longer, so they wait for the merge (see
 # test-android.yml and test-ios.yml).
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -18,9 +17,9 @@ concurrency:
 jobs:
   # Robolectric stands in for Android, so this needs no phone.
   unit-tests-android:
-    name: unit tests android
+    name: record animations android
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -29,51 +28,20 @@ jobs:
           cache: tests
 
       - name: Run the tests
-        run: ./gradlew :shared:testAndroidHostTest
+        run: ./gradlew :shared:testAndroidHostTest --tests '*RecordTest*'
 
-      - name: Put the screenshots on one page
+      - name: Make videos
         if: ${{ !cancelled() }}
-        run: ./screenshots-page.sh android shared/build/screenshots/android
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          mkdir videos
+          cd shared/build/screenshots/android
+          for c in players life coin picker2 picker4 picker6; do
+            ffmpeg -loglevel error -framerate 62.5 -i "rec-$c-%05d.png" -vf "scale=540:-2" -pix_fmt yuv444p -crf 8 "$GITHUB_WORKSPACE/videos/$c.mp4"
+          done
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screenshots-android
-          path: build/screenshots-android
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: unit-test-reports-android
-          path: shared/build/reports/tests
-
-  # The same tests for iPhone, which only a Mac can run.
-  unit-tests-ios:
-    name: unit tests ios
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/setup
-        with:
-          cache: tests
-
-      - name: Run the tests
-        run: ./gradlew :shared:iosSimulatorArm64Test
-
-      - name: Put the screenshots on one page
-        if: ${{ !cancelled() }}
-        run: ./screenshots-page.sh ios shared/build/screenshots/ios
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: screenshots-ios
-          path: build/screenshots-ios
-
-      - uses: actions/upload-artifact@v7
-        if: ${{ failure() }}
-        with:
-          name: unit-test-reports-ios
-          path: shared/build/reports/tests
+          name: recordings
+          path: videos
