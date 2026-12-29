@@ -159,6 +159,7 @@ fun GameMenuDialog(
         RollResultDialog(
             randomizer = r,
             result = roll,
+            animated = state.animations,
             onAgain = {
                 if (r.asksSize) {
                     // Back to the size picker, filled in with this size, to roll it again or pick another.
@@ -323,20 +324,21 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
 private fun RollResultDialog(
     randomizer: Randomizer,
     result: RollResult,
+    animated: Boolean,
     onAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var landedId by remember { mutableIntStateOf(0) }
-    val landed = landedId == result.id
+    val landed = !animated || landedId == result.id
     val onLand = { landedId = result.id }
 
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             DialogHeader(randomizer.title, onDismiss)
             if (randomizer.sides == null) {
-                FlippingCoin(result.id, result.text, landed, onLand)
+                FlippingCoin(result.id, result.text, animated, landed, onLand)
             } else {
-                RollingDie(result.id, result.text.toInt(), randomizer.sides, landed, onLand)
+                RollingDie(result.id, result.text.toInt(), randomizer.sides, animated, landed, onLand)
             }
             // It has to land before it can go again.
             RollButton(randomizer.againLabel, { if (landed) onAgain() })

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -108,7 +109,7 @@ fun PlayerPanel(
     // Lights up quickly and fades slowly, which leaves a trail behind the player picker.
     val outlineAlpha = animateFloatAsState(
         targetValue = if (highlight == Highlight.None) 0f else 1f,
-        animationSpec = tween(if (highlight == Highlight.None) 350 else 90),
+        animationSpec = if (state.animations) tween(if (highlight == Highlight.None) 350 else 90) else snap(),
         label = "highlightOutline",
     )
 

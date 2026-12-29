@@ -721,6 +721,43 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun withoutAnimationsResultsShowAtOnce() = game {
+        openSettings()
+        tapText("Off")
+        screenshot("Menu", "10 animations off")
+        tapLabel("Close settings")
+
+        // A tap plays half a second, which is less than any of these takes with animations.
+        tapLabel("coin")
+        repeat(3) {
+            assertEquals(1, count(hasText("heads")) + count(hasText("tails")))
+            tapText("Flip Again")
+        }
+        tapLabel("Close coin")
+
+        tapLabel("d6")
+        repeat(3) {
+            assertRolled("D6") { it.toInt() in 1..6 }
+            tapText("Roll Again")
+        }
+        tapLabel("Close d6")
+
+        for (sides in listOf(20, 1000)) {
+            tapLabel("dN")
+            type(field(), "$sides")
+            tapText("Roll")
+            assertRolled("D$sides") { it.toInt() in 1..sides }
+            tapLabel("Close d$sides")
+        }
+        tapLabel("Close menu")
+
+        pickAPlayer()
+        assertEquals(1, count(picked))
+        play(4000)
+        assertEquals(0, count(picked))
+    }
+
+    @Test
     fun orientationCanBeSetForAnyGameButOnlyTurnsTwoPlayers() = app {
         newGame(players = 3)
         openSettings()

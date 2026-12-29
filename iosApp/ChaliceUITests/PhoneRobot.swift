@@ -13,6 +13,7 @@ final class PhoneRobot {
         "starting_life": "<integer>20</integer>",
         "orientation": "Portrait",
         "tap_orientation": "Portrait",
+        "animations": "<integer>1</integer>",
         "timer_minutes": "<integer>50</integer>",
         "timer_ends_at": "<integer>-1</integer>",
         "timer_paused_at": "<integer>-1</integer>",
