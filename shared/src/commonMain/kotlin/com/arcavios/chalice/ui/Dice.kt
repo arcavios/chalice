@@ -58,6 +58,9 @@ private const val NUMBER_CHANGES = 18
 /** How far away the dice are looked at from, counted in their radius. Closer by makes the near side look bigger. */
 private const val EYE_DISTANCE = 5f
 
+/** The room every die gets, whatever its shape. The corners stick out a little while it spins. */
+private val DieSize = 104.dp
+
 private val DieShade = Color(0xFF6A6B7A)
 private val DieLine = Color(0xFF3A3B46)
 
@@ -86,7 +89,8 @@ private class Side(val corners: List<Vec>, val up: Vec, val out: Vec) {
 
 /**
  * A die whose furthest corners are 1 from its middle, drawn with that as [radius]. Every side always has the same number, as
- * on a real die: opposite sides add up to one more than the number of sides.
+ * on a real die: opposite sides add up to one more than the number of sides. The rounder a die is, the smaller its [radius] has
+ * to be to look as big as the d6 and the coin.
  */
 private class Die(val radius: Dp, val sides: List<Side>, val numbers: List<Int>) {
     /** The sides, in the same order, with the whole die turned so that [number] is in front and upright. */
@@ -153,13 +157,13 @@ private val D6 by lazy {
 
 private val D4 by lazy {
     val points = listOf(Vec(1f, 1f, 1f), Vec(1f, -1f, -1f), Vec(-1f, 1f, -1f), Vec(-1f, -1f, 1f))
-    dieOf(66.dp, sidesBetween(points), listOf(1, 2, 3, 4))
+    dieOf(60.dp, sidesBetween(points), listOf(1, 2, 3, 4))
 }
 
 /** The odd numbers are around one point, and the even ones around the other. */
 private val D8 by lazy {
     val sides = sidesBetween(bothWays(1f).flatMap { cycled(it, 0f, 0f) })
-    dieOf(68.dp, sides, listOf(1, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
+    dieOf(56.dp, sides, listOf(1, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
 }
 
 /** Two points, with a zigzag of ten corners around the middle. The odd numbers are around one point, as on a d8. */
@@ -169,7 +173,7 @@ private val D10 by lazy {
     val zigzag = (1 - cos(turn)) / (1 + cos(turn))
     val around = (0 until 10).map { Vec(cos(it * turn), if (it % 2 == 0) zigzag else -zigzag, sin(it * turn)) }
     val sides = sidesBetween(around + bothWays(1f).map { Vec(0f, it, 0f) })
-    dieOf(68.dp, sides, listOf(1, 9, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
+    dieOf(50.dp, sides, listOf(1, 9, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
 }
 
 private val Golden = (1 + sqrt(5f)) / 2
@@ -178,13 +182,13 @@ private val Golden = (1 + sqrt(5f)) / 2
 private val D12 by lazy {
     val cube = bothWays(1f).flatMap { x -> bothWays(1f).flatMap { y -> bothWays(1f).map { z -> Vec(x, y, z) } } }
     val others = bothWays(1 / Golden).flatMap { a -> bothWays(Golden).flatMap { b -> cycled(0f, a, b) } }
-    dieOf(68.dp, sidesBetween(cube + others), listOf(1, 2, 3, 4, 5, 6))
+    dieOf(46.dp, sidesBetween(cube + others), listOf(1, 2, 3, 4, 5, 6))
 }
 
 /** The usual d20, with 1 in the middle of the odd numbers and 20 in the middle of the even ones. */
 private val D20 by lazy {
     val sides = sidesBetween(bothWays(1f).flatMap { a -> bothWays(Golden).flatMap { b -> cycled(0f, a, b) } })
-    dieOf(70.dp, sides, listOf(1, 7, 13, 19, 17, 15, 5, 11, 9, 3))
+    dieOf(48.dp, sides, listOf(1, 7, 13, 19, 17, 15, 5, 11, 9, 3))
 }
 
 private fun bothWays(n: Float) = listOf(n, -n)
@@ -320,7 +324,7 @@ private fun SpinningDie(die: Die, id: Int, result: Int, landed: Boolean, progres
     val style = NumberStyle.copy(fontSize = fontSize, fontWeight = FontWeight.Bold, color = OnAccent)
     val texts = remember(style) { if (pips) emptyList() else die.numbers.map { measurer.measure("$it", style) } }
 
-    Canvas(modifier.size(if (pips) 104.dp else 136.dp)) {
+    Canvas(modifier.size(DieSize)) {
         // Four turns over and two around, which end with the front straight ahead. A cube then only shows that side, so
         // nobody reads the one on top instead. The die is turned to its new result after half a turn over, at full speed.
         drawDie(

@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +74,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Highlight { None, Cycling, Picked }
+/** Whether the player picker is on nobody, on another player, passing this player, or has landed on them. */
+enum class Highlight { None, Other, Cycling, Picked }
 
 /** Holding steps after this long, then again after each gap. Every gap is shorter than the last, down to a limit. */
 private const val HOLD_START_MS = 400L
@@ -106,12 +109,15 @@ fun PlayerPanel(
     modifier: Modifier = Modifier,
 ) {
     val player = state.players[seat]
-    // Lights up quickly and fades slowly, which leaves a trail behind the player picker.
+    // Only fades once the player picker is done. While it goes around, the outline jumps from player to player, as a fade
+    // would leave two of them with one.
+    val outlined = highlight == Highlight.Cycling || highlight == Highlight.Picked
     val outlineAlpha = animateFloatAsState(
-        targetValue = if (highlight == Highlight.None) 0f else 1f,
-        animationSpec = if (state.animations) tween(if (highlight == Highlight.None) 350 else 90) else snap(),
+        targetValue = if (outlined) 1f else 0f,
+        animationSpec = if (state.animations && highlight == Highlight.None) tween(350) else snap(),
         label = "highlightOutline",
     )
+    val fading by remember { derivedStateOf { outlineAlpha.value > 0f } }
 
     var mode by remember(state.gameId) { mutableStateOf<PanelMode>(PanelMode.Life) }
 
@@ -193,7 +199,15 @@ fun PlayerPanel(
             }
         }
         // The alpha is only read while drawing, so the panel isn't composed again for every frame.
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = outlineAlpha.value }.border(3.dp, Accent, PanelShape))
+        if (outlined || (highlight == Highlight.None && fading)) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .testTag("outline")
+                    .graphicsLayer { alpha = if (outlined) 1f else outlineAlpha.value }
+                    .border(3.dp, Accent, PanelShape)
+            )
+        }
     }
 }
 
