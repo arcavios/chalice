@@ -53,9 +53,6 @@ private val D20Radius = 70.dp
 /** How far away the dice are looked at from, counted in their radius. Closer by makes the near side look bigger. */
 private const val EYE_DISTANCE = 5f
 
-/** The d6 rests slightly turned, so that it still looks like a cube. The d20 rests with one side straight ahead. */
-private const val CUBE_TILT = 20f
-
 private val DieShade = Color(0xFF6A6B7A)
 private val DieLine = Color(0xFF3A3B46)
 
@@ -186,17 +183,16 @@ internal fun RollingDie(id: Int, result: Int, sides: Int, d20: Boolean, landed: 
                 .semantics { contentDescription = "$result" }
         ) {
             val progress = rolled()
-            // Two turns over and one around, which end where they started. The numbers change after half a turn over, while
-            // the front is facing away.
+            // Two turns over and one around, which end with the front straight ahead. A cube then only shows that side, so
+            // nobody reads the one on top instead. The numbers change after half a turn over, while the front faces away.
             val changed = progress >= 0.25f
-            val tilt = if (d20) 0f else CUBE_TILT
             drawDie(
                 die = if (d20) D20 else Cube,
                 numbers = if (changed) numbers else lastNumbers,
                 texts = if (changed) newTexts else lastTexts,
                 radius = (if (d20) D20Radius else CubeRadius).toPx(),
-                over = radians(720 * progress + tilt),
-                around = radians(360 * progress - tilt),
+                over = radians(720 * progress),
+                around = radians(360 * progress),
             )
         }
     }
