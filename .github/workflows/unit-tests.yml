@@ -36,7 +36,7 @@ jobs:
           sudo apt-get install -y ffmpeg >/dev/null
           mkdir videos
           cd shared/build/screenshots/android
-          for c in coin d6 d20 d1000; do
+          for c in d4 d6 d8 d10 d12 d20 d100; do
             ffmpeg -loglevel error -framerate 62.5 -i "rec-$c-%05d.png" -vf "scale=540:-2" -pix_fmt yuv444p -crf 8 "$GITHUB_WORKSPACE/videos/$c.mp4"
           done
 
