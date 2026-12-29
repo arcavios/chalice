@@ -63,6 +63,16 @@ fun SettingsDialog(state: GameState, version: String, onDismiss: () -> Unit) {
             )
         }
 
+        Labeled("Animations") {
+            Segmented(
+                options = listOf(true, false),
+                selected = state.animations,
+                onSelect = state::changeAnimations,
+                label = { if (it) "On" else "Off" },
+                textStyle = optionStyle,
+            )
+        }
+
         Chip("About", Modifier.fillMaxWidth()) { showAbout = true }
     }
 }
