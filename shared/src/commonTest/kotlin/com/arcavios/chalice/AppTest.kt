@@ -269,15 +269,22 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasText("DIE SIZE")))
 
         tapLabel("coin")
+        assertEquals(0, count(hasText("heads")) + count(hasText("tails")), "no result while the coin is in the air")
+        screenshot("Menu", "10 flipping coin")
         // Flips until both sides have come up, which 100 flips are all but certain to do.
         val sides = mutableSetOf<String>()
         repeat(100) {
             if (sides.size == 2) return@repeat
+            play(1000)
             val side = listOf("heads", "tails").single { count(hasText(it)) == 1 }
             if (sides.add(side)) screenshot("Menu", if (side == "heads") "7 heads" else "8 tails")
             tapText("Flip Again")
         }
         assertEquals(setOf("heads", "tails"), sides)
+        // The last tap flipped it once more, and it can't be flipped again before it lands.
+        tapText("Flip Again")
+        play(500)
+        assertEquals(1, count(hasText("heads")) + count(hasText("tails")))
         tapLabel("Close coin")
         assertEquals(0, count(hasText("COIN")))
     }
