@@ -2,6 +2,7 @@ package com.arcavios.chalice
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -201,18 +202,17 @@ class AppTest : ScreenTest() {
     fun theSelectionSlidesToTheChosenOption() = app {
         // The players are above the starting life.
         for ((row, choices) in listOf(listOf("6", "3", "2"), listOf("40", "30", "20")).withIndex()) {
-            fun selection() = bounds(all(hasTestTag("selection"))[row])
-            for (choice in choices) {
-                val option = all(hasText(choice) and hasClickAction())[0]
-                val start = selection().center.x
-                val end = bounds(option).center.x
-                tap(option, playAfter = 100)
-                val between = selection().center.x
-                assertTrue(between > minOf(start, end) + 2 && between < maxOf(start, end) - 2, "on its way to $choice")
-                play(500)
-                assertEquals(end, selection().center.x, 2f, "behind $choice")
-            }
+            for (choice in choices) assertSlidesTo(all(hasText(choice) and hasClickAction())[0], row)
         }
+    }
+
+    @Test
+    fun theSelectionSlidesInSettingsToo() = game {
+        openSettings()
+        // After the two in the menu behind the settings.
+        for (choice in listOf("Landscape", "Portrait")) assertSlidesTo(text(choice), row = 2)
+        for (choice in listOf("Landscape taps", "Portrait taps")) assertSlidesTo(label(choice), row = 3)
+        for (choice in listOf("Off", "On")) assertSlidesTo(text(choice), row = 4)
     }
 
     @Test
@@ -862,6 +862,18 @@ class AppTest : ScreenTest() {
     /** The time left that the medallion shows, or null while it shows the app's mark. */
     private fun AppRobot.medallionTime() =
         label("Game menu").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+
+    /** Taps [option], and checks that the white background of its [row] slides over to it. */
+    private fun AppRobot.assertSlidesTo(option: SemanticsNodeInteraction, row: Int) {
+        fun selection() = bounds(all(hasTestTag("selection"))[row]).center.x
+        val start = selection()
+        val end = bounds(option).center.x
+        tap(option, playAfter = 100)
+        val between = selection()
+        assertTrue(between > minOf(start, end) + 2 && between < maxOf(start, end) - 2, "on its way from $start to $end")
+        play(500)
+        assertEquals(end, selection(), 2f, "behind what was chosen")
+    }
 
     private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 
