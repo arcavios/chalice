@@ -8,6 +8,14 @@ class RecordTest : ScreenTest() {
     private fun app(test: AppRobot.() -> Unit) = runOnPhone(false) { AppRobot(this).apply { start(); test() } }
 
     @Test
+    fun coin() = app {
+        startClip("coin")
+        record(300)
+        recordTap(all(hasContentDescriptionExactly("coin"))[0], 1700)
+        repeat(3) { recordTap(text("Flip Again"), 1700) }
+    }
+
+    @Test
     fun d6() = app {
         startClip("d6")
         record(300)
