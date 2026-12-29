@@ -117,6 +117,7 @@ private const val TAILS = "tails"
 private val Coin = Randomizer("Coin", "Flip Again") { if (Random.nextBoolean()) HEADS else TAILS }
 
 private const val FLIP_MS = 1100
+private val CoinGold = Color(0xFFE0B040)
 
 /** How far up the coin goes, which keeps it inside the dialog, and how much bigger it looks up there. */
 private val FlipHeight = 56.dp
@@ -423,6 +424,8 @@ private fun CoinSide(side: String, modifier: Modifier = Modifier) {
         // The symbols are dark discs with the sun or moon cut out, which this fills in.
         Box(Modifier.size(68.dp).clip(CircleShape).background(Accent))
         Icon(if (heads) sun else moon, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
+        // The coin's rim, just over the edge of the disc so that no gap shows between them.
+        Box(Modifier.size(78.dp).border(4.dp, CoinGold, CircleShape))
         // Black on the sun, and white on the dark beside the moon.
         Text(
             text = side,
