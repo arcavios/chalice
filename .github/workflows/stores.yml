@@ -3,9 +3,16 @@ name: Publish to stores
 # Publishing a draft release (see build.yml) on GitHub's Releases page sends the apps it holds to the stores: the same,
 # tested builds, never new ones. Each store is a job of its own, so one store failing doesn't hold up the other, and either
 # can be sent again with "Run workflow" on GitHub's Actions page, naming the release's tag.
+# A release made by hand has no apps when it is published, so it is left out here: build.yml builds them and then runs this.
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: The published release to send, such as v0.0.9.
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -17,7 +24,7 @@ permissions:
 
 # Two releases published close together reach each store in the order they were published.
 concurrency:
-  group: ${{ github.workflow }}
+  group: publish-to-stores
   cancel-in-progress: false
 
 env:
@@ -30,6 +37,7 @@ jobs:
   # Console, by hand; every later one can come from here.
   publish-android:
     name: publish android
+    if: inputs.tag != '' || join(github.event.release.assets.*.name) != ''
     runs-on: ubuntu-latest
     # Holds the Google Play keys, for main and the release tags only.
     environment: release
@@ -66,7 +74,7 @@ jobs:
   # account is set up, this is skipped: set the APP_STORE_ENABLED repository variable to true once it can run.
   publish-ios:
     name: publish ios
-    if: vars.APP_STORE_ENABLED == 'true'
+    if: vars.APP_STORE_ENABLED == 'true' && (inputs.tag != '' || join(github.event.release.assets.*.name) != '')
     runs-on: macos-26
     environment: release
     steps:
