@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import com.arcavios.chalice.ui.drawnSides
 import com.arcavios.chalice.ui.manaSymbol
 import com.arcavios.chalice.ui.seatsAroundTable
 import com.arcavios.chalice.ui.slideMillis
@@ -20,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -317,7 +319,6 @@ class AppTest : ScreenTest() {
         tapText("Roll")
         play(2000)
         assertRolled("D20") { it.toInt() in 1..20 }
-        screenshot("Menu", "10 d20 roll")
         label("Close d20").assertIsDisplayed()
         tapText("Roll Again")
         sees("DIE SIZE")
@@ -344,6 +345,28 @@ class AppTest : ScreenTest() {
         assertEquals(1, count(hasText("heads")) + count(hasText("tails")))
         tapLabel("Close coin")
         assertEquals(0, count(hasText("COIN")))
+    }
+
+    @Test
+    fun diceOfEverySizeGiveResults() = game {
+        openMenu()
+        // The dice that exist, which each have a shape of their own, and one that is only a number.
+        for ((i, sides) in listOf(4, 6, 8, 10, 12, 20, 1000).withIndex()) {
+            tapLabel("dN")
+            type(field(), "$sides")
+            tapText("Roll")
+            assertEquals(0, count(hasTestTag("die")), "no result while the d$sides rolls")
+            play(2000)
+            assertRolled("D$sides") { it.toInt() in 1..sides }
+            screenshot("Dice", "${i + 1} d$sides")
+            tapLabel("Close d$sides")
+        }
+    }
+
+    @Test
+    fun realDiceHaveTheirOwnShape() {
+        for (sides in listOf(4, 6, 8, 10, 12, 20)) assertEquals(sides, drawnSides(sides))
+        for (sides in listOf(2, 7, 100)) assertNull(drawnSides(sides))
     }
 
     @Test

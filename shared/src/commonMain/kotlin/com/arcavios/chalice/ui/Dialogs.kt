@@ -336,7 +336,7 @@ private fun RollResultDialog(
             if (randomizer.sides == null) {
                 FlippingCoin(result.id, result.text, landed, onLand)
             } else {
-                RollingDie(result.id, result.text.toInt(), randomizer.sides, d20 = randomizer.asksSize, landed, onLand)
+                RollingDie(result.id, result.text.toInt(), randomizer.sides, landed, onLand)
             }
             // It has to land before it can go again.
             RollButton(randomizer.againLabel, { if (landed) onAgain() })
