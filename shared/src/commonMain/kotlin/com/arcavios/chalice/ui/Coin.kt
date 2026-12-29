@@ -62,7 +62,9 @@ private val SilverDark = Color(0xFF7C818E)
 /** The light falls on the rim from the top left, and comes back a little at the bottom right. */
 private val RimBrush = Brush.linearGradient(listOf(SilverLight, Silver, SilverDark, Silver, SilverLight))
 private val EdgeBrush = Brush.horizontalGradient(listOf(SilverDark, SilverLight, Silver, SilverDark))
-private val FaceBrush = Brush.linearGradient(listOf(Color.White, Color(0xFFD5D8DF)))
+
+/** For the sun and the moon. */
+private val FaceBrush = Brush.linearGradient(listOf(Color(0xFFE8EAEF), Color(0xFFADB2BE), Color(0xFFDCDFE6)))
 
 /**
  * Tosses the coin from the side it last landed on, turning end over end until it lands on [result]. [id] is new for every
@@ -158,10 +160,10 @@ private fun CoinSide(side: String, modifier: Modifier = Modifier) {
             drawCircle(RimBrush, radius = middle, style = Stroke(rim))
             drawCircle(SilverDark, radius = middle - rim / 2, style = Stroke(1.dp.toPx()))
         }
-        // Black on the sun, and white on the dark beside the moon.
+        // Black on the sun, and silver on the dark beside the moon.
         Text(
             text = side,
-            color = if (heads) Color.Black else Color.White,
+            color = if (heads) Color.Black else Silver,
             // In dp, as the coin doesn't grow with the phone's text size either.
             fontSize = with(LocalDensity.current) { 14.dp.toSp() },
             fontWeight = FontWeight.SemiBold,
