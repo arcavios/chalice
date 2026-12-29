@@ -53,7 +53,6 @@ private const val FLIP_GROWTH = 0.2f
 private val CoinSize = 84.dp
 private val CoinRim = 7.dp
 private val CoinThickness = 9.dp
-private const val BEADS = 44
 private const val RIDGES = 30
 
 private val SilverLight = Color(0xFFF6F7FA)
@@ -152,16 +151,12 @@ private fun CoinSide(side: String, modifier: Modifier = Modifier) {
         // The symbols are dark discs with the sun or moon cut out, which this fills in.
         Box(Modifier.size(68.dp).background(FaceBrush, CircleShape))
         Icon(if (heads) sun else moon, contentDescription = null, tint = Muted, modifier = Modifier.size(72.dp))
-        // The raised rim, with a line of beads, just over the edge of the disc so that no gap shows between them.
+        // The raised rim, just over the edge of the disc so that no gap shows between them.
         Canvas(Modifier.size(CoinSize)) {
             val rim = CoinRim.toPx()
             val middle = size.width / 2 - rim / 2
             drawCircle(RimBrush, radius = middle, style = Stroke(rim))
             drawCircle(SilverDark, radius = middle - rim / 2, style = Stroke(1.dp.toPx()))
-            for (i in 0 until BEADS) {
-                val angle = 2 * PI.toFloat() * i / BEADS
-                drawCircle(SilverDark, radius = 1.dp.toPx(), center = center + Offset(cos(angle), sin(angle)) * middle)
-            }
         }
         // Black on the sun, and white on the dark beside the moon.
         Text(
