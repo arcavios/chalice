@@ -295,13 +295,13 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasTestTag("die")), "no result while the die rolls")
         repeat(5) {
             // Lets the die land, even if the window only opened at the end of the last step.
-            play(1500)
+            play(2000)
             assertRolled("D6") { it.toInt() in 1..6 }
             tapText("Roll Again")
         }
         // The last tap rolled it once more, and it can't be rolled again before it lands.
         tapText("Roll Again")
-        play(500)
+        play(800)
         assertRolled("D6") { it.toInt() in 1..6 }
         screenshot("Menu", "2 die roll")
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
@@ -315,7 +315,7 @@ class AppTest : ScreenTest() {
         type(field(), "20")
         screenshot("Menu", "3 die size")
         tapText("Roll")
-        play(1500)
+        play(2000)
         assertRolled("D20") { it.toInt() in 1..20 }
         screenshot("Menu", "10 d20 roll")
         label("Close d20").assertIsDisplayed()

@@ -40,11 +40,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private const val ROLL_MS = 1200
+private const val ROLL_MS = 1500
 
-/** How far the die is tossed to the side and up, which keeps it inside the dialog. */
-private val RollDistance = 72.dp
-private val RollHeight = 48.dp
+/** How long the die pops up for as it lands on the result, and how much bigger it gets. */
+private const val POP_MS = 250
+private const val POP_GROWTH = 0.12f
 
 /** From the middle of a die to its corners. */
 private val CubeRadius = 60.dp
@@ -120,20 +120,15 @@ private fun d20Numbers(result: Int, sides: Int): List<Int> {
     return D20.indices.map { if (it == 0) result else others[(it - 1) % others.size] }
 }
 
-/** How high the die is after [time] of a roll, both from 0 to 1. It bounces twice, lower each time. */
-private fun bounceHeight(time: Float): Float {
-    fun arc(from: Float, to: Float) = ((time - from) / (to - from)).let { 4 * it * (1 - it) }
-    return when {
-        time < 0.45f -> arc(0f, 0.45f)
-        time < 0.75f -> 0.35f * arc(0.45f, 0.75f)
-        time < 0.92f -> 0.1f * arc(0.75f, 0.92f)
-        else -> 0f
-    }
-}
+/**
+ * How far along the spin is after [time], both from 0 to 1. It keeps its speed for the first half, then slows down until it
+ * stops.
+ */
+private fun spun(time: Float) = if (time < 0.5f) time * 4 / 3 else 1 - (1 - time) * (1 - time) * 4 / 3
 
 /**
- * Tosses a die up and to the left, from where it tumbles back and lands on [result]. It is a cube with pips for a d6, and
- * a d20 for a [d20] die, whatever its number of [sides]. [id] is new for every roll. Until the die has [landed], it is only
+ * Spins a die in place until it stops on [result], with a little pop. It is a cube with pips for a d6, and a d20 for a
+ * [d20] die, whatever its number of [sides]. [id] is new for every roll. Until the die has [landed], it is only
  * a picture, so a screen reader doesn't read out the result early.
  */
 @Composable
@@ -144,13 +139,13 @@ internal fun RollingDie(id: Int, result: Int, sides: Int, d20: Boolean, landed: 
     var lastNumbers by remember { mutableStateOf(numbersFor((1..sides).random())) }
     // From 0 to 1. A new one for each roll, so the result never shows before the die is rolling.
     val roll = remember(id) { Animatable(0f) }
+    val pop = remember(id) { Animatable(0f) }
     LaunchedEffect(id) {
         roll.animateTo(1f, tween(ROLL_MS, easing = LinearEasing))
         lastNumbers = numbers
         onLand()
+        pop.animateTo(1f, tween(POP_MS, easing = LinearEasing))
     }
-    // How far along the roll is, from 0 to 1. Fastest when it is tossed.
-    fun rolled() = roll.value.let { it * (2 - it) }
 
     val measurer = rememberTextMeasurer()
     // In dp, as the die doesn't grow with the phone's text size either.
@@ -176,23 +171,23 @@ internal fun RollingDie(id: Int, result: Int, sides: Int, d20: Boolean, landed: 
             Modifier
                 .size(if (d20) 136.dp else 104.dp)
                 .graphicsLayer {
-                    translationX = -sin(PI.toFloat() * rolled()) * RollDistance.toPx()
-                    translationY = -bounceHeight(roll.value) * RollHeight.toPx()
+                    scaleX = 1 + POP_GROWTH * sin(PI.toFloat() * pop.value)
+                    scaleY = scaleX
                 }
                 .testTag("die")
                 .semantics { contentDescription = "$result" }
         ) {
-            val progress = rolled()
-            // Two turns over and one around, which end with the front straight ahead. A cube then only shows that side, so
+            val progress = spun(roll.value)
+            // Four turns over and two around, which end with the front straight ahead. A cube then only shows that side, so
             // nobody reads the one on top instead. The numbers change after half a turn over, while the front faces away.
-            val changed = progress >= 0.25f
+            val changed = progress >= 1 / 8f
             drawDie(
                 die = if (d20) D20 else Cube,
                 numbers = if (changed) numbers else lastNumbers,
                 texts = if (changed) newTexts else lastTexts,
                 radius = (if (d20) D20Radius else CubeRadius).toPx(),
-                over = radians(720 * progress),
-                around = radians(360 * progress),
+                over = radians(4 * 360 * progress),
+                around = radians(2 * 360 * progress),
             )
         }
     }

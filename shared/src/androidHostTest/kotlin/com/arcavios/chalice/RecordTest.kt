@@ -19,8 +19,8 @@ class RecordTest : ScreenTest() {
     fun d6() = app {
         startClip("d6")
         record(300)
-        recordTap(all(hasContentDescriptionExactly("d6"))[0], 1900)
-        repeat(2) { recordTap(text("Roll Again"), 1900) }
+        recordTap(all(hasContentDescriptionExactly("d6"))[0], 2200)
+        repeat(2) { recordTap(text("Roll Again"), 2200) }
     }
 
     private fun AppRobot.dN(sides: Int, name: String) {
@@ -28,9 +28,9 @@ class RecordTest : ScreenTest() {
         type(field(), "$sides")
         startClip(name)
         record(300)
-        recordTap(text("Roll"), 1900)
+        recordTap(text("Roll"), 2200)
         recordTap(text("Roll Again"), 500)
-        recordTap(text("Roll"), 1900)
+        recordTap(text("Roll"), 2200)
     }
 
     @Test
