@@ -35,6 +35,9 @@ class AppTest : ScreenTest() {
     /** The panel of the randomly picked player, which has an outline. */
     private val picked = hasStateDescription("Picked")
 
+    /** The outline itself, which is also on the players that the picker passes. */
+    private val outline = hasTestTag("outline")
+
     // Life totals
 
     @Test
@@ -260,6 +263,21 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun aPickOutlinesOnePlayerAtATime() = app {
+        newGame(players = 4)
+        assertEquals(0, count(outline))
+        pickAPlayer()
+        // All the way around the table, until after it has landed.
+        repeat(70) {
+            play(50)
+            assertEquals(1, count(outline), "outlined players")
+        }
+        assertEquals(1, count(picked))
+        play(4000)
+        assertEquals(0, count(outline))
+    }
+
+    @Test
     fun aPickGoesAroundTheTable() {
         assertEquals(listOf(0, 1), seatsAroundTable(2))
         assertEquals(listOf(0, 1, 2), seatsAroundTable(3))
@@ -360,6 +378,9 @@ class AppTest : ScreenTest() {
             assertEquals(0, count(hasTestTag("die")), "no result while the d$sides rolls")
             play(2000)
             assertRolled("D$sides") { it.toInt() in 1..sides }
+            if (drawnSides(sides) != null) {
+                assertEquals(104f, dp(bounds(tagged("die")).height), 1f, "a d$sides is as big as the others")
+            }
             screenshot("Dice", "${i + 1} d$sides")
             tapLabel("Close d$sides")
         }
