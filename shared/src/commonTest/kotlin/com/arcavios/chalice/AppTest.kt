@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.arcavios.chalice.ui.manaSymbol
+import com.arcavios.chalice.ui.seatsAroundTable
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -208,7 +209,7 @@ class AppTest : ScreenTest() {
     @Test
     fun aRandomPlayerIsPickedForAMoment() = game {
         pickAPlayer()
-        play(2500)
+        play(4000)
         assertEquals(1, count(picked))
         screenshot("Board", "3 random player")
         play(4000)
@@ -216,10 +217,31 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun pickingAPlayerTakesAFewSeconds() = app {
+        for (players in 2..6) {
+            newGame(players)
+            pickAPlayer()
+            play(1500)
+            assertEquals(0, count(picked), "still going around $players players")
+            play(3000)
+            assertEquals(1, count(picked), "landed on one of $players players")
+            openMenu()
+        }
+    }
+
+    @Test
+    fun aPickGoesAroundTheTable() {
+        assertEquals(listOf(0, 1), seatsAroundTable(2))
+        assertEquals(listOf(0, 1, 2), seatsAroundTable(3))
+        assertEquals(listOf(0, 1, 3, 2), seatsAroundTable(4))
+        assertEquals(listOf(0, 1, 2, 5, 4, 3), seatsAroundTable(6))
+    }
+
+    @Test
     fun newGamesDoNotPickAPlayer() = app {
         newGame()
         // Long enough for a pick to have landed on someone.
-        play(2500)
+        play(4000)
         assertEquals(0, count(picked))
     }
 
@@ -229,11 +251,11 @@ class AppTest : ScreenTest() {
         pickAPlayer()
         openMenu()
         newGame()
-        play(2500)
+        play(4000)
         assertEquals(0, count(picked))
         // And after.
         pickAPlayer()
-        play(2500)
+        play(4000)
         assertEquals(1, count(picked))
         openMenu()
         newGame()
