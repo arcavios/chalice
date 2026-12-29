@@ -1,6 +1,5 @@
 package com.arcavios.chalice
 
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasText
 import org.junit.Test
@@ -8,47 +7,27 @@ import org.junit.Test
 class RecordTest : ScreenTest() {
     private fun app(test: AppRobot.() -> Unit) = runOnPhone(false) { AppRobot(this).apply { start(); test() } }
 
-    private fun AppRobot.pick(text: String) =
-        recordTap(all(hasText(text) and hasClickAction())[0], 750)
-
     @Test
-    fun players() = app {
-        startClip("players")
-        record(500)
-        // 1, 2, 3 and 4 steps, both ways.
-        for (count in listOf("3", "5", "2", "6", "5", "3", "6", "2")) pick(count)
+    fun d6() = app {
+        startClip("d6")
+        record(300)
+        recordTap(all(hasContentDescriptionExactly("d6"))[0], 1900)
+        repeat(2) { recordTap(text("Roll Again"), 1900) }
+    }
+
+    private fun AppRobot.dN(sides: Int, name: String) {
+        tapLabel("dN")
+        type(field(), "$sides")
+        startClip(name)
+        record(300)
+        recordTap(text("Roll"), 1900)
+        recordTap(text("Roll Again"), 500)
+        recordTap(text("Roll"), 1900)
     }
 
     @Test
-    fun life() = app {
-        startClip("life")
-        record(500)
-        for (life in listOf("30", "40", "20", "40", "30", "20")) pick(life)
-    }
+    fun d20() = app { dN(20, "d20") }
 
     @Test
-    fun coin() = app {
-        startClip("coin")
-        record(400)
-        recordTap(all(hasContentDescriptionExactly("coin"))[0], 2000)
-        repeat(4) { recordTap(text("Flip Again"), 1900) }
-        record(400)
-    }
-
-    private fun AppRobot.picker(players: Int) {
-        newGame(players)
-        openMenu()
-        startClip("picker$players")
-        record(400)
-        recordTap(label("First player"), 6000)
-    }
-
-    @Test
-    fun picker2() = app { picker(2) }
-
-    @Test
-    fun picker4() = app { picker(4) }
-
-    @Test
-    fun picker6() = app { picker(6) }
+    fun d1000() = app { dN(1000, "d1000") }
 }

@@ -4,10 +4,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
@@ -294,10 +292,17 @@ class AppTest : ScreenTest() {
     fun diceAndCoinsGiveResults() = game {
         openMenu()
         tapLabel("d6")
+        assertEquals(0, count(hasTestTag("die")), "no result while the die rolls")
         repeat(5) {
+            // Lets the die land, even if the window only opened at the end of the last step.
+            play(1500)
             assertRolled("D6") { it.toInt() in 1..6 }
             tapText("Roll Again")
         }
+        // The last tap rolled it once more, and it can't be rolled again before it lands.
+        tapText("Roll Again")
+        play(500)
+        assertRolled("D6") { it.toInt() in 1..6 }
         screenshot("Menu", "2 die roll")
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
         tapLabel("Close d6")
@@ -310,7 +315,9 @@ class AppTest : ScreenTest() {
         type(field(), "20")
         screenshot("Menu", "3 die size")
         tapText("Roll")
+        play(1500)
         assertRolled("D20") { it.toInt() in 1..20 }
+        screenshot("Menu", "10 d20 roll")
         label("Close d20").assertIsDisplayed()
         tapText("Roll Again")
         sees("DIE SIZE")
@@ -775,9 +782,9 @@ class AppTest : ScreenTest() {
     private fun AppRobot.isOnBottomPanel(text: String) = bounds(text(text)).top > bounds(label("Game menu")).center.y
 
     private fun AppRobot.assertRolled(title: String, valid: (String) -> Boolean) {
-        // The result sits in a container of its own, below the title.
-        val results = all(hasParent(hasAnySibling(hasText(title))) and !hasClickAction()).fetchSemanticsNodes()
-            .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.single()?.text }
+        sees(title)
+        val results = all(hasTestTag("die")).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
         assertTrue(results.size == 1 && valid(results.single()), "$title gave $results")
     }
 
