@@ -44,6 +44,8 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
 - **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
   to the stores: **publish android** to Google Play, and **publish ios**, which is off until the App Store is set up.
   Any of these can also be run by hand for any branch, from GitHub's Actions page.
+- **Publishing a release made by hand** on that page, with a new tag such as `v0.0.9`, runs `build.yml` for that tag: it adds
+  each phone's apps to the release once its tests pass, then `stores.yml` sends it to the stores.
 - **Google Play takes each version code only once.** So the bundle in a release is named after its version and version code,
   such as `chalice-google-play-0.0.5-58.aab`. When uploading it by hand, take it from the newest release, which is a draft
   until it is published: GitHub's **Latest** label is on the one before.

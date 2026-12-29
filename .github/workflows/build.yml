@@ -5,11 +5,15 @@ name: Build apps
 # phone's apps go into one draft release for the merge, which replaces the draft before it. The notes list every change
 # since the last published release, and nothing reaches anyone until someone publishes it on GitHub's Releases page: then
 # stores.yml sends it to the stores.
+# A release made by hand on that page starts with no apps, so publishing one does the same for its tag: it runs the tests,
+# builds the apps, adds them to that release and then sends it to the stores. Publishing a draft doesn't build it again.
 # To build another branch, use "Run workflow" on GitHub's Actions page. It also runs the tests first, and the apps are
 # then downloadable artifacts of the run, with no release.
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -28,10 +32,13 @@ env:
 jobs:
   tests-android:
     name: tests android
+    # A published draft already has its apps, or is getting them from its merge. Skipping the tests skips all that needs them.
+    if: github.event_name != 'release' || join(github.event.release.assets.*.name) == ''
     uses: ./.github/workflows/test-android.yml
 
   tests-ios:
     name: tests ios
+    if: github.event_name != 'release' || join(github.event.release.assets.*.name) == ''
     uses: ./.github/workflows/test-ios.yml
 
   # Fails if only one phone has a screenshot, as the other phone's tests then probably miss a feature. It runs once both
@@ -53,24 +60,35 @@ jobs:
       - name: Compare their names
         run: ./compare-screenshots.sh
 
-  # The APK for GitHub and, on main, the bundle for Google Play.
+  # The APK for GitHub and, on main and for a release, the bundle for Google Play.
   build-android:
     name: build android
     needs: tests-android
     runs-on: ubuntu-latest
-    # Holds the private signing keys. Only main can use them, so other branches are signed with a temporary debug key.
-    environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+    # Holds the private signing keys. Only main and the release tags can use them, so other branches are signed with a
+    # temporary debug key.
+    environment: ${{ (github.event_name == 'release' || github.ref == 'refs/heads/main') && 'release' || '' }}
     outputs:
       version: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
 
       # One more than the newest published 0.0.x release, starting at 0.0.1. A draft has no tag yet, so every draft
-      # until the next release has the same version.
+      # until the next release has the same version. A release made by hand has the version in its tag.
       - name: Pick the version
         id: version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            if ! [[ $RELEASE_TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              echo "::error::Can't tell the version from the tag $RELEASE_TAG. Make the release again with a tag such as v0.0.9."
+              exit 1
+            fi
+            echo "name=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
           echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
@@ -80,7 +98,7 @@ jobs:
           save: true
 
       - name: Get the signing keys
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'release' || github.ref == 'refs/heads/main'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -109,7 +127,8 @@ jobs:
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk chalice.apk
 
-      # Signed with the upload key on main when it is there; elsewhere unsigned, which only shows that it still builds.
+      # Signed with the upload key on main and for a release when it is there; elsewhere unsigned, which only shows that it
+      # still builds.
       - name: Build the Google Play bundle
         env:
           PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
@@ -156,7 +175,17 @@ jobs:
       - name: Pick the version
         id: version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            if ! [[ $RELEASE_TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              echo "::error::Can't tell the version from the tag $RELEASE_TAG. Make the release again with a tag such as v0.0.9."
+              exit 1
+            fi
+            echo "name=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           last=$(git ls-remote --tags origin 'v0.0.*' | sed -n 's|.*refs/tags/v0\.0\.\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
           echo "name=0.0.$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
 
@@ -193,10 +222,11 @@ jobs:
   # A draft is only seen by the repository's maintainers. Publishing it creates its tag, makes it the latest release
   # (.../releases/latest/download/chalice.apk or .ipa) and sends it to the stores (see stores.yml).
   # Each phone puts its apps in the release on its own, in either order (see draft-release.sh), so neither waits for the
-  # other. The two share a lock for the merge, so that they never both draft it.
+  # other. The two share a lock for the merge, so that they never both draft it. For a release made by hand, they add the
+  # apps to it instead.
   draft-release-android:
     name: draft release android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: build-android
     runs-on: ubuntu-latest
     concurrency:
@@ -207,6 +237,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # Only for a release made by hand, which the apps then go into.
+      RELEASE_ID: ${{ github.event.release.id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -223,9 +255,19 @@ jobs:
           files=(chalice.apk chalice-google-play-*.aab)
           .github/draft-release.sh "${{ needs.build-android.outputs.version }}" "${files[@]}"
 
+  # stores.yml leaves out a release that is published with no apps, so this sends it once the bundle is there.
+  publish-stores:
+    name: publish to stores
+    if: github.event_name == 'release'
+    needs: draft-release-android
+    uses: ./.github/workflows/stores.yml
+    with:
+      tag: ${{ github.event.release.tag_name }}
+    secrets: inherit
+
   draft-release-ios:
     name: draft release ios
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: build-ios
     runs-on: ubuntu-latest
     concurrency:
@@ -236,6 +278,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # Only for a release made by hand, which the apps then go into.
+      RELEASE_ID: ${{ github.event.release.id }}
     steps:
       - uses: actions/checkout@v7
         with:
