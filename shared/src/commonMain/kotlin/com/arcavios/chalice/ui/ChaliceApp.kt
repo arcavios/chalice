@@ -86,19 +86,22 @@ fun ChaliceApp(state: GameState, version: String) {
         cycling = false
     }
 
-    // Spin the highlight around the table, slowing down until it lands on a random player.
+    // Spin the highlight around the table, slowing down until it lands on a random player. Without animations, it is on
+    // that player at once.
     fun pickRandomPlayer() {
         clearHighlight()
         pickJob = scope.launch {
             val seats = seatsAroundTable(state.playerCount)
             val laps = (PICK_MIN_STEPS + seats.size - 1) / seats.size
             val steps = laps * seats.size + Random.nextInt(seats.size)
-            cycling = true
-            for (step in 0 until steps) {
-                highlighted = seats[step % seats.size]
-                // Barely slows down at first, and most of all at the end.
-                val progress = step / (steps - 1f)
-                delay((PICK_FIRST_GAP_MS + (PICK_LAST_GAP_MS - PICK_FIRST_GAP_MS) * progress * progress).toLong())
+            if (state.animations) {
+                cycling = true
+                for (step in 0 until steps) {
+                    highlighted = seats[step % seats.size]
+                    // Barely slows down at first, and most of all at the end.
+                    val progress = step / (steps - 1f)
+                    delay((PICK_FIRST_GAP_MS + (PICK_LAST_GAP_MS - PICK_FIRST_GAP_MS) * progress * progress).toLong())
+                }
             }
             highlighted = seats[steps % seats.size]
             cycling = false

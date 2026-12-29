@@ -246,18 +246,19 @@ private fun spun(time: Float) = if (time < 0.5f) time * 4 / 3 else 1 - (1 - time
 
 /**
  * Rolls a die that stops on [result], with a little pop. A die that exists spins in place, with pips on a d6 and numbers on
- * the others. For any other number of [sides], it is just a number that keeps changing. [id] is new for every roll. Until
- * the die has [landed], it is only a picture, so a screen reader doesn't read out the result early.
+ * the others. For any other number of [sides], it is just a number that keeps changing. If it isn't [animated], the result
+ * is there at once. [id] is new for every roll. Until the die has [landed], it is only a picture, so a screen reader doesn't
+ * read out the result early.
  */
 @Composable
-internal fun RollingDie(id: Int, result: Int, sides: Int, landed: Boolean, onLand: () -> Unit) {
+internal fun RollingDie(id: Int, result: Int, sides: Int, animated: Boolean, landed: Boolean, onLand: () -> Unit) {
     // From 0 to 1. A new one for each roll, so the result never shows before the die is rolling.
-    val roll = remember(id) { Animatable(0f) }
+    val roll = remember(id) { Animatable(if (animated) 0f else 1f) }
     val pop = remember(id) { Animatable(0f) }
     LaunchedEffect(id) {
-        roll.animateTo(1f, tween(ROLL_MS, easing = LinearEasing))
+        if (animated) roll.animateTo(1f, tween(ROLL_MS, easing = LinearEasing))
         onLand()
-        pop.animateTo(1f, tween(POP_MS, easing = LinearEasing))
+        if (animated) pop.animateTo(1f, tween(POP_MS, easing = LinearEasing))
     }
 
     Box(

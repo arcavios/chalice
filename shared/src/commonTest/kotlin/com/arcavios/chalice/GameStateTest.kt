@@ -122,6 +122,8 @@ class GameStateTest {
         game.newGame(playerCount = 3, startingLife = 30)
         game.changeOrientation(Orientation.Landscape)
         game.changeTapOrientation(TapOrientation.Landscape)
+        assertTrue(game.animations, "on until they are turned off")
+        game.changeAnimations(false)
         game.changeTimerMinutes(5)
 
         val again = launch()
@@ -129,6 +131,7 @@ class GameStateTest {
         assertEquals(30, again.startingLife)
         assertEquals(Orientation.Landscape, again.orientation)
         assertEquals(TapOrientation.Landscape, again.tapOrientation)
+        assertFalse(again.animations)
         assertEquals(55, again.timerMinutes)
     }
 

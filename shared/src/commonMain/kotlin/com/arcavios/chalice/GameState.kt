@@ -106,6 +106,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     var tapOrientation by mutableStateOf(loadEnum(KEY_TAP_ORIENTATION, TapOrientation.Portrait))
         private set
 
+    /** Whether coins, dice and the player picker take their time, or show their result at once. */
+    var animations by mutableStateOf(prefs.getInt(KEY_ANIMATIONS, 1) != 0)
+        private set
+
     /** Seat of the player who is the monarch, if anyone. */
     var monarch by mutableStateOf<Int?>(null)
         private set
@@ -296,6 +300,11 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
+    fun changeAnimations(animations: Boolean) {
+        this.animations = animations
+        save()
+    }
+
     /** Starts a fresh game, optionally with a new player count and starting life. */
     fun newGame(
         playerCount: Int = this.playerCount,
@@ -363,6 +372,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             putInt(KEY_START, startingLife)
             putString(KEY_ORIENTATION, orientation.name)
             putString(KEY_TAP_ORIENTATION, tapOrientation.name)
+            putInt(KEY_ANIMATIONS, if (animations) 1 else 0)
             putInt(KEY_TIMER_MINUTES, timerMinutes)
             putLong(KEY_TIMER_ENDS_AT, timerEndsAt ?: -1)
             putLong(KEY_TIMER_PAUSED_AT, timerPausedAt ?: -1)
@@ -390,6 +400,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val KEY_START = "starting_life"
         private const val KEY_ORIENTATION = "orientation"
         private const val KEY_TAP_ORIENTATION = "tap_orientation"
+        private const val KEY_ANIMATIONS = "animations"
         private const val KEY_TIMER_MINUTES = "timer_minutes"
         private const val KEY_TIMER_ENDS_AT = "timer_ends_at"
         private const val KEY_TIMER_PAUSED_AT = "timer_paused_at"
