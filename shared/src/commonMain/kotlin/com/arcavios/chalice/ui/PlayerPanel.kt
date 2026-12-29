@@ -73,8 +73,6 @@ import kotlinx.coroutines.launch
 
 enum class Highlight { None, Cycling, Picked }
 
-private const val DELTA_VISIBLE_MS = 1500L
-
 /** Holding steps after this long, then again after each gap. Every gap is shorter than the last, down to a limit. */
 private const val HOLD_START_MS = 400L
 private const val HOLD_FIRST_GAP_MS = 300f
@@ -121,7 +119,7 @@ fun PlayerPanel(
     var deltaChanges by remember(state.gameId) { mutableIntStateOf(0) }
     LaunchedEffect(state.gameId, deltaChanges) {
         if (deltaChanges > 0) {
-            delay(DELTA_VISIBLE_MS)
+            delay(GameState.RECENT_CHANGE_MS)
             deltaVisible = false
         }
     }

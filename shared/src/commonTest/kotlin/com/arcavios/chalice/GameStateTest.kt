@@ -35,16 +35,25 @@ class GameStateTest {
     fun quickChangesShareAHistoryLine() {
         repeat(3) { game.changeLife(0, -1) }
         assertEquals(listOf(-3 to 17), game.history.map { it.amount to it.valueAfter })
-        now += 3000
+        now += 1500
         game.changeLife(0, -1)
         assertEquals(listOf(-3, -1), game.history.map { it.amount })
     }
 
     @Test
-    fun changesThatCancelOutLeaveNoHistory() {
+    fun quickChangesThatCancelOutLeaveNoHistory() {
         game.changeLife(0, 1)
+        now += 1499
         game.changeLife(0, -1)
         assertTrue(game.history.isEmpty())
+    }
+
+    @Test
+    fun undoingAnEarlierChangeKeepsBothInTheHistory() {
+        game.changeLife(0, -1)
+        now += 1500
+        game.changeLife(0, 1)
+        assertEquals(listOf(-1 to 19, 1 to 20), game.history.map { it.amount to it.valueAfter })
     }
 
     @Test
