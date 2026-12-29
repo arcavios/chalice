@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -83,10 +84,61 @@ private class Side(val corners: List<Vec>, val up: Vec, val out: Vec) {
     }
 }
 
-/** A die whose furthest corners are 1 from its middle, drawn with that as [radius]. Its first side is the one in front. */
-private class Die(val sides: List<Side>, val radius: Dp)
+/**
+ * A die whose furthest corners are 1 from its middle, drawn with that as [radius]. Every side always has the same number, as
+ * on a real die: opposite sides add up to one more than the number of sides.
+ */
+private class Die(val radius: Dp, val sides: List<Side>, val numbers: List<Int>) {
+    /** The sides, in the same order, with the whole die turned so that [number] is in front and upright. */
+    fun facing(number: Int): List<Side> {
+        val front = sides[numbers.indexOf(number)]
+        fun turned(v: Vec) = Vec(v.dot(front.right), v.dot(front.up), v.dot(front.out))
+        return sides.map { Side(it.corners.map(::turned), turned(it.up), turned(it.out)) }
+    }
 
-/** A cube, with its sides in the order front, back, top, bottom, right and left. */
+    fun opposite(number: Int): Int? {
+        val out = sides[numbers.indexOf(number)].out
+        return sides.indexOfFirst { it.out.dot(out) < -1 + CLOSE }.takeIf { it >= 0 }?.let { numbers[it] }
+    }
+
+    /** The numbers on the sides that share an edge with the one for [number]. */
+    fun nextTo(number: Int): Set<Int> {
+        val corners = sides[numbers.indexOf(number)].corners
+        return sides.indices
+            .filter { i -> sides[i].corners.count { a -> corners.any { b -> (a - b).length() < CLOSE } } == 2 }
+            .map { numbers[it] }.toSet()
+    }
+}
+
+/**
+ * Makes a die by going over its [sides] in rings around [axis], from near to far and clockwise as seen from outside, starting
+ * from [up]. Each side without a number yet gets the next one of [half], and the side opposite it gets what is left to add
+ * up to one more than the number of sides. So [half] has half of the numbers, or all four of a d4, which has no opposites.
+ */
+private fun dieOf(
+    radius: Dp,
+    sides: List<Side>,
+    half: List<Int>,
+    axis: Vec = sides[0].out,
+    up: Vec = sides[0].up,
+): Die {
+    val right = up.cross(axis)
+    fun ring(side: Side) = (side.out.dot(axis) * 10).roundToInt()
+    fun clockwise(side: Side) = atan2(side.out.dot(right), side.out.dot(up)).let { if (it < 0) it + 2 * PI.toFloat() else it }
+    val order = sides.indices.sortedWith(compareByDescending<Int> { ring(sides[it]) }.thenBy { clockwise(sides[it]) })
+
+    val numbers = MutableList(sides.size) { 0 }
+    val next = half.iterator()
+    for (i in order) {
+        if (numbers[i] != 0 || !next.hasNext()) continue
+        numbers[i] = next.next()
+        val opposite = sides.indexOfFirst { it.out.dot(sides[i].out) < -1 + CLOSE }
+        if (opposite >= 0) numbers[opposite] = sides.size + 1 - numbers[i]
+    }
+    return Die(radius, sides, numbers)
+}
+
+/** A cube with 1, 2 and 3 counterclockwise around a corner, as on dice in the west. */
 private val D6 by lazy {
     val x = Vec(1f, 0f, 0f)
     val y = Vec(0f, 1f, 0f)
@@ -96,41 +148,50 @@ private val D6 by lazy {
         val right = up.cross(out)
         Side(listOf(up - right, up + right, right - up, up * -1f - right).map { (it + out) * half }, up, out)
     }
-    Die(sides, 60.dp)
+    dieOf(60.dp, sides, listOf(1, 3, 2))
 }
 
 private val D4 by lazy {
-    dieWithCorners(66.dp, listOf(Vec(1f, 1f, 1f), Vec(1f, -1f, -1f), Vec(-1f, 1f, -1f), Vec(-1f, -1f, 1f)))
+    val points = listOf(Vec(1f, 1f, 1f), Vec(1f, -1f, -1f), Vec(-1f, 1f, -1f), Vec(-1f, -1f, 1f))
+    dieOf(66.dp, sidesBetween(points), listOf(1, 2, 3, 4))
 }
 
-private val D8 by lazy { dieWithCorners(68.dp, bothWays(1f).flatMap { cycled(it, 0f, 0f) }) }
+/** The odd numbers are around one point, and the even ones around the other. */
+private val D8 by lazy {
+    val sides = sidesBetween(bothWays(1f).flatMap { cycled(it, 0f, 0f) })
+    dieOf(68.dp, sides, listOf(1, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
+}
 
-/** Two points, with a zigzag of ten corners around the middle. */
+/** Two points, with a zigzag of ten corners around the middle. The odd numbers are around one point, as on a d8. */
 private val D10 by lazy {
     val turn = PI.toFloat() / 5
     // How far the zigzag goes up and down, for the four corners of a side to be flat.
     val zigzag = (1 - cos(turn)) / (1 + cos(turn))
     val around = (0 until 10).map { Vec(cos(it * turn), if (it % 2 == 0) zigzag else -zigzag, sin(it * turn)) }
-    dieWithCorners(68.dp, around + bothWays(1f).map { Vec(0f, it, 0f) })
+    val sides = sidesBetween(around + bothWays(1f).map { Vec(0f, it, 0f) })
+    dieOf(68.dp, sides, listOf(1, 9, 3, 7, 5), axis = Vec(0f, 1f, 0f), up = Vec(1f, 0f, 0f))
 }
 
 private val Golden = (1 + sqrt(5f)) / 2
 
+/** The numbers from 2 to 6 are around the 1. */
 private val D12 by lazy {
     val cube = bothWays(1f).flatMap { x -> bothWays(1f).flatMap { y -> bothWays(1f).map { z -> Vec(x, y, z) } } }
     val others = bothWays(1 / Golden).flatMap { a -> bothWays(Golden).flatMap { b -> cycled(0f, a, b) } }
-    dieWithCorners(68.dp, cube + others)
+    dieOf(68.dp, sidesBetween(cube + others), listOf(1, 2, 3, 4, 5, 6))
 }
 
+/** The usual d20, with 1 in the middle of the odd numbers and 20 in the middle of the even ones. */
 private val D20 by lazy {
-    dieWithCorners(70.dp, bothWays(1f).flatMap { a -> bothWays(Golden).flatMap { b -> cycled(0f, a, b) } })
+    val sides = sidesBetween(bothWays(1f).flatMap { a -> bothWays(Golden).flatMap { b -> cycled(0f, a, b) } })
+    dieOf(70.dp, sides, listOf(1, 7, 13, 19, 17, 15, 5, 11, 9, 3))
 }
 
 private fun bothWays(n: Float) = listOf(n, -n)
 private fun cycled(a: Float, b: Float, c: Float) = listOf(Vec(a, b, c), Vec(b, c, a), Vec(c, a, b))
 
-/** Finds the sides of a die with these [points] as its corners, and turns it so that one of them is in front. */
-private fun dieWithCorners(radius: Dp, points: List<Vec>): Die {
+/** Finds the sides of a die with these [points] as its corners. */
+private fun sidesBetween(points: List<Vec>): List<Side> {
     val furthest = points.maxOf { it.length() }
     val corners = points.map { it * (1 / furthest) }
     // Every three corners lie on a flat plane, which is a side if no corner is beyond it.
@@ -144,7 +205,7 @@ private fun dieWithCorners(radius: Dp, points: List<Vec>): Die {
             found[corners.indices.filter { corners[it].dot(out) > distance - CLOSE }] = out
         }
     }
-    val sides = found.map { (indices, out) ->
+    return found.map { (indices, out) ->
         val on = indices.map { corners[it] }
         val center = on.reduce(Vec::plus) * (1f / on.size)
         // The number's top is towards the furthest corner, which on a d10 is its point.
@@ -152,9 +213,6 @@ private fun dieWithCorners(radius: Dp, points: List<Vec>): Die {
         val right = up.cross(out)
         Side(on.sortedBy { atan2((it - center).dot(right), (it - center).dot(up)) }, up, out)
     }
-    val front = sides.first()
-    fun turned(v: Vec) = Vec(v.dot(front.right), v.dot(front.up), v.dot(front.out))
-    return Die(sides.map { Side(it.corners.map(::turned), turned(it.up), turned(it.out)) }, radius)
 }
 
 /** How near two numbers have to be to count as the same, as these are never exact. */
@@ -174,15 +232,11 @@ private fun realDie(sides: Int): Die? = when (sides) {
 /** How many sides are drawn for a die with this many [sides], or null if it is only a number. */
 internal fun drawnSides(sides: Int): Int? = realDie(sides)?.sides?.size
 
-/** What is on each side of a d6 that shows [result] in front. As on a real one, opposite sides add up to 7. */
-private fun cubeNumbers(result: Int): List<Int> {
-    val top = (1..6).filter { it != result && it != 7 - result }.random()
-    val right = (1..6).filter { it != result && it != 7 - result && it != top && it != 7 - top }.random()
-    return listOf(result, 7 - result, top, 7 - top, right, 7 - right)
-}
+/** The number opposite [number] on a real die with this many [sides], or null if it has none. */
+internal fun oppositeNumber(sides: Int, number: Int): Int? = realDie(sides)?.opposite(number)
 
-/** What is on each side of any other die that shows [result] in front. */
-private fun otherNumbers(result: Int, sides: Int): List<Int> = listOf(result) + (1..sides).filter { it != result }.shuffled()
+/** The numbers next to [number] on a real die with this many [sides]. */
+internal fun numbersNextTo(sides: Int, number: Int): Set<Int> = realDie(sides)?.nextTo(number).orEmpty()
 
 /**
  * How far along the spin is after [time], both from 0 to 1. It keeps its speed for the first half, then slows down until it
@@ -254,28 +308,24 @@ private fun ChangingNumber(id: Int, result: Int, sides: Int, progress: () -> Flo
 @Composable
 private fun SpinningDie(die: Die, id: Int, result: Int, landed: Boolean, progress: () -> Float, modifier: Modifier) {
     val pips = die === D6
-    fun numbersFor(front: Int) = if (pips) cubeNumbers(front) else otherNumbers(front, die.sides.size)
-    val numbers = remember(id) { numbersFor(result) }
+    val sides = remember(id) { die.facing(result) }
     // A roll starts from what the last one landed on, and the first one from any number, which gives nothing away.
-    var lastNumbers by remember { mutableStateOf(numbersFor((1..die.sides.size).random())) }
-    LaunchedEffect(landed) { if (landed) lastNumbers = numbers }
+    var lastSides by remember { mutableStateOf(die.facing(die.numbers.random())) }
+    LaunchedEffect(id, landed) { if (landed) lastSides = sides }
 
     val measurer = rememberTextMeasurer()
     // As big as fits on a side. In dp, as the die doesn't grow with the phone's text size either.
     val fontSize = with(LocalDensity.current) { (die.radius * die.sides.first().space * 1.22f).coerceAtMost(38.dp).toSp() }
     val style = NumberStyle.copy(fontSize = fontSize, fontWeight = FontWeight.Bold, color = OnAccent)
-    fun texts(of: List<Int>) = if (pips) emptyList() else of.map { measurer.measure("$it", style) }
-    val newTexts = remember(numbers, style) { texts(numbers) }
-    val lastTexts = remember(lastNumbers, style) { texts(lastNumbers) }
+    val texts = remember(style) { if (pips) emptyList() else die.numbers.map { measurer.measure("$it", style) } }
 
     Canvas(modifier.size(if (pips) 104.dp else 136.dp)) {
         // Four turns over and two around, which end with the front straight ahead. A cube then only shows that side, so
-        // nobody reads the one on top instead. The numbers change after half a turn over, while the front faces away.
-        val changed = progress() >= 1 / 8f
+        // nobody reads the one on top instead. The die is turned to its new result after half a turn over, at full speed.
         drawDie(
-            die = die.sides,
-            numbers = if (changed) numbers else lastNumbers,
-            texts = if (changed) newTexts else lastTexts,
+            die = if (progress() >= 1 / 8f) sides else lastSides,
+            numbers = die.numbers,
+            texts = texts,
             radius = die.radius.toPx(),
             over = radians(4 * 360 * progress()),
             around = radians(2 * 360 * progress()),
