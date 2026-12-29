@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.arcavios.chalice.ui.drawnSides
 import com.arcavios.chalice.ui.manaSymbol
+import com.arcavios.chalice.ui.numbersNextTo
+import com.arcavios.chalice.ui.oppositeNumber
 import com.arcavios.chalice.ui.seatsAroundTable
 import com.arcavios.chalice.ui.slideMillis
 import kotlin.test.Test
@@ -367,6 +369,28 @@ class AppTest : ScreenTest() {
     fun realDiceHaveTheirOwnShape() {
         for (sides in listOf(4, 6, 8, 10, 12, 20)) assertEquals(sides, drawnSides(sides))
         for (sides in listOf(2, 7, 100)) assertNull(drawnSides(sides))
+    }
+
+    @Test
+    fun oppositeSidesOfADieAddUp() {
+        for (sides in listOf(6, 8, 10, 12, 20)) {
+            for (number in 1..sides) assertEquals(sides + 1 - number, oppositeNumber(sides, number), "opposite $number on a d$sides")
+        }
+        for (number in 1..4) {
+            assertNull(oppositeNumber(4, number), "a d4 has a point opposite each side")
+            assertEquals((1..4).toSet() - number, numbersNextTo(4, number))
+        }
+    }
+
+    @Test
+    fun numbersAreWhereTheyAreOnRealDice() {
+        assertEquals(setOf(4, 5, 8, 9), numbersNextTo(10, 1))
+        assertEquals(setOf(2, 3, 4, 5, 6), numbersNextTo(12, 1))
+        assertEquals(setOf(7, 8, 9, 10, 11), numbersNextTo(12, 12))
+        assertEquals(setOf(7, 13, 19), numbersNextTo(20, 1))
+        assertEquals(setOf(2, 8, 14), numbersNextTo(20, 20))
+        assertEquals(setOf(12, 18, 20), numbersNextTo(20, 2))
+        assertEquals(setOf(8, 12, 17), numbersNextTo(20, 10))
     }
 
     @Test
