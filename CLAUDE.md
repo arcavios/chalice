@@ -43,7 +43,8 @@ Don't delete, skip or loosen a test just to make it pass. Run the tests and look
   just run again. `test.yml` runs both phones' tests and compares them, for any branch.
 - **Publishing the draft** on GitHub's Releases page makes it the latest release, and `stores.yml` sends the same builds
   to the stores: **publish android** to Google Play's closed testing track (`alpha`), and **publish ios**, which is off until
-  the App Store is set up. The `PLAY_TRACK` repository variable picks another track.
+  the App Store is set up. The `PLAY_TRACK` repository variable picks another track. It signs in to Google without a key, which
+  Google only allows from the `release` environment.
   Any of these can also be run by hand for any branch, from GitHub's Actions page.
 - **Publishing a release made by hand** on that page, with a new tag such as `v0.0.9`, runs `build.yml` for that tag: it adds
   each phone's apps to the release once its tests pass, then `stores.yml` sends it to the stores.

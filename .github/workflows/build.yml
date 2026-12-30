@@ -260,6 +260,10 @@ jobs:
     name: publish to stores
     if: github.event_name == 'release'
     needs: draft-release-android
+    # What stores.yml needs to sign in to Google Play.
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/stores.yml
     with:
       tag: ${{ github.event.release.tag_name }}
