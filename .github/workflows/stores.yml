@@ -60,14 +60,16 @@ jobs:
             exit 1
           fi
 
-      # The track is a repository variable, such as internal, alpha (closed testing) or production (the default).
+      # Goes to the testers of the closed track, "Closed testing - Alpha" in the Play Console, which Google's API calls alpha.
+      # The PLAY_TRACK repository variable picks another, such as production. If there is no such track, nothing is sent and
+      # the error lists the ones there are.
       - uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.arcavios.chalice
           releaseFiles: ${{ env.BUNDLE }}
           releaseName: ${{ env.TAG }}
-          track: ${{ vars.PLAY_TRACK || 'production' }}
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
           status: completed
 
   # The App Store needs an IPA signed for distribution, which the draft's sideloading IPA isn't. Until an Apple developer
