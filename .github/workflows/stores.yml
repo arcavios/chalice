@@ -39,8 +39,12 @@ jobs:
     name: publish android
     if: inputs.tag != '' || join(github.event.release.assets.*.name) != ''
     runs-on: ubuntu-latest
-    # Holds the Google Play keys, for main and the release tags only.
+    # Google only accepts a sign-in from this environment, which is for main and the release tags only.
     environment: release
+    permissions:
+      contents: read
+      # Lets GitHub vouch for this job to Google. A workflow that calls this one has to allow it too.
+      id-token: write
     steps:
       - name: Get the bundle from the release
         run: |
@@ -51,21 +55,22 @@ jobs:
           fi
           echo "BUNDLE=$(ls chalice-google-play*.aab)" >> "$GITHUB_ENV"
 
-      - name: Check the service account
-        env:
-          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-        run: |
-          if [ -z "$SERVICE_ACCOUNT" ]; then
-            echo "::error::Add the PLAY_SERVICE_ACCOUNT_JSON secret to the release environment: the key of a Google Cloud service account that has release permissions in the Play Console. Until then, upload $BUNDLE from release $TAG in the Play Console by hand."
-            exit 1
-          fi
+      # Signs in without a key, as a service account in the Google Cloud project chalice-play-26041. Neither value is secret:
+      # Google only takes them from this repository's release environment. What the account may do is set in the Play
+      # Console, under Users and permissions.
+      - name: Sign in to Google
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/536036034192/locations/global/workloadIdentityPools/github/providers/chalice
+          service_account: play-publisher@chalice-play-26041.iam.gserviceaccount.com
 
       # Goes to the testers of the closed track, "Closed testing - Alpha" in the Play Console, which Google's API calls alpha.
       # The PLAY_TRACK repository variable picks another, such as production. If there is no such track, nothing is sent and
       # the error lists the ones there are.
       - uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: com.arcavios.chalice
           releaseFiles: ${{ env.BUNDLE }}
           releaseName: ${{ env.TAG }}
