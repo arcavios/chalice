@@ -51,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -544,8 +543,8 @@ internal fun <T> Segmented(
 }
 
 /**
- * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
- * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
+ * An [icon] is drawn in place of the [text], which then only names it for accessibility. It keeps its own colors if
+ * [iconTint] is unspecified.
  *
  * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 28dp tall, or a
  * little less if it would look bigger than the rest, like the square d6.
@@ -554,7 +553,6 @@ internal fun <T> Segmented(
 internal fun Chip(
     text: String,
     modifier: Modifier = Modifier,
-    shape: Shape = SmallTileShape,
     icon: Painter? = null,
     iconSize: Dp = 28.dp,
     iconTint: Color = Color.White,
@@ -563,7 +561,7 @@ internal fun Chip(
     Box(
         modifier
             .height(46.dp)
-            .tile(shape, Muted)
+            .tile(SmallTileShape, Muted)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

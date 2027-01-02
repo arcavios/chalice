@@ -102,7 +102,7 @@ private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, state::resetTimer)
+        ResetButton(state::resetTimer)
         if (state.timerEndsAt != null) {
             TimerButton(painterResource(Res.drawable.ic_pause), "Pause", PauseYellow, state::pauseTimer)
         } else {
@@ -114,6 +114,11 @@ private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
         AddTimeDialog(onAdd = state::addTimerMinutes, onDismiss = { adding = false })
     }
 }
+
+/** The small grey button that resets the timer or the mana. */
+@Composable
+internal fun ResetButton(onClick: () -> Unit) =
+    TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, onClick)
 
 @Composable
 private fun TimerButton(icon: Painter, description: String, color: Color, onClick: () -> Unit) {

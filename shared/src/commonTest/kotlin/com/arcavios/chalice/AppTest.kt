@@ -471,7 +471,9 @@ class AppTest : ScreenTest() {
         tapLabel("Close mana")
         tapLabel("Mana")
         sees("27")
-        tapText("Reset")
+        val reset = bounds(label("Reset"))
+        assertTrue(dp(reset.width) <= 48, "a small button, unlike one to confirm with")
+        tapLabel("Reset")
         sees(Mana.entries.size, "0")
     }
 
