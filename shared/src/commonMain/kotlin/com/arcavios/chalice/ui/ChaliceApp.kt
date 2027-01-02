@@ -1,5 +1,7 @@
 package com.arcavios.chalice.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -56,6 +58,11 @@ private const val PICK_FIRST_GAP_MS = 90f
 private const val PICK_LAST_GAP_MS = 380f
 private const val PICK_SHOWN_MS = 3500L
 
+/** When the counters peek out of the panels, how long they take to slide in or out, and how long they stay. */
+private const val PEEK_START_MS = 400L
+private const val PEEK_SLIDE_MS = 350
+private const val PEEK_SHOWN_MS = 700L
+
 @Composable
 fun ChaliceApp(state: GameState, version: String) {
     // The menu doubles as the game setup screen, so it opens whenever the app starts.
@@ -75,6 +82,22 @@ fun ChaliceApp(state: GameState, version: String) {
             // Checks every second instead of waiting for the end, as a wait stands still while the device sleeps.
             delay((state.timerRemaining() ?: break).coerceIn(1, 1000))
         }
+    }
+
+    // Once after the app opens, the counters peek out of every panel, to show that they can be pulled down. It waits until
+    // the life totals are in view, and ends early if something covers them.
+    val peek = remember { Animatable(0f) }
+    val dialogOpen = showMenu || showHistory || showMana || showTimer || showPlayerList || state.timerExpiredAt != null
+    val lifeInView = !dialogOpen && highlighted == null
+    LaunchedEffect(lifeInView) {
+        peek.snapTo(0f)
+        if (!lifeInView || state.countersPeeked) return@LaunchedEffect
+        delay(PEEK_START_MS)
+        state.countersPeeked = true
+        if (!state.animations) return@LaunchedEffect
+        peek.animateTo(1f, tween(PEEK_SLIDE_MS))
+        delay(PEEK_SHOWN_MS)
+        peek.animateTo(0f, tween(PEEK_SLIDE_MS))
     }
 
     // The timer can also run out behind a locked screen or another app, with the warning left waiting.
@@ -128,6 +151,7 @@ fun ChaliceApp(state: GameState, version: String) {
                     cycling -> Highlight.Cycling
                     else -> Highlight.Picked
                 },
+                peek = { peek.value },
                 onOpenPlayerList = { showPlayerList = true },
                 modifier = modifier,
             )

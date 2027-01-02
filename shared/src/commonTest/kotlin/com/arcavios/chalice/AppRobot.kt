@@ -77,11 +77,13 @@ internal class AppRobot(private val compose: ComposeUiTest) {
 
     // Steps
 
-    /** Starts a game from the open menu. */
+    /** Starts a game from the open menu. The first one waits for the counters to have peeked out. */
     fun newGame(players: Int = 2, life: Int = 20) {
+        val first = !state.countersPeeked
         tap(hasText("$players") and hasClickAction())
         tap(hasText("$life") and hasClickAction())
         tapText("NEW GAME")
+        if (first) play(2000)
     }
 
     fun openMenu() = tapLabel("Game menu")

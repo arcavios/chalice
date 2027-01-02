@@ -38,6 +38,9 @@ class AppTest : ScreenTest() {
     /** The outline itself, which is also on the players that the picker passes. */
     private val outline = hasTestTag("outline")
 
+    /** The counters peeking out of a panel. */
+    private val peek = hasTestTag("peek")
+
     // Life totals
 
     @Test
@@ -105,6 +108,49 @@ class AppTest : ScreenTest() {
         all(hasText("20"))[1].performTouchInput { swipeDown(endY = bottom + 200f, durationMillis = 200) }
         play()
         label("Change color").assertIsDisplayed()
+    }
+
+    @Test
+    fun theCountersPeekOutOnceAfterTheAppOpens() = app {
+        play(3000)
+        assertEquals(0, count(peek), "not behind the menu")
+        tapLabel("Close menu")
+        play(500)
+        assertEquals(2, count(peek), "one on each panel")
+        // It doesn't get in the way.
+        tap(lifeHint("+", seat = 1))
+        sees("21")
+        play(2000)
+        assertEquals(0, count(peek))
+
+        // Not again, even for a new game.
+        openMenu()
+        tapLabel("Close menu")
+        play(500)
+        assertEquals(0, count(peek))
+        openMenu()
+        tapText("NEW GAME")
+        play(500)
+        assertEquals(0, count(peek))
+
+        // After a cold start, also if that begins with a new game.
+        restart()
+        tapText("3")
+        tapText("NEW GAME")
+        play(500)
+        assertEquals(3, count(peek))
+        // Opening one ends it there.
+        openCounters("Player 1")
+        assertEquals(2, count(peek))
+    }
+
+    @Test
+    fun theCountersDoNotPeekOutWithoutAnimations() = app(saved = { putInt("animations", 0) }) {
+        tapLabel("Close menu")
+        repeat(8) {
+            assertEquals(0, count(peek))
+            play(250)
+        }
     }
 
     @Test
@@ -901,6 +947,8 @@ class AppTest : ScreenTest() {
     /** A two-player game at 20 life, with the menu closed. */
     private fun game(test: AppRobot.() -> Unit) = app {
         tapLabel("Close menu")
+        // The counters peek out first.
+        play(2000)
         test()
     }
 

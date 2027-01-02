@@ -125,6 +125,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     var gameId by mutableIntStateOf(0)
         private set
 
+    /** Whether the counters have peeked out of the panels, which they do once each time the app is opened from closed. */
+    var countersPeeked = false
+
     val players = mutableStateListOf<Player>().apply {
         for (i in 0 until MAX_PLAYERS) add(Player(name = "Player ${i + 1}", life = startingLife, colorIndex = i))
     }
