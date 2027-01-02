@@ -227,6 +227,17 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun closingWhatTheMenuOpenedGoesBackToTheMenu() = game {
+        openMenu()
+        for ((button, close) in listOf("History" to "Close history", "Mana" to "Close mana", "Timer" to "Close timer")) {
+            tapLabel(button)
+            tapLabel(close)
+            label(close).assertDoesNotExist()
+            sees("NEW GAME")
+        }
+    }
+
+    @Test
     fun newGamesTakeTheChosenPlayersAndLife() = app {
         for (players in 3..6) {
             val life = if (players % 2 == 0) 40 else 30
@@ -242,6 +253,8 @@ class AppTest : ScreenTest() {
     @Test
     fun aRandomPlayerIsPickedForAMoment() = game {
         pickAPlayer()
+        // Unlike what else the menu opens, this is on the life totals.
+        sees(0, "NEW GAME")
         play(4000)
         assertEquals(1, count(picked))
         screenshot("Board", "3 random player")
@@ -421,6 +434,7 @@ class AppTest : ScreenTest() {
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
         tapLabel("Close history")
         assertEquals(0, count(hasText("HISTORY")))
+        tapLabel("Close menu")
         tap(lifeHint("+", seat = 1))
         openHistory()
         sees("Life")
@@ -441,10 +455,11 @@ class AppTest : ScreenTest() {
     @Test
     fun manaAndStormAreCounted() = game {
         openMana()
-        repeat(3) { tapLabel("Add one White") }
+        // More than the menu behind it has players to choose from.
+        repeat(8) { tapLabel("Add one White") }
         tapLabel("Remove one White")
         hold(label("Add one Storm"), millis = 3000)
-        sees("2")
+        sees("7")
         sees("27")
         // Three digits, the most that a count can have.
         hold(label("Add one Blue"), millis = 15_000)
@@ -454,7 +469,7 @@ class AppTest : ScreenTest() {
         }
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
-        openMana()
+        tapLabel("Mana")
         sees("27")
         tapText("Reset")
         sees(Mana.entries.size, "0")
@@ -479,8 +494,9 @@ class AppTest : ScreenTest() {
         sees("48")
         screenshot("Timer", "1 setting the minutes")
         tapText("Start")
-        // The timer's dialog closes by itself.
+        // The timer's dialog closes by itself, and the menu with it.
         assertEquals(0, count(hasText("TIMER")))
+        sees(0, "NEW GAME")
         assertEquals("48:00", medallionTime())
         later(61_000)
         assertEquals("46:59", medallionTime())
@@ -527,7 +543,9 @@ class AppTest : ScreenTest() {
 
     @Test
     fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
-        tapLabel("Timer")
+        // Opened from the medallion, as the menu behind it would have numbers of its own.
+        tapLabel("Close menu")
+        hold(label("Game menu"), millis = 1000)
         sees("10:00")
         val buttons = listOf("Reset", "Resume", "Add time").map { bounds(label(it)) }
         assertEquals(1, buttons.map { it.size to it.top }.distinct().size, "the same size, in one row")
@@ -626,6 +644,7 @@ class AppTest : ScreenTest() {
         tapLabel("Timer")
         tapLabel("Pause")
         tapLabel("Close timer")
+        tapLabel("Close menu")
         val paused = medallionTime()
         assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
         later(MINUTE)
@@ -650,6 +669,8 @@ class AppTest : ScreenTest() {
         hold(label("Game menu"), millis = 1000)
         label("Resume").assertIsDisplayed()
         tapLabel("Close timer")
+        // Not opened from the menu, so it doesn't go there.
+        sees(0, "NEW GAME")
         openMenu()
         sees("NEW GAME")
     }
@@ -745,6 +766,7 @@ class AppTest : ScreenTest() {
         }
         screenshot("Side by side", "7 mana")
         tapLabel("Close mana")
+        tapLabel("Close menu")
         openColors("Player 1")
         openColors("Player 2")
         val (left, right) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }

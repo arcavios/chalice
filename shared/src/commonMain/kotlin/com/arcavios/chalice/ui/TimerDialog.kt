@@ -63,11 +63,11 @@ private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
 /**
- * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. Starting it closes
- * this dialog, as the medallion then shows the time left.
+ * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. [onStart] is
+ * called once it has been started.
  */
 @Composable
-fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
+fun TimerDialog(state: GameState, onStart: () -> Unit, onDismiss: () -> Unit) {
     val started = state.timerEndsAt != null || state.timerPausedAt != null
 
     TitledDialog("Timer", onDismiss) {
@@ -86,7 +86,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 // The minutes may still be being typed.
                 keyboard?.hide()
                 state.startTimer()
-                onDismiss()
+                onStart()
             }
         }
     }

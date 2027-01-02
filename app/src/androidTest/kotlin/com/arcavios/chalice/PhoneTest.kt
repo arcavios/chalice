@@ -98,7 +98,6 @@ class PhoneTest {
         waitForKeyboard(shown = false)
         tapLabel("Close timer")
 
-        openMenu()
         tapLabel("Settings")
         tapText("Portrait")
         waitForLandscape(false)
@@ -118,6 +117,7 @@ class PhoneTest {
         app.tapLabel("Timer")
         app.seesLabel("Pause")
         app.tapLabel("Close timer")
+        app.tapLabel("Close menu")
         assertEquals("a fresh game at 40", 2, app.count(hasText("40")))
     }
 

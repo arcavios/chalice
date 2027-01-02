@@ -154,20 +154,11 @@ fun ChaliceApp(state: GameState, version: String) {
                 showMenu = false
                 pickRandomPlayer()
             },
-            // The menu stays open behind the list.
+            // The menu stays open behind these, so closing them goes back to it, as with the dice and coin.
             onShowPlayerList = { showPlayerList = true },
-            onShowHistory = {
-                showMenu = false
-                showHistory = true
-            },
-            onShowMana = {
-                showMenu = false
-                showMana = true
-            },
-            onShowTimer = {
-                showMenu = false
-                showTimer = true
-            },
+            onShowHistory = { showHistory = true },
+            onShowMana = { showMana = true },
+            onShowTimer = { showTimer = true },
             onDismiss = { showMenu = false },
         )
     }
@@ -181,7 +172,15 @@ fun ChaliceApp(state: GameState, version: String) {
     }
 
     if (showTimer) {
-        TimerDialog(state = state, onDismiss = { showTimer = false })
+        TimerDialog(
+            state = state,
+            // Goes to the life totals, where the medallion shows the time left.
+            onStart = {
+                showTimer = false
+                showMenu = false
+            },
+            onDismiss = { showTimer = false },
+        )
     }
 
     if (showPlayerList) {

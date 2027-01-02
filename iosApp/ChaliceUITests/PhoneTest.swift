@@ -86,7 +86,6 @@ final class PhoneTest: XCTestCase {
             $0.waitForKeyboard(shown: false)
             $0.tap("Close timer")
 
-            $0.openMenu()
             $0.tap("Settings")
             $0.tap("Portrait")
             $0.waitForLandscape(false)
@@ -109,6 +108,7 @@ final class PhoneTest: XCTestCase {
         robot.sees("Pause")
         robot.tap("Reset")
         robot.tap("Close timer")
+        robot.tap("Close menu")
         // A fresh game.
         robot.sees(2, of: "40")
     }
