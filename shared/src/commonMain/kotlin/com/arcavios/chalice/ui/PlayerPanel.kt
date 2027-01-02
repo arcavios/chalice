@@ -29,9 +29,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,8 +62,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -97,7 +103,8 @@ private sealed interface PanelMode {
  * One player's area, modelled on Carbon: tap above the life total to gain 1 and below it to lose 1,
  * or hold to keep going. Swipe down (or tap the name) to open this player's counters.
  *
- * [rotation] turns the whole panel (0, 90, 180 or 270 degrees) so it faces the player's seat.
+ * [rotation] turns the whole panel (0, 90, 180 or 270 degrees) so it faces the player's seat. [peek] is how far the
+ * counters peek out at the top, from 0 to 1.
  */
 @Composable
 fun PlayerPanel(
@@ -105,6 +112,7 @@ fun PlayerPanel(
     seat: Int,
     rotation: Int,
     highlight: Highlight,
+    peek: () -> Float,
     onOpenPlayerList: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -118,6 +126,8 @@ fun PlayerPanel(
         label = "highlightOutline",
     )
     val fading by remember { derivedStateOf { outlineAlpha.value > 0f } }
+    val currentPeek by rememberUpdatedState(peek)
+    val peeking by remember { derivedStateOf { currentPeek() > 0f } }
 
     var mode by remember(state.gameId) { mutableStateOf<PanelMode>(PanelMode.Life) }
 
@@ -131,17 +141,12 @@ fun PlayerPanel(
             deltaVisible = false
         }
     }
-    val showDelta = { amount: Int ->
-        if (amount != 0) {
-            if (!deltaVisible) delta = 0
-            delta += amount
-            deltaVisible = true
-            deltaChanges++
-        }
-    }
-    val changeLife = { amount: Int ->
+    val changeLife: (Int) -> Unit = { amount ->
         state.changeLife(seat, amount)
-        showDelta(amount)
+        if (!deltaVisible) delta = 0
+        delta += amount
+        deltaVisible = true
+        deltaChanges++
     }
 
     Box(
@@ -168,7 +173,6 @@ fun PlayerPanel(
                 PanelMode.Counters -> CountersSheet(
                     state = state,
                     seat = seat,
-                    onLifeChanged = showDelta,
                     onOpenPlayerList = onOpenPlayerList,
                     onPickColor = { mode = PanelMode.Colors },
                     onClose = { mode = PanelMode.Life },
@@ -198,6 +202,7 @@ fun PlayerPanel(
                 )
             }
         }
+        if (peeking && mode == PanelMode.Life) CountersPeek(peek)
         // The alpha is only read while drawing, so the panel isn't composed again for every frame.
         if (outlined || (highlight == Highlight.None && fading)) {
             Box(
@@ -208,6 +213,29 @@ fun PlayerPanel(
                     .border(3.dp, Accent, PanelShape)
             )
         }
+    }
+}
+
+/**
+ * The bottom of the counters sheet, peeking out at the top of the panel. It is only there to be seen: taps and swipes go
+ * through to the life total behind it.
+ */
+@Composable
+private fun CountersPeek(peek: () -> Float) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.33f)
+            .graphicsLayer { translationY = -size.height * (1f - peek()) }
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clearAndSetSemantics { testTag = "peek" }
+            .padding(bottom = 4.dp),
+        // At the bottom, clear of the medallion, which can reach into the middle of a panel's top edge.
+        verticalArrangement = Arrangement.Bottom,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("COUNTERS", color = Color.White, style = LabelStyle, maxLines = 1)
+        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -355,6 +383,8 @@ private fun LifeView(
                 .clip(RoundedCornerShape(50))
                 .clickable(onClick = onOpenCounters)
                 .background(Color.Black.copy(alpha = 0.16f))
+                // Shows that it is a button.
+                .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50))
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         )
     }

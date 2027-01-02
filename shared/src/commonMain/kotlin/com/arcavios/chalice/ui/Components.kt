@@ -103,18 +103,12 @@ internal fun RoundButton(
     color: Color = Color.White.copy(alpha = 0.1f),
     content: @Composable () -> Unit,
 ) {
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(color)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
+    Box(Modifier.roundButton(size, color).clickable(onClick = onClick), contentAlignment = Alignment.Center) { content() }
 }
+
+/** The look of a [RoundButton]. */
+internal fun Modifier.roundButton(size: Dp = 36.dp, color: Color = Color.White.copy(alpha = 0.1f)) =
+    size(size).clip(CircleShape).background(color).border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
 
 /** A dot in a player's color, to tell players apart. */
 @Composable

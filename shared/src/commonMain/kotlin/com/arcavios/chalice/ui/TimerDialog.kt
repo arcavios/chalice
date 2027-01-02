@@ -63,11 +63,11 @@ private val MinutesStyle
     @Composable get() = NumberStyle.copy(color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
 /**
- * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. Starting it closes
- * this dialog, as the medallion then shows the time left.
+ * One countdown for the whole table. It keeps running when this dialog closes, and when the app does. [onStart] is
+ * called once it has been started.
  */
 @Composable
-fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
+fun TimerDialog(state: GameState, onStart: () -> Unit, onDismiss: () -> Unit) {
     val started = state.timerEndsAt != null || state.timerPausedAt != null
 
     TitledDialog("Timer", onDismiss) {
@@ -86,7 +86,7 @@ fun TimerDialog(state: GameState, onDismiss: () -> Unit) {
                 // The minutes may still be being typed.
                 keyboard?.hide()
                 state.startTimer()
-                onDismiss()
+                onStart()
             }
         }
     }
@@ -102,7 +102,7 @@ private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, state::resetTimer)
+        ResetButton(state::resetTimer)
         if (state.timerEndsAt != null) {
             TimerButton(painterResource(Res.drawable.ic_pause), "Pause", PauseYellow, state::pauseTimer)
         } else {
@@ -114,6 +114,11 @@ private fun TimerButtons(state: GameState, modifier: Modifier = Modifier) {
         AddTimeDialog(onAdd = state::addTimerMinutes, onDismiss = { adding = false })
     }
 }
+
+/** The small grey button that resets the timer or the mana. */
+@Composable
+internal fun ResetButton(onClick: () -> Unit) =
+    TimerButton(rememberVectorPainter(Icons.Rounded.Refresh), "Reset", ResetGrey, onClick)
 
 @Composable
 private fun TimerButton(icon: Painter, description: String, color: Color, onClick: () -> Unit) {
@@ -238,9 +243,11 @@ fun rememberTimeLeft(state: GameState): String? {
             delay((left - 1) % 1000 + 1)
         }
     }
-    // Rounded up, so it starts at the full time and only reads 0:00 once the time is up.
-    return remaining?.let { formatDuration(it + 999) }
+    return remaining?.let(::formatTimeLeft)
 }
+
+/** Rounded up, so a timer starts at the full time and only reads 0:00 once the time is up. */
+internal fun formatTimeLeft(millis: Long): String = formatDuration(millis + 999)
 
 @Composable
 private fun TimeLeft(state: GameState) {

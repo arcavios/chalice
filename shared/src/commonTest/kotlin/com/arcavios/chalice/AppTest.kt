@@ -38,6 +38,9 @@ class AppTest : ScreenTest() {
     /** The outline itself, which is also on the players that the picker passes. */
     private val outline = hasTestTag("outline")
 
+    /** The counters peeking out of a panel. */
+    private val peek = hasTestTag("peek")
+
     // Life totals
 
     @Test
@@ -108,6 +111,49 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun theCountersPeekOutOnceAfterTheAppOpens() = app {
+        play(3000)
+        assertEquals(0, count(peek), "not behind the menu")
+        tapLabel("Close menu")
+        play(500)
+        assertEquals(2, count(peek), "one on each panel")
+        // It doesn't get in the way.
+        tap(lifeHint("+", seat = 1))
+        sees("21")
+        play(2000)
+        assertEquals(0, count(peek))
+
+        // Not again, even for a new game.
+        openMenu()
+        tapLabel("Close menu")
+        play(500)
+        assertEquals(0, count(peek))
+        openMenu()
+        tapText("NEW GAME")
+        play(500)
+        assertEquals(0, count(peek))
+
+        // After a cold start, also if that begins with a new game.
+        restart()
+        tapText("3")
+        tapText("NEW GAME")
+        play(500)
+        assertEquals(3, count(peek))
+        // Opening one ends it there.
+        openCounters("Player 1")
+        assertEquals(2, count(peek))
+    }
+
+    @Test
+    fun theCountersDoNotPeekOutWithoutAnimations() = app(saved = { putInt("animations", 0) }) {
+        tapLabel("Close menu")
+        repeat(8) {
+            assertEquals(0, count(peek))
+            play(250)
+        }
+    }
+
+    @Test
     fun countersShowAsBadges() = game {
         // The upright player: scrolling to a button in an upside-down sheet scrolls the wrong way in tests.
         openCounters("Player 1")
@@ -125,9 +171,22 @@ class AppTest : ScreenTest() {
         screenshot("Player panel", "1 counters")
         tapLabel("Close")
         for (badge in listOf("POISON  1", "ENERGY  2", "EXP  1", "TAX  1", "CMDR  1", "BLESSING")) sees(badge)
-        // Commander damage is life loss too.
-        sees("19")
+        // Commander damage doesn't change a player's life.
+        sees(2, "20")
         screenshot("Player panel", "2 badges")
+    }
+
+    @Test
+    fun holdingKeepsChangingACounterFaster() = game {
+        openCounters("Player 1")
+        // As many as a life total changes in the same time.
+        hold(counterButton("+", row = 0), millis = 3000)
+        sees("27")
+        hold(counterButton("−", row = 0), millis = 1000)
+        sees("24")
+        // Only for as long as it is held.
+        play(2000)
+        sees("24")
     }
 
     @Test
@@ -227,6 +286,17 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun closingWhatTheMenuOpenedGoesBackToTheMenu() = game {
+        openMenu()
+        for ((button, close) in listOf("History" to "Close history", "Mana" to "Close mana", "Timer" to "Close timer")) {
+            tapLabel(button)
+            tapLabel(close)
+            label(close).assertDoesNotExist()
+            sees("NEW GAME")
+        }
+    }
+
+    @Test
     fun newGamesTakeTheChosenPlayersAndLife() = app {
         for (players in 3..6) {
             val life = if (players % 2 == 0) 40 else 30
@@ -240,8 +310,42 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun aStartingLifeCanBeTyped() = game {
+        openMenu()
+        tapText("*")
+        tapText("NEW GAME")
+        // Its title, and the label in the menu behind it.
+        sees(2, "STARTING LIFE")
+        sees("25")
+        screenshot("Menu", "12 custom starting life")
+        type(field(), "0")
+        text("Start").assertIsNotEnabled()
+        type(field(), "1234")
+        sees("123")
+
+        // Closing it doesn't start a game.
+        tapLabel("Close starting life")
+        sees("NEW GAME")
+        tapText("NEW GAME")
+        type(field(), "55")
+        tapText("Start")
+        sees(0, "NEW GAME")
+        sees(2, "55")
+
+        // It starts from the last one that was used, which is still chosen.
+        openMenu()
+        tapText("NEW GAME")
+        assertEquals(1, count(hasSetTextAction() and hasText("55")))
+        pressDone(field())
+        sees(0, "NEW GAME")
+        sees(2, "55")
+    }
+
+    @Test
     fun aRandomPlayerIsPickedForAMoment() = game {
         pickAPlayer()
+        // Unlike what else the menu opens, this is on the life totals.
+        sees(0, "NEW GAME")
         play(4000)
         assertEquals(1, count(picked))
         screenshot("Board", "3 random player")
@@ -417,15 +521,59 @@ class AppTest : ScreenTest() {
     @Test
     fun historyListsWhatHappened() = game {
         openHistory()
-        sees("Nothing has happened yet this game.")
+        sees("No life changes yet this game.")
+        tapText("Other")
+        sees("No other changes yet this game.")
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
         tapLabel("Close history")
         assertEquals(0, count(hasText("HISTORY")))
+        tapLabel("Close menu")
         tap(lifeHint("+", seat = 1))
         openHistory()
         sees("Life")
         sees("→ 21")
+        sees(0, Regex("\\d+:\\d\\d"))
         screenshot("Menu", "4 history")
+    }
+
+    @Test
+    fun historyKeepsLifeApartFromOtherChanges() = game {
+        tap(lifeHint("+", seat = 1))
+        openCounters("Player 1")
+        tap(counterButton("+", row = 0))
+        counterButton("+", row = 4).performScrollTo()
+        play()
+        tap(counterButton("+", row = 4))
+        text("Monarch").performScrollTo()
+        play()
+        tapText("Monarch")
+        tapLabel("Close")
+        openMana()
+        repeat(2) { tapLabel("Add one Red") }
+        tapLabel("Close mana")
+        tapLabel("History")
+        sees("→ 21")
+        sees(0, "Poison")
+        val tabs = bounds(text("Other"))
+        tapText("Other")
+        sees(0, "→ 21")
+        for (line in listOf("Poison", "Commander damage from Player 2", "Monarch", "Gained", "Red", "+2")) sees(line)
+        assertEquals(tabs, bounds(text("Other")), "the tabs stay in place")
+        screenshot("Menu", "13 other history")
+    }
+
+    @Test
+    fun historyShowsTheTimeLeftOnARunningTimer() = game {
+        tap(lifeHint("+", seat = 1))
+        openTimer()
+        tapText("Start")
+        later(61_000)
+        tap(lifeHint("−", seat = 0))
+        openHistory()
+        // Only on the change that was made while it ran.
+        sees(Regex("48:5\\d"))
+        sees(1, Regex("\\d+:\\d\\d"))
+        screenshot("Menu", "11 history with a timer")
     }
 
     @Test
@@ -441,10 +589,11 @@ class AppTest : ScreenTest() {
     @Test
     fun manaAndStormAreCounted() = game {
         openMana()
-        repeat(3) { tapLabel("Add one White") }
+        // More than the menu behind it has players to choose from.
+        repeat(8) { tapLabel("Add one White") }
         tapLabel("Remove one White")
         hold(label("Add one Storm"), millis = 3000)
-        sees("2")
+        sees("7")
         sees("27")
         // Three digits, the most that a count can have.
         hold(label("Add one Blue"), millis = 15_000)
@@ -454,9 +603,11 @@ class AppTest : ScreenTest() {
         }
         screenshot("Menu", "5 mana")
         tapLabel("Close mana")
-        openMana()
+        tapLabel("Mana")
         sees("27")
-        tapText("Reset")
+        val reset = bounds(label("Reset"))
+        assertTrue(dp(reset.width) <= 48, "a small button, unlike one to confirm with")
+        tapLabel("Reset")
         sees(Mana.entries.size, "0")
     }
 
@@ -479,8 +630,9 @@ class AppTest : ScreenTest() {
         sees("48")
         screenshot("Timer", "1 setting the minutes")
         tapText("Start")
-        // The timer's dialog closes by itself.
+        // The timer's dialog closes by itself, and the menu with it.
         assertEquals(0, count(hasText("TIMER")))
+        sees(0, "NEW GAME")
         assertEquals("48:00", medallionTime())
         later(61_000)
         assertEquals("46:59", medallionTime())
@@ -527,7 +679,9 @@ class AppTest : ScreenTest() {
 
     @Test
     fun timeCanBeAddedToThePausedTimer() = app(saved = { putLong("timer_paused_at", 10 * MINUTE) }) {
-        tapLabel("Timer")
+        // Opened from the medallion, as the menu behind it would have numbers of its own.
+        tapLabel("Close menu")
+        hold(label("Game menu"), millis = 1000)
         sees("10:00")
         val buttons = listOf("Reset", "Resume", "Add time").map { bounds(label(it)) }
         assertEquals(1, buttons.map { it.size to it.top }.distinct().size, "the same size, in one row")
@@ -626,6 +780,7 @@ class AppTest : ScreenTest() {
         tapLabel("Timer")
         tapLabel("Pause")
         tapLabel("Close timer")
+        tapLabel("Close menu")
         val paused = medallionTime()
         assertTrue(Regex("48:5\\d").matches(paused.orEmpty()), "still shown while paused")
         later(MINUTE)
@@ -650,6 +805,8 @@ class AppTest : ScreenTest() {
         hold(label("Game menu"), millis = 1000)
         label("Resume").assertIsDisplayed()
         tapLabel("Close timer")
+        // Not opened from the menu, so it doesn't go there.
+        sees(0, "NEW GAME")
         openMenu()
         sees("NEW GAME")
     }
@@ -745,6 +902,7 @@ class AppTest : ScreenTest() {
         }
         screenshot("Side by side", "7 mana")
         tapLabel("Close mana")
+        tapLabel("Close menu")
         openColors("Player 1")
         openColors("Player 2")
         val (left, right) = List(2) { bounds(all(hasContentDescription("Emerald"))[it]) }
@@ -842,17 +1000,43 @@ class AppTest : ScreenTest() {
     // Saving
 
     @Test
-    fun aColdStartIsAFreshGameWithTheSameSettings() = app {
+    fun aColdStartCanContinueTheGame() = app {
         newGame(life = 40)
+        openPlayerList()
+        type(nameField("Player 1"), "Ada")
+        tapLabel("Close players")
+        tapText("CONTINUE")
+        sees(0, "NEW GAME")
         tap(lifeHint("+", seat = 1))
         sees("41")
-        openColors("Player 1")
+        openColors("Ada")
         tapLabel("Garnet")
         restart()
+        tapText("CONTINUE")
+        play(2000)
+        sees("41")
+        openColors("Ada")
+        label("Garnet, selected").assertIsDisplayed()
+        openHistory()
+        sees("→ 41")
+    }
+
+    @Test
+    fun aColdStartCanStartANewGameInstead() = app {
+        newGame(life = 40)
+        openPlayerList()
+        type(nameField("Player 1"), "Ada")
+        tapLabel("Close players")
         tapLabel("Close menu")
+        tap(lifeHint("+", seat = 1))
+        openColors("Ada")
+        tapLabel("Garnet")
+        restart()
+        newGame(life = 40)
         sees(2, "40")
+        // The next game may be with other people.
         openColors("Player 1")
-        label("Sapphire, selected").assertIsDisplayed()
+        label("Garnet, selected").assertIsDisplayed()
     }
 
     @Test
@@ -877,6 +1061,8 @@ class AppTest : ScreenTest() {
     /** A two-player game at 20 life, with the menu closed. */
     private fun game(test: AppRobot.() -> Unit) = app {
         tapLabel("Close menu")
+        // The counters peek out first.
+        play(2000)
         test()
     }
 

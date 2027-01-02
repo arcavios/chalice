@@ -88,7 +88,8 @@ fun ManaDialog(state: GameState, onDismiss: () -> Unit) {
                 }
             }
 
-            Chip("Reset", Modifier.fillMaxWidth(), CircleShape, onClick = state::resetMana)
+            // Small and grey like the timer's, as a wide button here looks like one to confirm with.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ResetButton(state::resetMana) }
         }
     }
 }

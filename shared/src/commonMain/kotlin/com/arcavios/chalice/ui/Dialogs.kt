@@ -11,12 +11,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
@@ -88,9 +87,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private val StartingLifeOptions = listOf(20, 30, 40)
-private const val MIN_DIE_SIZE = 2
-private const val MAX_DIE_SIZE = 1000
+/** The starting lives to pick from, with null for one to type. */
+private val StartingLifeOptions: List<Int?> = GameState.STARTING_LIVES + null
+private val DieSizes = 2..1000
 private const val DEFAULT_DIE_SIZE = 20
 private val DialogShape = RoundedCornerShape(28.dp)
 
@@ -128,7 +127,8 @@ fun GameMenuDialog(
 ) {
     // Settings only take effect on NEW GAME; dismissing the menu discards them.
     var pendingCount by remember { mutableIntStateOf(state.playerCount) }
-    var pendingLife by remember { mutableIntStateOf(state.startingLife) }
+    var pendingLife by remember { mutableStateOf(state.startingLife.takeIf { it in GameState.STARTING_LIVES }) }
+    var askLife by remember { mutableStateOf(false) }
     var randomizer by remember { mutableStateOf<Randomizer?>(null) }
     var roll by remember { mutableStateOf(RollResult(0, "")) }
     fun randomize(r: Randomizer) {
@@ -144,14 +144,30 @@ fun GameMenuDialog(
     }
 
     if (askDieSize) {
-        DieSizeDialog(
+        NumberDialog(
+            title = "Die size",
+            label = "Sides",
+            range = DieSizes,
             initial = lastDieSize,
-            onRoll = { sides ->
+            button = "Roll",
+            onEnter = { sides ->
                 lastDieSize = sides
                 askDieSize = false
                 randomize(die(sides, asksSize = true))
             },
             onDismiss = { askDieSize = false },
+        )
+    }
+
+    if (askLife) {
+        NumberDialog(
+            title = "Starting life",
+            label = "Life",
+            range = GameState.CUSTOM_LIFE_RANGE,
+            initial = state.customLife,
+            button = "Start",
+            onEnter = { life -> onNewGame(pendingCount, life) },
+            onDismiss = { askLife = false },
         )
     }
 
@@ -190,6 +206,7 @@ fun GameMenuDialog(
                 options = StartingLifeOptions,
                 selected = pendingLife,
                 onSelect = { pendingLife = it },
+                label = { it?.toString() ?: "*" },
             )
         }
     }
@@ -219,8 +236,12 @@ fun GameMenuDialog(
             }
         }
 
-        Button(onClick = { onNewGame(pendingCount, pendingLife) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("NEW GAME", style = LabelStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuButton("CONTINUE", Modifier.weight(1f), muted = true, onClick = onDismiss)
+            MenuButton("NEW GAME", Modifier.weight(1f)) {
+                // Without one to pick, it has to be typed first.
+                pendingLife?.let { onNewGame(pendingCount, it) } ?: run { askLife = true }
+            }
         }
     }
 
@@ -256,6 +277,25 @@ fun GameMenuDialog(
     }
 }
 
+/** A large button at the bottom of the menu. A [muted] one is grey, to stand out less than the white one. */
+@Composable
+private fun MenuButton(text: String, modifier: Modifier = Modifier, muted: Boolean = false, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(52.dp),
+        colors = if (muted) {
+            ButtonDefaults.buttonColors(containerColor = Muted, contentColor = Color.White)
+        } else {
+            ButtonDefaults.buttonColors()
+        },
+        border = if (muted) BorderStroke(1.dp, Hairline) else null,
+        // Leaves room for the text on a narrow phone.
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Text(text, style = LabelStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}
+
 /**
  * The app's dialog. On a landscape screen it may grow wider than a portrait one, so the game menu can
  * lay out in two columns.
@@ -267,7 +307,7 @@ fun GameMenuDialog(
 @Composable
 internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val maxWidth = if (isLandscape()) 640.dp else 560.dp
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = FullScreenDialog) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // The dialog window fills the screen, so tapping the backdrop has to close it by hand.
             Spacer(
@@ -275,47 +315,50 @@ internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
                     .fillMaxSize()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
             )
-            Box(
-                Modifier
-                    .padding(24.dp)
-                    .widthIn(max = maxWidth)
-            ) {
-                Surface(
-                    shape = DialogShape,
-                    color = DialogSurface,
-                    contentColor = Color.White,
-                    border = BorderStroke(1.dp, Hairline),
-                    content = content,
-                )
+            AroundKeyboard {
+                Box(Modifier.widthIn(max = maxWidth)) {
+                    Surface(
+                        shape = DialogShape,
+                        color = DialogSurface,
+                        contentColor = Color.White,
+                        border = BorderStroke(1.dp, Hairline),
+                        content = content,
+                    )
+                }
             }
         }
     }
 }
 
-/** Asks how many sides the die has, then hands back that number to roll. */
+/** Asks for a number in [range], starting with [initial], then hands it back with the [button]. */
 @Composable
-private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss: () -> Unit) {
+private fun NumberDialog(
+    title: String,
+    label: String,
+    range: IntRange,
+    initial: Int,
+    button: String,
+    onEnter: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var text by remember { mutableStateOf(initial.toString()) }
-    val sides = text.toIntOrNull()?.takeIf { it in MIN_DIE_SIZE..MAX_DIE_SIZE }
-    val roll: () -> Unit = { sides?.let(onRoll) }
+    val number = text.toIntOrNull()?.takeIf { it in range }
+    val enter: () -> Unit = { number?.let(onEnter) }
 
-    BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            DialogHeader("Die size", onDismiss)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
-                label = { Text("Sides") },
-                supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
-                isError = text.isNotEmpty() && sides == null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { roll() }),
-                shape = SmallTileShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            RollButton("Roll", roll, enabled = sides != null)
-        }
+    TitledDialog(title, onDismiss) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { new -> text = new.filter(Char::isDigit).take(range.last.toString().length) },
+            label = { Text(label) },
+            supportingText = { Text("${range.first}–${range.last}") },
+            isError = text.isNotEmpty() && number == null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { enter() }),
+            shape = SmallTileShape,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        DialogButton(button, enter, enabled = number != null)
     }
 }
 
@@ -341,16 +384,16 @@ private fun RollResultDialog(
                 RollingDie(result.id, result.text.toInt(), randomizer.sides, animated, landed, onLand)
             }
             // It has to land before it can go again.
-            RollButton(randomizer.againLabel, { if (landed) onAgain() })
+            DialogButton(randomizer.againLabel, { if (landed) onAgain() })
         }
     }
 }
 
-/** The button that rolls or flips, at the bottom right. The dialog's X closes it. */
+/** The button that does what the dialog is for, such as rolling, at the bottom right. The dialog's X closes it. */
 @Composable
-private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = true) {
+private fun DialogButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Button(onClick = onRoll, enabled = enabled) { Text(label, fontWeight = FontWeight.SemiBold) }
+        Button(onClick = onClick, enabled = enabled) { Text(label, fontWeight = FontWeight.SemiBold) }
     }
 }
 
@@ -385,76 +428,94 @@ private fun Wordmark() {
     }
 }
 
+/** The history in two parts, as life totals are what players look for most. */
+private enum class HistoryTab(val label: String, val whenEmpty: String) {
+    Life("Life", "No life changes yet this game."),
+    Other("Other", "No other changes yet this game."),
+}
+
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
+    var tab by remember { mutableStateOf(HistoryTab.Life) }
+    val entries = state.history.filter { it.isLife == (tab == HistoryTab.Life) }
+
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.padding(top = titleSpace(), bottom = 24.dp)) {
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(titleSpace())) {
                 DialogHeader("History", onDismiss)
+                Segmented(HistoryTab.entries, tab, onSelect = { tab = it }, label = { it.label })
             }
-            Spacer(Modifier.height(12.dp))
-            if (state.history.isEmpty()) {
-                Text(
-                    "Nothing has happened yet this game.",
-                    color = TextSecondary,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                )
-            } else {
-                // Shrinks to keep the header on a short landscape screen.
-                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
-                    items(state.history.asReversed()) { entry -> HistoryRow(state, entry) }
+            Spacer(Modifier.height(8.dp))
+            // As tall for either tab, so the tabs stay in place. Shrinks to keep them on a short landscape screen.
+            Box(Modifier.weight(1f, fill = false).fillMaxWidth().height(360.dp)) {
+                if (entries.isEmpty()) {
+                    Text(tab.whenEmpty, color = TextSecondary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                } else {
+                    // Only takes up space if a timer was running at some point.
+                    val showTimes = entries.any { it.timeLeft != null }
+                    // Starts at the top again for the other tab.
+                    key(tab) {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(entries.asReversed()) { entry -> HistoryRow(state, entry, showTimes) }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+/** One change. With [showTimes] it starts with what was left on the timer, or a space if the timer wasn't running. */
 @Composable
-private fun HistoryRow(state: GameState, entry: HistoryEntry) {
-    val player = state.players[entry.seat]
-    val amountColor = when {
-        entry.kind != GameState.KIND_LIFE -> Color.White
-        entry.amount > 0 -> Gain
-        else -> Loss
-    }
+private fun HistoryRow(state: GameState, entry: HistoryEntry, showTimes: Boolean) {
+    val player = entry.seat?.let { state.players[it] }
+    val mana = entry.mana
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = formatDuration(entry.time - state.startedAt),
-            fontSize = 12.sp,
-            color = TextSecondary,
-            style = NumberStyle,
-            modifier = Modifier.width(52.dp),
-        )
-        Box(
-            Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(playerColor(player.colorIndex))
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(player.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(state.describe(entry.kind), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
-        }
-        Column(horizontalAlignment = Alignment.End) {
+        if (showTimes) {
             Text(
-                text = formatChange(entry.amount),
-                color = amountColor,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                style = NumberStyle,
-            )
-            Text(
-                text = "→ ${formatNumber(entry.valueAfter)}",
+                text = entry.timeLeft?.let(::formatTimeLeft).orEmpty(),
                 fontSize = 12.sp,
                 color = TextSecondary,
                 style = NumberStyle,
+                modifier = Modifier.width(52.dp),
             )
+        }
+        PlayerDot(if (mana != null) manaColor(mana) else playerColor(player?.colorIndex ?: 0), 10.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(mana?.label ?: player?.name.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            // The tab already says that it is life.
+            if (!entry.isLife) Text(state.describe(entry.kind), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = when {
+                    !entry.isStatus -> formatChange(entry.amount)
+                    entry.amount > 0 -> "Gained"
+                    else -> "Lost"
+                },
+                color = when {
+                    !entry.isLife -> Color.White
+                    entry.amount > 0 -> Gain
+                    else -> Loss
+                },
+                fontSize = if (entry.isStatus) 15.sp else 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                style = NumberStyle,
+            )
+            if (!entry.isStatus) {
+                Text(
+                    text = "→ ${formatNumber(entry.valueAfter)}",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    style = NumberStyle,
+                )
+            }
         }
     }
 }
@@ -544,8 +605,8 @@ internal fun <T> Segmented(
 }
 
 /**
- * Pass [CircleShape] as the [shape] for the same rounded ends as the app's white buttons. An [icon] is drawn in place of
- * the [text], which then only names it for accessibility. It keeps its own colors if [iconTint] is unspecified.
+ * An [icon] is drawn in place of the [text], which then only names it for accessibility. It keeps its own colors if
+ * [iconTint] is unspecified.
  *
  * Icons fill their own square by different amounts, so each has an [iconSize] that makes it about 28dp tall, or a
  * little less if it would look bigger than the rest, like the square d6.
@@ -554,7 +615,6 @@ internal fun <T> Segmented(
 internal fun Chip(
     text: String,
     modifier: Modifier = Modifier,
-    shape: Shape = SmallTileShape,
     icon: Painter? = null,
     iconSize: Dp = 28.dp,
     iconTint: Color = Color.White,
@@ -563,7 +623,7 @@ internal fun Chip(
     Box(
         modifier
             .height(46.dp)
-            .tile(shape, Muted)
+            .tile(SmallTileShape, Muted)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

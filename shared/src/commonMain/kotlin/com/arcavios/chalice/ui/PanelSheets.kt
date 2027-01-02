@@ -25,6 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,13 +100,12 @@ private fun PanelSheet(
 
 /**
  * A player's counters, drawn inside their own panel so it faces them like the life total does.
- * Commander damage is tracked separately for every opponent and also comes off the life total.
+ * Commander damage is tracked separately for every opponent, and doesn't change the life total.
  */
 @Composable
 fun CountersSheet(
     state: GameState,
     seat: Int,
-    onLifeChanged: (Int) -> Unit,
     onOpenPlayerList: () -> Unit,
     onPickColor: () -> Unit,
     onClose: () -> Unit,
@@ -120,13 +123,13 @@ fun CountersSheet(
                     label = "Cmdr · ${opponent.name}",
                     value = player.commanderDamageFrom(source),
                     dot = playerColor(opponent.colorIndex),
-                ) { onLifeChanged(state.changeCommanderDamage(seat, source, it)) }
+                ) { state.changeCommanderDamage(seat, source, it) }
             )
         }
     }
     val toggles = Marker.entries.map { marker ->
         StatusItem(marker.label, state.holder(marker) == seat) { state.toggleMarker(marker, seat) }
-    } + StatusItem("City's Blessing", player.citysBlessing) { state.toggleCitysBlessing(seat) }
+    } + StatusItem(GameState.CITYS_BLESSING, player.citysBlessing) { state.toggleCitysBlessing(seat) }
 
     PanelSheet(player.name, onClose, onTitleClick = onOpenPlayerList, button = {
         RoundIconButton(painterResource(Res.drawable.ic_palette), "Change color", iconSize = 20.dp, onClick = onPickColor)
@@ -262,9 +265,19 @@ private fun CounterRow(row: CounterItem, modifier: Modifier = Modifier) {
     }
 }
 
+/** Steps once for a tap, and keeps going while it is held, like the life total. */
 @Composable
-private fun StepButton(symbol: String, onClick: () -> Unit) {
-    RoundButton(onClick) {
+private fun StepButton(symbol: String, onStep: () -> Unit) {
+    Box(
+        Modifier
+            .roundButton()
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick { onStep(); true }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        TapZone(onStep, Modifier.matchParentSize())
         Text(symbol, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, style = NumberStyle)
     }
 }

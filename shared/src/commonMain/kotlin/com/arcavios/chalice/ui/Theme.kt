@@ -33,7 +33,7 @@ val OnAccent = Background
 val Gain = Color(0xFF8FD6A8)
 val Loss = Color(0xFFF19A9A)
 
-/** The timer's buttons, as soft as [Gain], which is the one that adds time. */
+/** The timer's buttons, as soft as [Gain], which is the one that adds time. The mana's reset button is grey too. */
 val PauseYellow = Color(0xFFF2D479)
 val ResetGrey = Color(0xFFB3B3BD)
 

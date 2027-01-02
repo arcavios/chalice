@@ -4,10 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -69,9 +69,9 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     /** The "+" or "−" beside a player's life total, which sits on the spot to tap. */
     fun lifeHint(symbol: String, seat: Int) = compose.onAllNodes(hasText(symbol))[seat]
 
+    fun text(text: String) = compose.onNode(hasText(text))
     fun sees(text: String) = compose.onNode(hasText(text)).assertIsDisplayed()
     fun seesLabel(description: String) = compose.onNode(hasContentDescriptionExactly(description)).assertIsDisplayed()
-    fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
 
     fun tapText(text: String) = tap(compose.onNode(hasText(text)))
     fun tapLabel(description: String) = tap(compose.onNode(hasContentDescriptionExactly(description)))
@@ -88,6 +88,28 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     fun waitForKeyboard(shown: Boolean) =
         waitFor("keyboard shown: $shown") { ("mInputShown=true" in shell("dumpsys input_method")) == shown }
 
+    /** Checks that the whole dialog is just above the keyboard, going by what is at its bottom. */
+    fun seesDialogAboveKeyboard(bottomOf: SemanticsNodeInteraction) = waitFor("the dialog above the keyboard") {
+        // The space at the bottom of the dialog and below it.
+        gapAboveKeyboard(bottomOf)?.let { it in 30f..42f } == true
+    }
+
+    /** Checks that all of a field can be seen while typing in it. */
+    fun seesAboveKeyboard(field: SemanticsNodeInteraction) = waitFor("the field above the keyboard") {
+        val size = field.fetchSemanticsNode().let { it.size.height - it.boundsInWindow.height }
+        gapAboveKeyboard(field)?.let { it >= 0 && size < 2 } == true
+    }
+
+    /** How many dp are between [node] and the keyboard, or null if the keyboard isn't open. */
+    private fun gapAboveKeyboard(node: SemanticsNodeInteraction): Float? {
+        compose.waitForIdle()
+        val bottom = node.fetchSemanticsNode().boundsInWindow.bottom
+        val view = (node.fetchSemanticsNode().root as ViewRootForTest).view
+        val keyboard = view.rootWindowInsets.getInsets(WindowInsets.Type.ime()).bottom
+        if (keyboard == 0) return null
+        return (view.rootView.height - keyboard - bottom) / view.resources.displayMetrics.density
+    }
+
     fun waitForLandscape(landscape: Boolean) = waitFor("landscape: $landscape") {
         compose.waitForIdle()
         instrumentation.uiAutomation.takeScreenshot().let { it.width > it.height } == landscape
@@ -100,6 +122,8 @@ class PhoneRobot(private val compose: ComposeTestRule) {
         var shot = instrumentation.uiAutomation.takeScreenshot()
         waitFor("a still screen for $title") {
             SystemClock.sleep(100)
+            // The app only moves while the test waits for it, such as to make room for a keyboard that just opened.
+            compose.waitForIdle()
             val next = instrumentation.uiAutomation.takeScreenshot()
             next.sameAs(shot).also { shot = next }
         }

@@ -30,6 +30,7 @@ final class PhoneTest: XCTestCase {
             $0.tap("Edit players")
             $0.tap($0.nameField("Player 1"))
             $0.waitForKeyboard(shown: true)
+            $0.seesTopAboveKeyboard("Close players")
             $0.screenshot("Player list", "2 typing")
             $0.replace($0.nameField("Player 1"), with: "Ada")
             $0.sees($0.nameField("Ada"))
@@ -56,6 +57,7 @@ final class PhoneTest: XCTestCase {
             $0.seesAboveKeyboard($0.field)
             // Typing replaces the number instead of adding to it.
             $0.app.typeText("90")
+            $0.seesTopAboveKeyboard("Close timer")
             $0.screenshot("Timer", "4 typing the minutes")
             $0.pressDone()
             $0.waitForKeyboard(shown: false)
@@ -86,14 +88,13 @@ final class PhoneTest: XCTestCase {
             $0.waitForKeyboard(shown: false)
             $0.tap("Close timer")
 
-            $0.openMenu()
             $0.tap("Settings")
             $0.tap("Portrait")
             $0.waitForLandscape(false)
         }
     }
 
-    func testAColdStartKeepsTheSettingsAndTheTimer() {
+    func testAColdStartKeepsTheGameAndTheTimer() {
         robot.start()
         robot.tap("40")
         robot.tap("NEW GAME")
@@ -104,13 +105,13 @@ final class PhoneTest: XCTestCase {
         robot.tap("Start")
         // Starting the timer closes its dialog.
         robot.sees("Game menu")
-        robot.restart(saved: ["player_count", "starting_life", "timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at"])
+        robot.restart(saved: ["player_count", "starting_life", "timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at", "game"])
         robot.tap("Timer")
         robot.sees("Pause")
         robot.tap("Reset")
         robot.tap("Close timer")
-        // A fresh game.
-        robot.sees(2, of: "40")
+        robot.tap("CONTINUE")
+        robot.sees("41")
     }
 
     func testTheGameStaysWhileTheAppIsOpen() {

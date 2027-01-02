@@ -11,6 +11,7 @@ final class PhoneRobot {
     private static let newlyInstalled = [
         "player_count": "<integer>2</integer>",
         "starting_life": "<integer>20</integer>",
+        "custom_life": "<integer>25</integer>",
         "orientation": "Portrait",
         "tap_orientation": "Portrait",
         "animations": "<integer>1</integer>",
@@ -18,6 +19,8 @@ final class PhoneRobot {
         "timer_ends_at": "<integer>-1</integer>",
         "timer_paused_at": "<integer>-1</integer>",
         "timer_expired_at": "<integer>-1</integer>",
+        // Can't be read as a game, so it starts a fresh one.
+        "game": "none",
     ]
 
     /// Opens the app as if newly installed, with anything `saved` already in place.
@@ -142,6 +145,14 @@ final class PhoneRobot {
         waitForKeyboard(shown: true, file: file, line: line)
         waitFor("the field above the keyboard", file: file, line: line) {
             field.exists && field.frame.minY >= 0 && field.frame.maxY <= app.keyboards.firstMatch.frame.minY
+        }
+    }
+
+    /// Checks that the button at the top of a dialog can be seen while typing, so that the dialog isn't pushed off the screen.
+    func seesTopAboveKeyboard(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        waitForKeyboard(shown: true, file: file, line: line)
+        waitFor("\(label) on screen", file: file, line: line) {
+            button(label).exists && button(label).frame.minY >= 0 && button(label).frame.maxY <= app.keyboards.firstMatch.frame.minY
         }
     }
 
