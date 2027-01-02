@@ -116,19 +116,20 @@ class GameStateTest {
     }
 
     @Test
-    fun commanderDamageAlsoTakesLife() {
-        assertEquals(-5, game.changeCommanderDamage(0, 1, 5))
-        assertEquals(15, game.players[0].life)
-        assertEquals(2, game.changeCommanderDamage(0, 1, -2))
-        assertEquals(17, game.players[0].life)
+    fun commanderDamageLeavesLifeAlone() {
+        game.changeCommanderDamage(0, 1, 5)
+        game.changeCommanderDamage(0, 1, -2)
         assertEquals(3, game.players[0].commanderDamageFrom(1))
+        game.changeCommanderDamage(0, 1, -5)
+        assertEquals(0, game.players[0].commanderDamageFrom(1))
+        assertEquals(20, game.players[0].life)
     }
 
     @Test
     fun playersCanCarryOnBelowZeroLife() {
         game.changeLife(0, -20)
         assertEquals(0, game.players[0].life)
-        game.changeCommanderDamage(0, 1, 5)
+        game.changeLife(0, -5)
         assertEquals(-5, game.players[0].life)
         game.changeLife(0, 7)
         assertEquals(2, game.players[0].life)
@@ -201,7 +202,7 @@ class GameStateTest {
         assertEquals(
             Player(
                 name = "Ada \uD83D\uDC09, =1",
-                life = 18,
+                life = 26,
                 colorIndex = 6,
                 counters = mapOf(Counter.Experience to 2, Counter.CommanderTax to 4),
                 commanderDamage = mapOf(0 to 3, 2 to 5),

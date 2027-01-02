@@ -272,17 +272,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         log(seat, counter.name, value - player.counter(counter), value)
     }
 
-    /** Commander damage is also life loss, so this moves the life total the other way. Returns the life change. */
-    fun changeCommanderDamage(seat: Int, sourceSeat: Int, amount: Int): Int {
+    /** Counted on its own, like the other counters. Players change their life for it themselves. */
+    fun changeCommanderDamage(seat: Int, sourceSeat: Int, amount: Int) {
         val player = players[seat]
         val before = player.commanderDamageFrom(sourceSeat)
         val value = (before + amount).coerceIn(0, MAX_COUNTER)
-        val applied = value - before
-        if (applied == 0) return 0
-        val life = (player.life - applied).coerceIn(MIN_LIFE, MAX_LIFE)
-        players[seat] = player.copy(life = life, commanderDamage = player.commanderDamage + (sourceSeat to value))
-        log(seat, "$KIND_COMMANDER$sourceSeat", applied, value)
-        return -applied
+        if (value == before) return
+        players[seat] = player.copy(commanderDamage = player.commanderDamage + (sourceSeat to value))
+        log(seat, "$KIND_COMMANDER$sourceSeat", value - before, value)
     }
 
     fun holder(marker: Marker): Int? = when (marker) {

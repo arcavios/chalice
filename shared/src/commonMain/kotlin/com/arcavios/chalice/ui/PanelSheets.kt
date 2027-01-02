@@ -96,13 +96,12 @@ private fun PanelSheet(
 
 /**
  * A player's counters, drawn inside their own panel so it faces them like the life total does.
- * Commander damage is tracked separately for every opponent and also comes off the life total.
+ * Commander damage is tracked separately for every opponent, and doesn't change the life total.
  */
 @Composable
 fun CountersSheet(
     state: GameState,
     seat: Int,
-    onLifeChanged: (Int) -> Unit,
     onOpenPlayerList: () -> Unit,
     onPickColor: () -> Unit,
     onClose: () -> Unit,
@@ -120,7 +119,7 @@ fun CountersSheet(
                     label = "Cmdr · ${opponent.name}",
                     value = player.commanderDamageFrom(source),
                     dot = playerColor(opponent.colorIndex),
-                ) { onLifeChanged(state.changeCommanderDamage(seat, source, it)) }
+                ) { state.changeCommanderDamage(seat, source, it) }
             )
         }
     }

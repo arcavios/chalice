@@ -171,8 +171,8 @@ class AppTest : ScreenTest() {
         screenshot("Player panel", "1 counters")
         tapLabel("Close")
         for (badge in listOf("POISON  1", "ENERGY  2", "EXP  1", "TAX  1", "CMDR  1", "BLESSING")) sees(badge)
-        // Commander damage is life loss too.
-        sees("19")
+        // Commander damage doesn't change a player's life.
+        sees(2, "20")
         screenshot("Player panel", "2 badges")
     }
 

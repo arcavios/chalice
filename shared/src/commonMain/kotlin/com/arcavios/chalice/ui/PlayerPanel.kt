@@ -141,17 +141,12 @@ fun PlayerPanel(
             deltaVisible = false
         }
     }
-    val showDelta = { amount: Int ->
-        if (amount != 0) {
-            if (!deltaVisible) delta = 0
-            delta += amount
-            deltaVisible = true
-            deltaChanges++
-        }
-    }
-    val changeLife = { amount: Int ->
+    val changeLife: (Int) -> Unit = { amount ->
         state.changeLife(seat, amount)
-        showDelta(amount)
+        if (!deltaVisible) delta = 0
+        delta += amount
+        deltaVisible = true
+        deltaChanges++
     }
 
     Box(
@@ -178,7 +173,6 @@ fun PlayerPanel(
                 PanelMode.Counters -> CountersSheet(
                     state = state,
                     seat = seat,
-                    onLifeChanged = showDelta,
                     onOpenPlayerList = onOpenPlayerList,
                     onPickColor = { mode = PanelMode.Colors },
                     onClose = { mode = PanelMode.Life },
