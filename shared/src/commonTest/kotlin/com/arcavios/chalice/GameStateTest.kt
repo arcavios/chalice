@@ -41,6 +41,34 @@ class GameStateTest {
     }
 
     @Test
+    fun playersChangingLifeAtTheSameTimeEachGetOneLine() {
+        // A hit for 20 with lifelink.
+        repeat(20) {
+            game.changeLife(0, -1)
+            now += 100
+            game.changeLife(1, 1)
+            now += 100
+        }
+        assertEquals(listOf(Triple(0, -20, 0), Triple(1, 20, 40)), game.history.map { Triple(it.seat, it.amount, it.valueAfter) })
+        assertEquals(game.history.map { it.time }.sorted(), game.history.map { it.time })
+
+        // Another player still tapping doesn't keep a line open.
+        now += 1350
+        game.changeLife(1, 1)
+        now += 100
+        game.changeLife(0, -1)
+        assertEquals(listOf(-20, 21, -1), game.history.map { it.amount })
+    }
+
+    @Test
+    fun aPlayersOtherChangesSplitTheirLines() {
+        game.changeLife(0, -1)
+        game.changeCounter(0, Counter.Poison, 1)
+        game.changeLife(0, -1)
+        assertEquals(listOf("life" to -1, "Poison" to 1, "life" to -1), game.history.map { it.kind to it.amount })
+    }
+
+    @Test
     fun quickChangesThatCancelOutLeaveNoHistory() {
         game.changeLife(0, 1)
         now += 1499

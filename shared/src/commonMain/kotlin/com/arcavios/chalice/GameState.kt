@@ -67,9 +67,9 @@ data class Player(
 }
 
 /**
- * One line in the game log. Rapid taps on the same thing are merged, so three quick taps
- * read as a single "-3" rather than "-1 -1 -1". A change made after the badge on the panel has faded
- * gets its own line, even if it undoes the one before.
+ * One line in the game log. A player's rapid taps on the same thing are merged, so three quick taps read as a single "-3"
+ * rather than "-1 -1 -1", even if other players tap in between. A change made after the badge on the panel has faded gets
+ * its own line, even if it undoes the one before.
  */
 data class HistoryEntry(
     val seat: Int,
@@ -340,14 +340,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
         val now = clock()
-        val last = history.lastOrNull()
-        if (last != null && last.seat == seat && last.kind == kind && now - last.time < RECENT_CHANGE_MS) {
+        // Looks past the lines of other players, who may be tapping at the same time.
+        val index = history.indexOfLast { it.seat == seat }
+        val last = history.getOrNull(index)
+        if (last != null && last.kind == kind && now - last.time < RECENT_CHANGE_MS) {
+            history.removeAt(index)
             val merged = last.amount + amount
-            if (merged == 0) {
-                history.removeAt(history.lastIndex)
-            } else {
-                history[history.lastIndex] = last.copy(amount = merged, valueAfter = valueAfter, time = now)
-            }
+            // Goes back in at the end, which keeps the lines in the order of their times.
+            if (merged != 0) history.add(last.copy(amount = merged, valueAfter = valueAfter, time = now))
         } else {
             history.add(HistoryEntry(seat, kind, amount, valueAfter, now))
             if (history.size > MAX_HISTORY) history.removeAt(0)
