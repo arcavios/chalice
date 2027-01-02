@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.arcavios.chalice.GameState
 import com.arcavios.chalice.HistoryEntry
 import com.arcavios.chalice.resources.Res
@@ -266,7 +265,7 @@ fun GameMenuDialog(
 @Composable
 internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val maxWidth = if (isLandscape()) 640.dp else 560.dp
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onDismiss, properties = FullScreenDialog) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // The dialog window fills the screen, so tapping the backdrop has to close it by hand.
             Spacer(
@@ -274,18 +273,16 @@ internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
                     .fillMaxSize()
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
             )
-            Box(
-                Modifier
-                    .padding(24.dp)
-                    .widthIn(max = maxWidth)
-            ) {
-                Surface(
-                    shape = DialogShape,
-                    color = DialogSurface,
-                    contentColor = Color.White,
-                    border = BorderStroke(1.dp, Hairline),
-                    content = content,
-                )
+            AroundKeyboard {
+                Box(Modifier.widthIn(max = maxWidth)) {
+                    Surface(
+                        shape = DialogShape,
+                        color = DialogSurface,
+                        contentColor = Color.White,
+                        border = BorderStroke(1.dp, Hairline),
+                        content = content,
+                    )
+                }
             }
         }
     }
@@ -298,23 +295,20 @@ private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss:
     val sides = text.toIntOrNull()?.takeIf { it in MIN_DIE_SIZE..MAX_DIE_SIZE }
     val roll: () -> Unit = { sides?.let(onRoll) }
 
-    BrandDialog(onDismiss = onDismiss) {
-        Column(Modifier.dialogPadding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            DialogHeader("Die size", onDismiss)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
-                label = { Text("Sides") },
-                supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
-                isError = text.isNotEmpty() && sides == null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { roll() }),
-                shape = SmallTileShape,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            RollButton("Roll", roll, enabled = sides != null)
-        }
+    TitledDialog("Die size", onDismiss) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
+            label = { Text("Sides") },
+            supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
+            isError = text.isNotEmpty() && sides == null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { roll() }),
+            shape = SmallTileShape,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        RollButton("Roll", roll, enabled = sides != null)
     }
 }
 

@@ -30,6 +30,7 @@ final class PhoneTest: XCTestCase {
             $0.tap("Edit players")
             $0.tap($0.nameField("Player 1"))
             $0.waitForKeyboard(shown: true)
+            $0.seesTopAboveKeyboard("Close players")
             $0.screenshot("Player list", "2 typing")
             $0.replace($0.nameField("Player 1"), with: "Ada")
             $0.sees($0.nameField("Ada"))
@@ -56,6 +57,7 @@ final class PhoneTest: XCTestCase {
             $0.seesAboveKeyboard($0.field)
             // Typing replaces the number instead of adding to it.
             $0.app.typeText("90")
+            $0.seesTopAboveKeyboard("Close timer")
             $0.screenshot("Timer", "4 typing the minutes")
             $0.pressDone()
             $0.waitForKeyboard(shown: false)

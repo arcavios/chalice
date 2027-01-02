@@ -145,6 +145,14 @@ final class PhoneRobot {
         }
     }
 
+    /// Checks that the button at the top of a dialog can be seen while typing, so that the dialog isn't pushed off the screen.
+    func seesTopAboveKeyboard(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        waitForKeyboard(shown: true, file: file, line: line)
+        waitFor("\(label) on screen", file: file, line: line) {
+            button(label).exists && button(label).frame.minY >= 0 && button(label).frame.maxY <= app.keyboards.firstMatch.frame.minY
+        }
+    }
+
     func waitForLandscape(_ landscape: Bool, file: StaticString = #filePath, line: UInt = #line) {
         waitFor("landscape: \(landscape)", file: file, line: line) { isLandscape == landscape }
     }

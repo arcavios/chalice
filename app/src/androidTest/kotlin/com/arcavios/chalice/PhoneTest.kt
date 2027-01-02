@@ -1,6 +1,5 @@
 package com.arcavios.chalice
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performImeAction
@@ -55,7 +54,7 @@ class PhoneTest {
         tapLabel("Edit players")
         tap(nameField("Player 6"))
         waitForKeyboard(shown = true)
-        nameField("Player 6").assertIsDisplayed()
+        seesDialogAboveKeyboard(bottomOf = nameField("Player 6"))
         screenshot("Player list", "4 six players")
     }
 
@@ -67,6 +66,7 @@ class PhoneTest {
         waitForKeyboard(shown = true)
         // Typing replaces the number instead of adding to it.
         field().performTextInput("90")
+        seesDialogAboveKeyboard(bottomOf = text("Start"))
         screenshot("Timer", "4 typing the minutes")
         field().performImeAction()
         waitForKeyboard(shown = false)
@@ -83,7 +83,7 @@ class PhoneTest {
         tapLabel("Edit players")
         tap(nameField("Player 2"))
         waitForKeyboard(shown = true)
-        nameField("Player 2").assertIsDisplayed()
+        seesAboveKeyboard(nameField("Player 2"))
         screenshot("Side by side", "3 typing a name")
         nameField("Player 2").performImeAction()
         waitForKeyboard(shown = false)
@@ -92,7 +92,7 @@ class PhoneTest {
         tapLabel("Timer")
         tapText("MINUTES")
         waitForKeyboard(shown = true)
-        field().assertIsDisplayed()
+        seesAboveKeyboard(field())
         screenshot("Side by side", "5 typing the minutes")
         field().performImeAction()
         waitForKeyboard(shown = false)
