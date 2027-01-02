@@ -11,6 +11,7 @@ final class PhoneRobot {
     private static let newlyInstalled = [
         "player_count": "<integer>2</integer>",
         "starting_life": "<integer>20</integer>",
+        "custom_life": "<integer>25</integer>",
         "orientation": "Portrait",
         "tap_orientation": "Portrait",
         "animations": "<integer>1</integer>",

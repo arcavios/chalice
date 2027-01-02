@@ -147,6 +147,20 @@ class GameStateTest {
     }
 
     @Test
+    fun anyStartingLifeCanBeTypedAndIsRemembered() {
+        game.newGame(startingLife = 55)
+        assertEquals(55, game.players[0].life)
+        assertEquals(55, launch().startingLife)
+        // Also after a game with another starting life.
+        game.newGame(startingLife = 20)
+        assertEquals(55, launch().customLife)
+        game.newGame(startingLife = 0)
+        assertEquals(1, game.players[0].life)
+        game.newGame(startingLife = 5000)
+        assertEquals(999, game.players[0].life)
+    }
+
+    @Test
     fun aNewGameClearsTheGameButKeepsThePlayers() {
         game.renamePlayer(0, "Ada")
         game.changeColor(0, 4)

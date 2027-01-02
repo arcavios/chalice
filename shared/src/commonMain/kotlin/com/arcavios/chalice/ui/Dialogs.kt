@@ -88,9 +88,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private val StartingLifeOptions = listOf(20, 30, 40)
-private const val MIN_DIE_SIZE = 2
-private const val MAX_DIE_SIZE = 1000
+/** The starting lives to pick from, with null for one to type. */
+private val StartingLifeOptions: List<Int?> = GameState.STARTING_LIVES + null
+private val DieSizes = 2..1000
 private const val DEFAULT_DIE_SIZE = 20
 private val DialogShape = RoundedCornerShape(28.dp)
 
@@ -128,7 +128,8 @@ fun GameMenuDialog(
 ) {
     // Settings only take effect on NEW GAME; dismissing the menu discards them.
     var pendingCount by remember { mutableIntStateOf(state.playerCount) }
-    var pendingLife by remember { mutableIntStateOf(state.startingLife) }
+    var pendingLife by remember { mutableStateOf(state.startingLife.takeIf { it in GameState.STARTING_LIVES }) }
+    var askLife by remember { mutableStateOf(false) }
     var randomizer by remember { mutableStateOf<Randomizer?>(null) }
     var roll by remember { mutableStateOf(RollResult(0, "")) }
     fun randomize(r: Randomizer) {
@@ -144,14 +145,30 @@ fun GameMenuDialog(
     }
 
     if (askDieSize) {
-        DieSizeDialog(
+        NumberDialog(
+            title = "Die size",
+            label = "Sides",
+            range = DieSizes,
             initial = lastDieSize,
-            onRoll = { sides ->
+            button = "Roll",
+            onEnter = { sides ->
                 lastDieSize = sides
                 askDieSize = false
                 randomize(die(sides, asksSize = true))
             },
             onDismiss = { askDieSize = false },
+        )
+    }
+
+    if (askLife) {
+        NumberDialog(
+            title = "Starting life",
+            label = "Life",
+            range = GameState.CUSTOM_LIFE_RANGE,
+            initial = state.customLife,
+            button = "Start",
+            onEnter = { life -> onNewGame(pendingCount, life) },
+            onDismiss = { askLife = false },
         )
     }
 
@@ -190,6 +207,7 @@ fun GameMenuDialog(
                 options = StartingLifeOptions,
                 selected = pendingLife,
                 onSelect = { pendingLife = it },
+                label = { it?.toString() ?: "*" },
             )
         }
     }
@@ -221,7 +239,10 @@ fun GameMenuDialog(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MenuButton("CONTINUE", Modifier.weight(1f), muted = true, onClick = onDismiss)
-            MenuButton("NEW GAME", Modifier.weight(1f)) { onNewGame(pendingCount, pendingLife) }
+            MenuButton("NEW GAME", Modifier.weight(1f)) {
+                // Without one to pick, it has to be typed first.
+                pendingLife?.let { onNewGame(pendingCount, it) } ?: run { askLife = true }
+            }
         }
     }
 
@@ -310,27 +331,35 @@ internal fun BrandDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
     }
 }
 
-/** Asks how many sides the die has, then hands back that number to roll. */
+/** Asks for a number in [range], starting with [initial], then hands it back with the [button]. */
 @Composable
-private fun DieSizeDialog(initial: Int, onRoll: (sides: Int) -> Unit, onDismiss: () -> Unit) {
+private fun NumberDialog(
+    title: String,
+    label: String,
+    range: IntRange,
+    initial: Int,
+    button: String,
+    onEnter: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var text by remember { mutableStateOf(initial.toString()) }
-    val sides = text.toIntOrNull()?.takeIf { it in MIN_DIE_SIZE..MAX_DIE_SIZE }
-    val roll: () -> Unit = { sides?.let(onRoll) }
+    val number = text.toIntOrNull()?.takeIf { it in range }
+    val enter: () -> Unit = { number?.let(onEnter) }
 
-    TitledDialog("Die size", onDismiss) {
+    TitledDialog(title, onDismiss) {
         OutlinedTextField(
             value = text,
-            onValueChange = { new -> text = new.filter(Char::isDigit).take(4) },
-            label = { Text("Sides") },
-            supportingText = { Text("$MIN_DIE_SIZE–$MAX_DIE_SIZE") },
-            isError = text.isNotEmpty() && sides == null,
+            onValueChange = { new -> text = new.filter(Char::isDigit).take(range.last.toString().length) },
+            label = { Text(label) },
+            supportingText = { Text("${range.first}–${range.last}") },
+            isError = text.isNotEmpty() && number == null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { roll() }),
+            keyboardActions = KeyboardActions(onDone = { enter() }),
             shape = SmallTileShape,
             modifier = Modifier.fillMaxWidth(),
         )
-        RollButton("Roll", roll, enabled = sides != null)
+        DialogButton(button, enter, enabled = number != null)
     }
 }
 
@@ -356,16 +385,16 @@ private fun RollResultDialog(
                 RollingDie(result.id, result.text.toInt(), randomizer.sides, animated, landed, onLand)
             }
             // It has to land before it can go again.
-            RollButton(randomizer.againLabel, { if (landed) onAgain() })
+            DialogButton(randomizer.againLabel, { if (landed) onAgain() })
         }
     }
 }
 
-/** The button that rolls or flips, at the bottom right. The dialog's X closes it. */
+/** The button that does what the dialog is for, such as rolling, at the bottom right. The dialog's X closes it. */
 @Composable
-private fun RollButton(label: String, onRoll: () -> Unit, enabled: Boolean = true) {
+private fun DialogButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Button(onClick = onRoll, enabled = enabled) { Text(label, fontWeight = FontWeight.SemiBold) }
+        Button(onClick = onClick, enabled = enabled) { Text(label, fontWeight = FontWeight.SemiBold) }
     }
 }
 

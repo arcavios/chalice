@@ -95,6 +95,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     var startingLife by mutableIntStateOf(prefs.getInt(KEY_START, 20))
         private set
 
+    /** The last starting life that was typed, to start from the next time. */
+    var customLife by mutableIntStateOf(prefs.getInt(KEY_CUSTOM_LIFE, DEFAULT_CUSTOM_LIFE))
+        private set
+
     /** Only used with two players; kept for more so it comes back when switching to two again. */
     var orientation by mutableStateOf(loadOrientation())
         private set
@@ -341,11 +345,12 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         startingLife: Int = this.startingLife,
     ) {
         this.playerCount = playerCount.coerceIn(MIN_PLAYERS, MAX_PLAYERS)
-        this.startingLife = startingLife
+        this.startingLife = startingLife.coerceIn(CUSTOM_LIFE_RANGE)
+        if (this.startingLife !in STARTING_LIVES) customLife = this.startingLife
         for (i in players.indices) {
             players[i] = players[i].copy(
                 name = if (i in oldNames) defaultName(i) else players[i].name,
-                life = startingLife,
+                life = this.startingLife,
                 counters = emptyMap(),
                 commanderDamage = emptyMap(),
                 citysBlessing = false,
@@ -415,6 +420,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         prefs.edit {
             putInt(KEY_COUNT, playerCount)
             putInt(KEY_START, startingLife)
+            putInt(KEY_CUSTOM_LIFE, customLife)
             putString(KEY_ORIENTATION, orientation.name)
             putString(KEY_TAP_ORIENTATION, tapOrientation.name)
             putInt(KEY_ANIMATIONS, if (animations) 1 else 0)
@@ -428,6 +434,11 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     companion object {
         const val MIN_PLAYERS = 2
         const val MAX_PLAYERS = 6
+
+        /** The starting lives to pick from. Any other in [CUSTOM_LIFE_RANGE] can be typed. */
+        val STARTING_LIVES = listOf(20, 30, 40)
+        val CUSTOM_LIFE_RANGE = 1..999
+        private const val DEFAULT_CUSTOM_LIFE = 25
         private const val DEFAULT_TIMER_MINUTES = 50
         const val MIN_TIMER_MINUTES = 1
         const val MAX_TIMER_MINUTES = 240
@@ -444,6 +455,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         private const val KEY_GAME = "game"
         private const val KEY_COUNT = "player_count"
         private const val KEY_START = "starting_life"
+        private const val KEY_CUSTOM_LIFE = "custom_life"
         private const val KEY_ORIENTATION = "orientation"
         private const val KEY_TAP_ORIENTATION = "tap_orientation"
         private const val KEY_ANIMATIONS = "animations"

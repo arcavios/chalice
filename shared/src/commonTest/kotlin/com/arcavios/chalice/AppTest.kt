@@ -310,6 +310,38 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun aStartingLifeCanBeTyped() = game {
+        openMenu()
+        tapText("*")
+        tapText("NEW GAME")
+        // Its title, and the label in the menu behind it.
+        sees(2, "STARTING LIFE")
+        sees("25")
+        screenshot("Menu", "12 custom starting life")
+        type(field(), "0")
+        text("Start").assertIsNotEnabled()
+        type(field(), "1234")
+        sees("123")
+
+        // Closing it doesn't start a game.
+        tapLabel("Close starting life")
+        sees("NEW GAME")
+        tapText("NEW GAME")
+        type(field(), "55")
+        tapText("Start")
+        sees(0, "NEW GAME")
+        sees(2, "55")
+
+        // It starts from the last one that was used, which is still chosen.
+        openMenu()
+        tapText("NEW GAME")
+        assertEquals(1, count(hasSetTextAction() and hasText("55")))
+        pressDone(field())
+        sees(0, "NEW GAME")
+        sees(2, "55")
+    }
+
+    @Test
     fun aRandomPlayerIsPickedForAMoment() = game {
         pickAPlayer()
         // Unlike what else the menu opens, this is on the life totals.
