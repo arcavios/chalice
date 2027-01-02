@@ -4,15 +4,16 @@ title: Chalice Privacy Policy
 
 # Chalice Privacy Policy
 
-Last updated: December 19, 2026
+Last updated: January 2, 2027
 
 **Chalice doesn't collect, share or sell any personal data.** It has no accounts, ads, analytics or tracking, and it doesn't
 connect to the internet.
 
 ## What the app stores
 
-Chalice saves your settings on your device, such as the number of players and the timer. The developers can't see any of
-it. The game itself, including any player names you type in, is forgotten when the app closes.
+Chalice saves your settings and your current game on your device, so you can continue it after the app closes. That includes
+life totals, counters, history, the timer and any player names you type in. The developers can't see any of it. Starting a new
+game replaces the old one.
 
 If you have device backups turned on, Google (Android) or Apple (iPhone and iPad) may include this data in your own backup. Their
 privacy policies cover those backups.

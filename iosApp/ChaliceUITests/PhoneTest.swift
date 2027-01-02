@@ -94,7 +94,7 @@ final class PhoneTest: XCTestCase {
         }
     }
 
-    func testAColdStartKeepsTheSettingsAndTheTimer() {
+    func testAColdStartKeepsTheGameAndTheTimer() {
         robot.start()
         robot.tap("40")
         robot.tap("NEW GAME")
@@ -105,14 +105,13 @@ final class PhoneTest: XCTestCase {
         robot.tap("Start")
         // Starting the timer closes its dialog.
         robot.sees("Game menu")
-        robot.restart(saved: ["player_count", "starting_life", "timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at"])
+        robot.restart(saved: ["player_count", "starting_life", "timer_minutes", "timer_ends_at", "timer_paused_at", "timer_expired_at", "game"])
         robot.tap("Timer")
         robot.sees("Pause")
         robot.tap("Reset")
         robot.tap("Close timer")
-        robot.tap("Close menu")
-        // A fresh game.
-        robot.sees(2, of: "40")
+        robot.tap("CONTINUE")
+        robot.sees("41")
     }
 
     func testTheGameStaysWhileTheAppIsOpen() {

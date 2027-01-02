@@ -81,8 +81,7 @@ data class HistoryEntry(
 )
 
 /**
- * The whole game. Only the settings and the timer are kept in the [GameStore]: opening the app after it was closed
- * starts a fresh game, as the next one may be with other people.
+ * The whole game. All of it is kept in the [GameStore], so opening the app after it was closed carries on with the same one.
  *
  * All [MAX_PLAYERS] seats are always kept, so switching the player count keeps names and colors.
  */
@@ -129,7 +128,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     var countersPeeked = false
 
     val players = mutableStateListOf<Player>().apply {
-        for (i in 0 until MAX_PLAYERS) add(Player(name = "Player ${i + 1}", life = startingLife, colorIndex = i))
+        for (i in 0 until MAX_PLAYERS) add(Player(name = defaultName(i), life = startingLife, colorIndex = i))
     }
 
     val history = mutableStateListOf<HistoryEntry>()
@@ -148,13 +147,38 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     private val manaCounts = mutableStateMapOf<Mana, Int>()
 
+    /** Seats that still have a name from before the app was closed, while nobody has carried on with that game. */
+    private val oldNames = mutableSetOf<Int>()
+
+    init {
+        SavedGame.decode(prefs.getString(KEY_GAME, null))?.let { saved ->
+            startedAt = saved.startedAt
+            saved.players.forEachIndexed { seat, player -> players[seat] = player }
+            monarch = saved.markers[Marker.Monarch]
+            initiative = saved.markers[Marker.Initiative]
+            manaCounts.putAll(saved.mana)
+            history.addAll(saved.history)
+            oldNames.addAll(players.indices)
+        }
+    }
+
+    /**
+     * Carries on with the game from before the app was closed, so a later new game is with the same people and keeps their
+     * names. One that is started right away may be with others.
+     */
+    fun continueGame() = oldNames.clear()
+
     fun manaCount(mana: Mana): Int = manaCounts[mana] ?: 0
 
     fun changeMana(mana: Mana, amount: Int) {
         manaCounts[mana] = (manaCount(mana) + amount).coerceIn(0, MAX_COUNTER)
+        saveGame()
     }
 
-    fun resetMana() = manaCounts.clear()
+    fun resetMana() {
+        manaCounts.clear()
+        saveGame()
+    }
 
     /** How long the timer runs for, in minutes. Kept for the next time it is started. */
     var timerMinutes by mutableIntStateOf(
@@ -274,6 +298,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             Marker.Monarch -> monarch = seat
             Marker.Initiative -> initiative = seat
         }
+        saveGame()
     }
 
     fun toggleMarker(marker: Marker, seat: Int) {
@@ -282,14 +307,18 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     fun toggleCitysBlessing(seat: Int) {
         players[seat] = players[seat].copy(citysBlessing = !players[seat].citysBlessing)
+        saveGame()
     }
 
     fun renamePlayer(seat: Int, name: String) {
         players[seat] = players[seat].copy(name = name)
+        oldNames -= seat
+        saveGame()
     }
 
     fun changeColor(seat: Int, colorIndex: Int) {
         players[seat] = players[seat].copy(colorIndex = colorIndex)
+        saveGame()
     }
 
     /** Lays out a two-player game differently; takes effect at once and keeps the game going. */
@@ -308,7 +337,10 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         save()
     }
 
-    /** Starts a fresh game, optionally with a new player count and starting life. */
+    /**
+     * Starts a fresh game, optionally with a new player count and starting life. It keeps the colors, and the names unless
+     * they are from a game that nobody carried on with (see [continueGame]).
+     */
     fun newGame(
         playerCount: Int = this.playerCount,
         startingLife: Int = this.startingLife,
@@ -317,18 +349,22 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         this.startingLife = startingLife
         for (i in players.indices) {
             players[i] = players[i].copy(
+                name = if (i in oldNames) defaultName(i) else players[i].name,
                 life = startingLife,
                 counters = emptyMap(),
                 commanderDamage = emptyMap(),
                 citysBlessing = false,
             )
         }
+        oldNames.clear()
         monarch = null
         initiative = null
+        manaCounts.clear()
         history.clear()
         startedAt = clock()
         gameId++
         save()
+        saveGame()
     }
 
     /** Human-readable name for a history entry's [HistoryEntry.kind]. */
@@ -341,6 +377,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         else -> runCatching { Counter.valueOf(kind).label }.getOrDefault(kind)
     }
 
+    private fun defaultName(seat: Int) = "Player ${seat + 1}"
+
+    /** Adds a change to the history, and saves the game with it. */
     private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
         val now = clock()
         // Looks past the lines of other players, who may be tapping at the same time.
@@ -355,6 +394,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             history.add(HistoryEntry(seat, kind, amount, valueAfter, now))
             if (history.size > MAX_HISTORY) history.removeAt(0)
         }
+        saveGame()
     }
 
     private fun loadTime(key: String): Long? = prefs.getLong(key, -1).takeIf { it >= 0 }
@@ -369,6 +409,13 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         else -> loadEnum(KEY_ORIENTATION, Orientation.Portrait)
     }
 
+    private fun saveGame() {
+        val markers = Marker.entries.mapNotNull { marker -> holder(marker)?.let { marker to it } }.toMap()
+        val game = SavedGame(startedAt, players.toList(), markers, manaCounts.toMap(), history.toList())
+        prefs.edit { putString(KEY_GAME, game.encode()) }
+    }
+
+    /** Saves the settings and the timer. */
     private fun save() {
         prefs.edit {
             putInt(KEY_COUNT, playerCount)
@@ -399,6 +446,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         internal const val RECENT_CHANGE_MS = 1500L
         internal const val KIND_LIFE = "life"
         private const val KIND_COMMANDER = "cmd:"
+        private const val KEY_GAME = "game"
         private const val KEY_COUNT = "player_count"
         private const val KEY_START = "starting_life"
         private const val KEY_ORIENTATION = "orientation"

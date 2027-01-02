@@ -1,6 +1,5 @@
 package com.arcavios.chalice
 
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
@@ -8,7 +7,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,7 +102,7 @@ class PhoneTest {
     }
 
     @Test
-    fun aColdStartKeepsTheSettingsAndTheTimer() {
+    fun aColdStartKeepsTheGameAndTheTimer() {
         app.start()
         app.tapText("40")
         app.tapText("NEW GAME")
@@ -117,8 +115,8 @@ class PhoneTest {
         app.tapLabel("Timer")
         app.seesLabel("Pause")
         app.tapLabel("Close timer")
-        app.tapLabel("Close menu")
-        assertEquals("a fresh game at 40", 2, app.count(hasText("40")))
+        app.tapText("CONTINUE")
+        app.sees("41")
     }
 
     @Test

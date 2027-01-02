@@ -912,17 +912,43 @@ class AppTest : ScreenTest() {
     // Saving
 
     @Test
-    fun aColdStartIsAFreshGameWithTheSameSettings() = app {
+    fun aColdStartCanContinueTheGame() = app {
         newGame(life = 40)
+        openPlayerList()
+        type(nameField("Player 1"), "Ada")
+        tapLabel("Close players")
+        tapText("CONTINUE")
+        sees(0, "NEW GAME")
         tap(lifeHint("+", seat = 1))
         sees("41")
-        openColors("Player 1")
+        openColors("Ada")
         tapLabel("Garnet")
         restart()
+        tapText("CONTINUE")
+        play(2000)
+        sees("41")
+        openColors("Ada")
+        label("Garnet, selected").assertIsDisplayed()
+        openHistory()
+        sees("→ 41")
+    }
+
+    @Test
+    fun aColdStartCanStartANewGameInstead() = app {
+        newGame(life = 40)
+        openPlayerList()
+        type(nameField("Player 1"), "Ada")
+        tapLabel("Close players")
         tapLabel("Close menu")
+        tap(lifeHint("+", seat = 1))
+        openColors("Ada")
+        tapLabel("Garnet")
+        restart()
+        newGame(life = 40)
         sees(2, "40")
+        // The next game may be with other people.
         openColors("Player 1")
-        label("Sapphire, selected").assertIsDisplayed()
+        label("Garnet, selected").assertIsDisplayed()
     }
 
     @Test

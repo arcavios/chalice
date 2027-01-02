@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -217,8 +219,9 @@ fun GameMenuDialog(
             }
         }
 
-        Button(onClick = { onNewGame(pendingCount, pendingLife) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("NEW GAME", style = LabelStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MenuButton("CONTINUE", Modifier.weight(1f), muted = true, onClick = onDismiss)
+            MenuButton("NEW GAME", Modifier.weight(1f)) { onNewGame(pendingCount, pendingLife) }
         }
     }
 
@@ -251,6 +254,25 @@ fun GameMenuDialog(
                 actions()
             }
         }
+    }
+}
+
+/** A large button at the bottom of the menu. A [muted] one is grey, to stand out less than the white one. */
+@Composable
+private fun MenuButton(text: String, modifier: Modifier = Modifier, muted: Boolean = false, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(52.dp),
+        colors = if (muted) {
+            ButtonDefaults.buttonColors(containerColor = Muted, contentColor = Color.White)
+        } else {
+            ButtonDefaults.buttonColors()
+        },
+        border = if (muted) BorderStroke(1.dp, Hairline) else null,
+        // Leaves room for the text on a narrow phone.
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Text(text, style = LabelStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
 

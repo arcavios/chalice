@@ -164,22 +164,75 @@ class GameStateTest {
     }
 
     @Test
-    fun aColdStartIsAFreshGame() {
-        game.newGame(startingLife = 30)
-        game.renamePlayer(1, "Ada")
+    fun aColdStartCarriesOnWithTheGame() {
+        game.newGame(playerCount = 3, startingLife = 30)
+        game.renamePlayer(1, "Ada\t\uD83D\uDC09, =1")
         game.changeColor(1, 6)
         game.changeLife(1, -4)
         game.changeCounter(1, Counter.Experience, 2)
+        game.changeCounter(1, Counter.CommanderTax, 4)
         game.changeCommanderDamage(1, 0, 3)
+        game.changeCommanderDamage(1, 2, 5)
         game.toggleMarker(Marker.Monarch, 0)
         game.toggleMarker(Marker.Initiative, 1)
         game.toggleCitysBlessing(1)
+        game.changeMana(Mana.Red, 3)
+        game.changeMana(Mana.Storm, 7)
+        now += 60 * MINUTE
 
         val again = launch()
-        assertEquals(Player(name = "Player 2", life = 30, colorIndex = 1), again.players[1])
-        assertNull(again.monarch)
-        assertNull(again.initiative)
+        assertEquals(
+            Player(
+                name = "Ada \uD83D\uDC09, =1",
+                life = 18,
+                colorIndex = 6,
+                counters = mapOf(Counter.Experience to 2, Counter.CommanderTax to 4),
+                commanderDamage = mapOf(0 to 3, 2 to 5),
+                citysBlessing = true,
+            ),
+            again.players[1],
+        )
+        assertEquals(Player(name = "Player 1", life = 30, colorIndex = 0), again.players[0])
+        assertEquals(0, again.monarch)
+        assertEquals(1, again.initiative)
+        assertEquals(listOf(3, 7, 0), listOf(Mana.Red, Mana.Storm, Mana.Blue).map(again::manaCount))
+        assertEquals(5, again.history.size)
+        assertEquals(game.history.toList(), again.history.toList())
+        assertEquals(game.startedAt, again.startedAt)
+    }
+
+    @Test
+    fun aNewGameRightAfterAColdStartKeepsOnlyTheColors() {
+        game.renamePlayer(0, "Ada")
+        game.changeColor(0, 4)
+        game.changeLife(0, -5)
+        val again = launch()
+        // A name that was typed since the app opened is for the new game.
+        again.renamePlayer(1, "Ben")
+        again.newGame()
+        assertEquals(Player(name = "Player 1", life = 20, colorIndex = 4), again.players[0])
+        assertEquals("Ben", again.players[1].name)
         assertTrue(again.history.isEmpty())
+        assertEquals("Player 1", launch().players[0].name, "also after another cold start")
+    }
+
+    @Test
+    fun aNewGameAfterCarryingOnKeepsTheNames() {
+        game.renamePlayer(0, "Ada")
+        val again = launch()
+        again.continueGame()
+        again.newGame()
+        assertEquals("Ada", again.players[0].name)
+    }
+
+    @Test
+    fun aSavedGameThatCannotBeReadIsAFreshGame() {
+        game.changeLife(0, -5)
+        val saved = store.getString("game", null)!!
+        for (broken in listOf("", "none", "2" + saved.drop(1), saved.replace("player\t15", "player\tx"), saved.lines().drop(1).joinToString("\n"))) {
+            store.edit { putString("game", broken) }
+            assertEquals(Player(name = "Player 1", life = 20, colorIndex = 0), launch().players[0], broken)
+        }
     }
 
     @Test
@@ -199,15 +252,19 @@ class GameStateTest {
     }
 
     @Test
-    fun manaCountsFromZeroTo999AndIsNotSaved() {
+    fun manaCountsFromZeroTo999AndIsSaved() {
         game.changeMana(Mana.Storm, -1)
         assertEquals(0, game.manaCount(Mana.Storm))
         game.changeMana(Mana.Storm, 4)
         assertEquals(4, game.manaCount(Mana.Storm))
-        assertEquals(0, launch().manaCount(Mana.Storm))
+        assertEquals(4, launch().manaCount(Mana.Storm))
         game.changeMana(Mana.Storm, 2000)
         assertEquals(999, game.manaCount(Mana.Storm))
         game.resetMana()
+        assertEquals(0, game.manaCount(Mana.Storm))
+        assertEquals(0, launch().manaCount(Mana.Storm))
+        game.changeMana(Mana.Storm, 1)
+        game.newGame()
         assertEquals(0, game.manaCount(Mana.Storm))
     }
 

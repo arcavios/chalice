@@ -18,8 +18,8 @@ import com.arcavios.chalice.ui.ChaliceApp
 import com.arcavios.chalice.ui.ChaliceTheme
 
 /**
- * Keeps the game when Android rebuilds the activity, such as on a switch to dark mode. The game is never saved, so it
- * would otherwise start over.
+ * Keeps the game in memory when Android rebuilds the activity, such as on a switch to dark mode, as that isn't the same as
+ * opening the app again.
  */
 class GameHolder(application: Application) : AndroidViewModel(application) {
     val state = GameState(SharedPreferencesStore(application.getSharedPreferences("game", Context.MODE_PRIVATE)))

@@ -18,6 +18,8 @@ final class PhoneRobot {
         "timer_ends_at": "<integer>-1</integer>",
         "timer_paused_at": "<integer>-1</integer>",
         "timer_expired_at": "<integer>-1</integer>",
+        // Can't be read as a game, so it starts a fresh one.
+        "game": "none",
     ]
 
     /// Opens the app as if newly installed, with anything `saved` already in place.

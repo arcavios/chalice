@@ -8,7 +8,6 @@ import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -73,7 +72,6 @@ class PhoneRobot(private val compose: ComposeTestRule) {
     fun text(text: String) = compose.onNode(hasText(text))
     fun sees(text: String) = compose.onNode(hasText(text)).assertIsDisplayed()
     fun seesLabel(description: String) = compose.onNode(hasContentDescriptionExactly(description)).assertIsDisplayed()
-    fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
 
     fun tapText(text: String) = tap(compose.onNode(hasText(text)))
     fun tapLabel(description: String) = tap(compose.onNode(hasContentDescriptionExactly(description)))

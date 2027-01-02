@@ -100,6 +100,9 @@ fun ChaliceApp(state: GameState, version: String) {
         peek.animateTo(0f, tween(PEEK_SLIDE_MS))
     }
 
+    // Leaving the menu in any way but a new game carries on with the one from before the app was closed.
+    LaunchedEffect(showMenu) { if (!showMenu) state.continueGame() }
+
     // The timer can also run out behind a locked screen or another app, with the warning left waiting.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { state.dropOldTimerWarning() }
 
