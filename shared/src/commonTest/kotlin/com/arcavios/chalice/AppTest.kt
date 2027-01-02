@@ -521,7 +521,9 @@ class AppTest : ScreenTest() {
     @Test
     fun historyListsWhatHappened() = game {
         openHistory()
-        sees("Nothing has happened yet this game.")
+        sees("No life changes yet this game.")
+        tapText("Other")
+        sees("No other changes yet this game.")
         assertEquals(0, count(hasText("Close")), "an X, not a Close button")
         tapLabel("Close history")
         assertEquals(0, count(hasText("HISTORY")))
@@ -532,6 +534,32 @@ class AppTest : ScreenTest() {
         sees("→ 21")
         sees(0, Regex("\\d+:\\d\\d"))
         screenshot("Menu", "4 history")
+    }
+
+    @Test
+    fun historyKeepsLifeApartFromOtherChanges() = game {
+        tap(lifeHint("+", seat = 1))
+        openCounters("Player 1")
+        tap(counterButton("+", row = 0))
+        counterButton("+", row = 4).performScrollTo()
+        play()
+        tap(counterButton("+", row = 4))
+        text("Monarch").performScrollTo()
+        play()
+        tapText("Monarch")
+        tapLabel("Close")
+        openMana()
+        repeat(2) { tapLabel("Add one Red") }
+        tapLabel("Close mana")
+        tapLabel("History")
+        sees("→ 21")
+        sees(0, "Poison")
+        val tabs = bounds(text("Other"))
+        tapText("Other")
+        sees(0, "→ 21")
+        for (line in listOf("Poison", "Commander damage from Player 2", "Monarch", "Gained", "Red", "+2")) sees(line)
+        assertEquals(tabs, bounds(text("Other")), "the tabs stay in place")
+        screenshot("Menu", "13 other history")
     }
 
     @Test

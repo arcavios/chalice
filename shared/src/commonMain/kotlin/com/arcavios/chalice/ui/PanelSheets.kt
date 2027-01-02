@@ -129,7 +129,7 @@ fun CountersSheet(
     }
     val toggles = Marker.entries.map { marker ->
         StatusItem(marker.label, state.holder(marker) == seat) { state.toggleMarker(marker, seat) }
-    } + StatusItem("City's Blessing", player.citysBlessing) { state.toggleCitysBlessing(seat) }
+    } + StatusItem(GameState.CITYS_BLESSING, player.citysBlessing) { state.toggleCitysBlessing(seat) }
 
     PanelSheet(player.name, onClose, onTitleClick = onOpenPlayerList, button = {
         RoundIconButton(painterResource(Res.drawable.ic_palette), "Change color", iconSize = 20.dp, onClick = onPickColor)

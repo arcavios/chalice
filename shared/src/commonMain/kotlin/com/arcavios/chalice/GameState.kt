@@ -67,12 +67,13 @@ data class Player(
 
 /**
  * One line in the game log. A player's rapid taps on the same thing are merged, so three quick taps read as a single "-3"
- * rather than "-1 -1 -1", even if other players tap in between. A change made after the badge on the panel has faded gets
- * its own line, even if it undoes the one before.
+ * rather than "-1 -1 -1", whatever else is tapped in between. A change made after the badge on the panel has faded gets its
+ * own line, even if it undoes the one before.
  */
 data class HistoryEntry(
-    val seat: Int,
-    /** "life", a [Counter] name, or "cmd:<source seat>". */
+    /** Whose it is, or null for mana, which is the whole table's. */
+    val seat: Int?,
+    /** "life", a [Counter] name, "cmd:<source seat>", "mana:<[Mana] name>", or "status:<name>" for what a player has or not. */
     val kind: String,
     val amount: Int,
     val valueAfter: Int,
@@ -80,7 +81,15 @@ data class HistoryEntry(
     val time: Long,
     /** The milliseconds that were left on the timer, or null if it wasn't running. */
     val timeLeft: Long? = null,
-)
+) {
+    val isLife: Boolean get() = kind == GameState.KIND_LIFE
+
+    /** Whether it is about something that a player either has or not, such as the monarch. */
+    val isStatus: Boolean get() = kind.startsWith(GameState.KIND_STATUS)
+
+    /** The mana it is about, if any. */
+    val mana: Mana? get() = Mana.entries.firstOrNull { kind == GameState.KIND_MANA + it.name }
+}
 
 /**
  * The whole game. All of it is kept in the [GameStore], so opening the app after it was closed carries on with the same one.
@@ -173,10 +182,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     fun manaCount(mana: Mana): Int = manaCounts[mana] ?: 0
 
     fun changeMana(mana: Mana, amount: Int) {
-        manaCounts[mana] = (manaCount(mana) + amount).coerceIn(0, MAX_COUNTER)
-        saveGame()
+        val before = manaCount(mana)
+        val value = (before + amount).coerceIn(0, MAX_COUNTER)
+        if (value == before) return
+        manaCounts[mana] = value
+        log(null, KIND_MANA + mana.name, value - before, value)
     }
 
+    /** Not in the history, which only has what was added and used. */
     fun resetMana() {
         manaCounts.clear()
         saveGame()
@@ -264,8 +277,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     fun changeLife(seat: Int, amount: Int) {
         val player = players[seat]
         val life = (player.life + amount).coerceIn(MIN_LIFE, MAX_LIFE)
+        if (life == player.life) return
         players[seat] = player.copy(life = life)
-        log(seat, KIND_LIFE, amount, life)
+        log(seat, KIND_LIFE, life - player.life, life)
     }
 
     fun changeCounter(seat: Int, counter: Counter, amount: Int) {
@@ -293,11 +307,14 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     /** Hands [marker] to [seat], taking it from whoever had it; null means nobody has it. */
     fun giveMarker(marker: Marker, seat: Int?) {
+        val before = holder(marker)
+        if (seat == before) return
         when (marker) {
             Marker.Monarch -> monarch = seat
             Marker.Initiative -> initiative = seat
         }
-        saveGame()
+        // One line when it passes from one player to another.
+        if (seat != null) logStatus(seat, marker.label, true) else if (before != null) logStatus(before, marker.label, false)
     }
 
     fun toggleMarker(marker: Marker, seat: Int) {
@@ -305,8 +322,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     }
 
     fun toggleCitysBlessing(seat: Int) {
-        players[seat] = players[seat].copy(citysBlessing = !players[seat].citysBlessing)
-        saveGame()
+        val has = !players[seat].citysBlessing
+        players[seat] = players[seat].copy(citysBlessing = has)
+        logStatus(seat, CITYS_BLESSING, has)
     }
 
     fun renamePlayer(seat: Int, name: String) {
@@ -369,6 +387,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     /** Human-readable name for a history entry's [HistoryEntry.kind]. */
     fun describe(kind: String): String = when {
         kind == KIND_LIFE -> "Life"
+        kind == KIND_MANA + Mana.Storm.name -> "Storm count"
+        kind.startsWith(KIND_MANA) -> "Mana"
+        kind.startsWith(KIND_STATUS) -> kind.removePrefix(KIND_STATUS)
         kind.startsWith(KIND_COMMANDER) -> {
             val source = kind.removePrefix(KIND_COMMANDER).toIntOrNull()
             "Commander damage from " + (source?.let { players.getOrNull(it)?.name } ?: "?")
@@ -379,23 +400,32 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     private fun defaultName(seat: Int) = "Player ${seat + 1}"
 
     /** Adds a change to the history, and saves the game with it. */
-    private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
+    private fun log(seat: Int?, kind: String, amount: Int, valueAfter: Int) {
         val now = clock()
         val timeLeft = if (timerEndsAt != null) timerRemaining() else null
-        // Looks past the lines of other players, who may be tapping at the same time.
-        val index = history.indexOfLast { it.seat == seat }
+        // Looks past other lines, as players may be tapping at the same time.
+        val index = history.indexOfLast { it.seat == seat && it.kind == kind }
         val last = history.getOrNull(index)
-        if (last != null && last.kind == kind && now - last.time < RECENT_CHANGE_MS) {
+        // The values don't add up if the mana was reset in between, which has no line.
+        if (last != null && now - last.time < RECENT_CHANGE_MS && last.valueAfter + amount == valueAfter) {
             history.removeAt(index)
             val merged = last.amount + amount
             // Goes back in at the end, which keeps the lines in the order of their times.
             if (merged != 0) history.add(last.copy(amount = merged, valueAfter = valueAfter, time = now, timeLeft = timeLeft))
         } else {
-            history.add(HistoryEntry(seat, kind, amount, valueAfter, now, timeLeft))
-            if (history.size > MAX_HISTORY) history.removeAt(0)
+            val entry = HistoryEntry(seat, kind, amount, valueAfter, now, timeLeft)
+            history.add(entry)
+            // Each tab has its own limit, so that much of one doesn't push out the other.
+            if (history.count { it.isLife == entry.isLife } > MAX_HISTORY) {
+                history.removeAt(history.indexOfFirst { it.isLife == entry.isLife })
+            }
         }
         saveGame()
     }
+
+    /** Logs that a player got something that they either have or not, or lost it. */
+    private fun logStatus(seat: Int, name: String, has: Boolean) =
+        log(seat, "$KIND_STATUS$name", amount = if (has) 1 else -1, valueAfter = if (has) 1 else 0)
 
     private fun loadTime(key: String): Long? = prefs.getLong(key, -1).takeIf { it >= 0 }
 
@@ -452,6 +482,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         internal const val RECENT_CHANGE_MS = 1500L
         internal const val KIND_LIFE = "life"
         private const val KIND_COMMANDER = "cmd:"
+        internal const val KIND_MANA = "mana:"
+        internal const val KIND_STATUS = "status:"
+        const val CITYS_BLESSING = "City's Blessing"
         private const val KEY_GAME = "game"
         private const val KEY_COUNT = "player_count"
         private const val KEY_START = "starting_life"

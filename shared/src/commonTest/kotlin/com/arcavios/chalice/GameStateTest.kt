@@ -61,11 +61,11 @@ class GameStateTest {
     }
 
     @Test
-    fun aPlayersOtherChangesSplitTheirLines() {
+    fun aPlayersOtherChangesDoNotSplitTheirLines() {
         game.changeLife(0, -1)
         game.changeCounter(0, Counter.Poison, 1)
         game.changeLife(0, -1)
-        assertEquals(listOf("life" to -1, "Poison" to 1, "life" to -1), game.history.map { it.kind to it.amount })
+        assertEquals(listOf("Poison" to 1, "life" to -2), game.history.map { it.kind to it.amount })
     }
 
     @Test
@@ -99,6 +99,56 @@ class GameStateTest {
         val expected = listOf(-1 to null, -3 to 40 * MINUTE - 1000, -4 to null)
         assertEquals(expected, game.history.map { it.amount to it.timeLeft })
         assertEquals(expected, launch().history.map { it.amount to it.timeLeft })
+    }
+
+    @Test
+    fun manaHasAHistoryLineForEachColor() {
+        repeat(3) {
+            game.changeMana(Mana.Red, 1)
+            game.changeMana(Mana.Storm, 1)
+        }
+        game.changeMana(Mana.Blue, -1)
+        assertEquals(listOf(Mana.Red to 3, Mana.Storm to 3), game.history.map { it.mana to it.amount })
+        assertTrue(game.history.all { it.seat == null && !it.isLife })
+
+        // A reset isn't a line, and the next change doesn't join one from before it.
+        game.resetMana()
+        game.changeMana(Mana.Red, 1)
+        assertEquals(listOf(3 to 3, 3 to 3, 1 to 1), game.history.map { it.amount to it.valueAfter })
+    }
+
+    @Test
+    fun historyHasWhatPlayersGainAndLose() {
+        fun lines() = game.history.map { Triple(it.seat, game.describe(it.kind), it.amount) }
+        game.toggleMarker(Marker.Monarch, 0)
+        now += 2000
+        // Passing it on is one line.
+        game.giveMarker(Marker.Monarch, 1)
+        game.giveMarker(Marker.Monarch, 1)
+        now += 2000
+        game.giveMarker(Marker.Monarch, null)
+        game.toggleMarker(Marker.Initiative, 0)
+        game.toggleCitysBlessing(1)
+        val expected = listOf(
+            Triple(0, "Monarch", 1), Triple(1, "Monarch", 1), Triple(1, "Monarch", -1),
+            Triple(0, "Initiative", 1), Triple(1, "City's Blessing", 1),
+        )
+        assertEquals(expected, lines())
+        // A tap by mistake leaves nothing.
+        game.toggleCitysBlessing(1)
+        assertEquals(expected.dropLast(1), lines())
+        assertTrue(game.history.all { it.isStatus })
+    }
+
+    @Test
+    fun eachPartOfTheHistoryHasItsOwnLimit() {
+        game.changeLife(0, -1)
+        repeat(400) {
+            now += 2000
+            game.changeMana(Mana.Red, 1)
+        }
+        assertEquals(listOf(1, 300), listOf(true, false).map { life -> game.history.count { it.isLife == life } })
+        assertEquals(400, game.history.last().valueAfter)
     }
 
     @Test
@@ -228,7 +278,7 @@ class GameStateTest {
         assertEquals(0, again.monarch)
         assertEquals(1, again.initiative)
         assertEquals(listOf(3, 7, 0), listOf(Mana.Red, Mana.Storm, Mana.Blue).map(again::manaCount))
-        assertEquals(5, again.history.size)
+        assertEquals(10, again.history.size)
         assertEquals(game.history.toList(), again.history.toList())
     }
 

@@ -30,7 +30,7 @@ internal data class SavedGame(
         }
         for ((marker, seat) in markers) add(line(MARKER, marker.name, seat))
         for ((mana, count) in mana) add(line(MANA, mana.name, count))
-        for (entry in history) add(line(HISTORY, entry.seat, entry.kind, entry.amount, entry.valueAfter, entry.time, entry.timeLeft ?: ""))
+        for (entry in history) add(line(HISTORY, entry.seat ?: "", entry.kind, entry.amount, entry.valueAfter, entry.time, entry.timeLeft ?: ""))
     }.joinToString("\n")
 
     companion object {
@@ -65,7 +65,7 @@ internal data class SavedGame(
                 mana = all(MANA).associate { (_, mana, count) -> Mana.valueOf(mana) to count.toInt() },
                 history = all(HISTORY).map {
                     HistoryEntry(
-                        seat = seat(it[1]),
+                        seat = it[1].ifEmpty { null }?.let(::seat),
                         kind = it[2],
                         amount = it[3].toInt(),
                         valueAfter = it[4].toInt(),

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -429,26 +428,37 @@ private fun Wordmark() {
     }
 }
 
+/** The history in two parts, as life totals are what players look for most. */
+private enum class HistoryTab(val label: String, val whenEmpty: String) {
+    Life("Life", "No life changes yet this game."),
+    Other("Other", "No other changes yet this game."),
+}
+
 @Composable
 fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
+    var tab by remember { mutableStateOf(HistoryTab.Life) }
+    val entries = state.history.filter { it.isLife == (tab == HistoryTab.Life) }
+
     BrandDialog(onDismiss = onDismiss) {
         Column(Modifier.padding(top = titleSpace(), bottom = 24.dp)) {
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(titleSpace())) {
                 DialogHeader("History", onDismiss)
+                Segmented(HistoryTab.entries, tab, onSelect = { tab = it }, label = { it.label })
             }
-            Spacer(Modifier.height(12.dp))
-            if (state.history.isEmpty()) {
-                Text(
-                    "Nothing has happened yet this game.",
-                    color = TextSecondary,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                )
-            } else {
-                // Only takes up space if a timer was running at some point.
-                val showTimes = state.history.any { it.timeLeft != null }
-                // Shrinks to keep the header on a short landscape screen.
-                LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
-                    items(state.history.asReversed()) { entry -> HistoryRow(state, entry, showTimes) }
+            Spacer(Modifier.height(8.dp))
+            // As tall for either tab, so the tabs stay in place. Shrinks to keep them on a short landscape screen.
+            Box(Modifier.weight(1f, fill = false).fillMaxWidth().height(360.dp)) {
+                if (entries.isEmpty()) {
+                    Text(tab.whenEmpty, color = TextSecondary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                } else {
+                    // Only takes up space if a timer was running at some point.
+                    val showTimes = entries.any { it.timeLeft != null }
+                    // Starts at the top again for the other tab.
+                    key(tab) {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(entries.asReversed()) { entry -> HistoryRow(state, entry, showTimes) }
+                        }
+                    }
                 }
             }
         }
@@ -458,12 +468,8 @@ fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
 /** One change. With [showTimes] it starts with what was left on the timer, or a space if the timer wasn't running. */
 @Composable
 private fun HistoryRow(state: GameState, entry: HistoryEntry, showTimes: Boolean) {
-    val player = state.players[entry.seat]
-    val amountColor = when {
-        entry.kind != GameState.KIND_LIFE -> Color.White
-        entry.amount > 0 -> Gain
-        else -> Loss
-    }
+    val player = entry.seat?.let { state.players[it] }
+    val mana = entry.mana
     Row(
         Modifier
             .fillMaxWidth()
@@ -479,31 +485,37 @@ private fun HistoryRow(state: GameState, entry: HistoryEntry, showTimes: Boolean
                 modifier = Modifier.width(52.dp),
             )
         }
-        Box(
-            Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(playerColor(player.colorIndex))
-        )
+        PlayerDot(if (mana != null) manaColor(mana) else playerColor(player?.colorIndex ?: 0), 10.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(player.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(state.describe(entry.kind), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+            Text(mana?.label ?: player?.name.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            // The tab already says that it is life.
+            if (!entry.isLife) Text(state.describe(entry.kind), fontSize = 12.sp, color = TextSecondary, maxLines = 1)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatChange(entry.amount),
-                color = amountColor,
-                fontSize = 17.sp,
+                text = when {
+                    !entry.isStatus -> formatChange(entry.amount)
+                    entry.amount > 0 -> "Gained"
+                    else -> "Lost"
+                },
+                color = when {
+                    !entry.isLife -> Color.White
+                    entry.amount > 0 -> Gain
+                    else -> Loss
+                },
+                fontSize = if (entry.isStatus) 15.sp else 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 style = NumberStyle,
             )
-            Text(
-                text = "→ ${formatNumber(entry.valueAfter)}",
-                fontSize = 12.sp,
-                color = TextSecondary,
-                style = NumberStyle,
-            )
+            if (!entry.isStatus) {
+                Text(
+                    text = "→ ${formatNumber(entry.valueAfter)}",
+                    fontSize = 12.sp,
+                    color = TextSecondary,
+                    style = NumberStyle,
+                )
+            }
         }
     }
 }
