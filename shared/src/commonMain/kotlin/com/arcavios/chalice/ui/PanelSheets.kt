@@ -25,6 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -261,9 +265,19 @@ private fun CounterRow(row: CounterItem, modifier: Modifier = Modifier) {
     }
 }
 
+/** Steps once for a tap, and keeps going while it is held, like the life total. */
 @Composable
-private fun StepButton(symbol: String, onClick: () -> Unit) {
-    RoundButton(onClick) {
+private fun StepButton(symbol: String, onStep: () -> Unit) {
+    Box(
+        Modifier
+            .roundButton()
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick { onStep(); true }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        TapZone(onStep, Modifier.matchParentSize())
         Text(symbol, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium, style = NumberStyle)
     }
 }

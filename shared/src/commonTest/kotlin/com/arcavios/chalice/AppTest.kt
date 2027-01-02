@@ -177,6 +177,19 @@ class AppTest : ScreenTest() {
     }
 
     @Test
+    fun holdingKeepsChangingACounterFaster() = game {
+        openCounters("Player 1")
+        // As many as a life total changes in the same time.
+        hold(counterButton("+", row = 0), millis = 3000)
+        sees("27")
+        hold(counterButton("−", row = 0), millis = 1000)
+        sees("24")
+        // Only for as long as it is held.
+        play(2000)
+        sees("24")
+    }
+
+    @Test
     fun theMonarchPassesToAnotherPlayer() = game {
         openCounters("Player 2")
         tapText("Monarch")
