@@ -243,9 +243,11 @@ fun rememberTimeLeft(state: GameState): String? {
             delay((left - 1) % 1000 + 1)
         }
     }
-    // Rounded up, so it starts at the full time and only reads 0:00 once the time is up.
-    return remaining?.let { formatDuration(it + 999) }
+    return remaining?.let(::formatTimeLeft)
 }
+
+/** Rounded up, so a timer starts at the full time and only reads 0:00 once the time is up. */
+internal fun formatTimeLeft(millis: Long): String = formatDuration(millis + 999)
 
 @Composable
 private fun TimeLeft(state: GameState) {

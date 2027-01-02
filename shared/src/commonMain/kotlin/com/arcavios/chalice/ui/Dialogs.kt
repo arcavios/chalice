@@ -415,17 +415,20 @@ fun HistoryDialog(state: GameState, onDismiss: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                 )
             } else {
+                // Only takes up space if a timer was running at some point.
+                val showTimes = state.history.any { it.timeLeft != null }
                 // Shrinks to keep the header on a short landscape screen.
                 LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 460.dp)) {
-                    items(state.history.asReversed()) { entry -> HistoryRow(state, entry) }
+                    items(state.history.asReversed()) { entry -> HistoryRow(state, entry, showTimes) }
                 }
             }
         }
     }
 }
 
+/** One change. With [showTimes] it starts with what was left on the timer, or a space if the timer wasn't running. */
 @Composable
-private fun HistoryRow(state: GameState, entry: HistoryEntry) {
+private fun HistoryRow(state: GameState, entry: HistoryEntry, showTimes: Boolean) {
     val player = state.players[entry.seat]
     val amountColor = when {
         entry.kind != GameState.KIND_LIFE -> Color.White
@@ -438,13 +441,15 @@ private fun HistoryRow(state: GameState, entry: HistoryEntry) {
             .padding(horizontal = 24.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = formatDuration(entry.time - state.startedAt),
-            fontSize = 12.sp,
-            color = TextSecondary,
-            style = NumberStyle,
-            modifier = Modifier.width(52.dp),
-        )
+        if (showTimes) {
+            Text(
+                text = entry.timeLeft?.let(::formatTimeLeft).orEmpty(),
+                fontSize = 12.sp,
+                color = TextSecondary,
+                style = NumberStyle,
+                modifier = Modifier.width(52.dp),
+            )
+        }
         Box(
             Modifier
                 .size(10.dp)

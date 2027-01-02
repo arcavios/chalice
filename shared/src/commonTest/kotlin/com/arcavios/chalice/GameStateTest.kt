@@ -85,6 +85,23 @@ class GameStateTest {
     }
 
     @Test
+    fun historyHasTheTimeLeftOnlyWhileTheTimerRuns() {
+        game.changeLife(0, -1)
+        game.startTimer()
+        now += 10 * MINUTE
+        game.changeLife(0, -2)
+        now += 1000
+        game.changeLife(0, -1)
+        game.pauseTimer()
+        now += MINUTE
+        game.changeLife(0, -4)
+        // The one in the middle has the time of its last change.
+        val expected = listOf(-1 to null, -3 to 40 * MINUTE - 1000, -4 to null)
+        assertEquals(expected, game.history.map { it.amount to it.timeLeft })
+        assertEquals(expected, launch().history.map { it.amount to it.timeLeft })
+    }
+
+    @Test
     fun historyNamesWhatChanged() {
         assertEquals("Life", game.describe("life"))
         assertEquals("Commander Tax", game.describe("CommanderTax"))
@@ -198,7 +215,6 @@ class GameStateTest {
         assertEquals(listOf(3, 7, 0), listOf(Mana.Red, Mana.Storm, Mana.Blue).map(again::manaCount))
         assertEquals(5, again.history.size)
         assertEquals(game.history.toList(), again.history.toList())
-        assertEquals(game.startedAt, again.startedAt)
     }
 
     @Test

@@ -485,7 +485,22 @@ class AppTest : ScreenTest() {
         openHistory()
         sees("Life")
         sees("→ 21")
+        sees(0, Regex("\\d+:\\d\\d"))
         screenshot("Menu", "4 history")
+    }
+
+    @Test
+    fun historyShowsTheTimeLeftOnARunningTimer() = game {
+        tap(lifeHint("+", seat = 1))
+        openTimer()
+        tapText("Start")
+        later(61_000)
+        tap(lifeHint("−", seat = 0))
+        openHistory()
+        // Only on the change that was made while it ran.
+        sees(Regex("48:5\\d"))
+        sees(1, Regex("\\d+:\\d\\d"))
+        screenshot("Menu", "11 history with a timer")
     }
 
     @Test

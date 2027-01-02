@@ -2,7 +2,6 @@ package com.arcavios.chalice
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,7 +76,10 @@ data class HistoryEntry(
     val kind: String,
     val amount: Int,
     val valueAfter: Int,
+    /** When it was last added to, to tell whether the next change still belongs to it. */
     val time: Long,
+    /** The milliseconds that were left on the timer, or null if it wasn't running. */
+    val timeLeft: Long? = null,
 )
 
 /**
@@ -117,9 +119,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     var initiative by mutableStateOf<Int?>(null)
         private set
 
-    var startedAt by mutableLongStateOf(clock())
-        private set
-
     /** Changes on every new game so the UI can drop transient state such as the recent-change badge. */
     var gameId by mutableIntStateOf(0)
         private set
@@ -152,7 +151,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     init {
         SavedGame.decode(prefs.getString(KEY_GAME, null))?.let { saved ->
-            startedAt = saved.startedAt
             saved.players.forEachIndexed { seat, player -> players[seat] = player }
             monarch = saved.markers[Marker.Monarch]
             initiative = saved.markers[Marker.Initiative]
@@ -361,7 +359,6 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
         initiative = null
         manaCounts.clear()
         history.clear()
-        startedAt = clock()
         gameId++
         save()
         saveGame()
@@ -382,6 +379,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
     /** Adds a change to the history, and saves the game with it. */
     private fun log(seat: Int, kind: String, amount: Int, valueAfter: Int) {
         val now = clock()
+        val timeLeft = if (timerEndsAt != null) timerRemaining() else null
         // Looks past the lines of other players, who may be tapping at the same time.
         val index = history.indexOfLast { it.seat == seat }
         val last = history.getOrNull(index)
@@ -389,9 +387,9 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
             history.removeAt(index)
             val merged = last.amount + amount
             // Goes back in at the end, which keeps the lines in the order of their times.
-            if (merged != 0) history.add(last.copy(amount = merged, valueAfter = valueAfter, time = now))
+            if (merged != 0) history.add(last.copy(amount = merged, valueAfter = valueAfter, time = now, timeLeft = timeLeft))
         } else {
-            history.add(HistoryEntry(seat, kind, amount, valueAfter, now))
+            history.add(HistoryEntry(seat, kind, amount, valueAfter, now, timeLeft))
             if (history.size > MAX_HISTORY) history.removeAt(0)
         }
         saveGame()
@@ -411,7 +409,7 @@ class GameState(private val prefs: GameStore, private val clock: () -> Long = ::
 
     private fun saveGame() {
         val markers = Marker.entries.mapNotNull { marker -> holder(marker)?.let { marker to it } }.toMap()
-        val game = SavedGame(startedAt, players.toList(), markers, manaCounts.toMap(), history.toList())
+        val game = SavedGame(players.toList(), markers, manaCounts.toMap(), history.toList())
         prefs.edit { putString(KEY_GAME, game.encode()) }
     }
 

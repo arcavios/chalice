@@ -166,7 +166,8 @@ internal class AppRobot(private val compose: ComposeUiTest) {
 
     fun sees(text: String) = text(text).assertIsDisplayed()
     fun sees(count: Int, text: String) = assertEquals(count, count(hasText(text)), "\"$text\" on screen")
-    fun sees(pattern: Regex) = assertEquals(1, count(SemanticsMatcher("text matches $pattern") { node ->
+    fun sees(pattern: Regex) = sees(1, pattern)
+    fun sees(count: Int, pattern: Regex) = assertEquals(count, count(SemanticsMatcher("text matches $pattern") { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { pattern.matches(it.text) }
     }), "$pattern on screen")
 

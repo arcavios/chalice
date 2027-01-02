@@ -7,14 +7,13 @@ package com.arcavios.chalice
  * Each line is one thing, such as a player or a line of the history, with tabs between its values.
  */
 internal data class SavedGame(
-    val startedAt: Long,
     val players: List<Player>,
     val markers: Map<Marker, Int>,
     val mana: Map<Mana, Int>,
     val history: List<HistoryEntry>,
 ) {
     fun encode(): String = buildList {
-        add(line(VERSION, startedAt))
+        add(VERSION)
         for (player in players) {
             add(
                 line(
@@ -31,7 +30,7 @@ internal data class SavedGame(
         }
         for ((marker, seat) in markers) add(line(MARKER, marker.name, seat))
         for ((mana, count) in mana) add(line(MANA, mana.name, count))
-        for (entry in history) add(line(HISTORY, entry.seat, entry.kind, entry.amount, entry.valueAfter, entry.time))
+        for (entry in history) add(line(HISTORY, entry.seat, entry.kind, entry.amount, entry.valueAfter, entry.time, entry.timeLeft ?: ""))
     }.joinToString("\n")
 
     companion object {
@@ -47,8 +46,7 @@ internal data class SavedGame(
         fun decode(text: String?): SavedGame? = runCatching { read(text!!.split('\n').map { it.split('\t') }) }.getOrNull()
 
         private fun read(lines: List<List<String>>): SavedGame {
-            val (version, startedAt) = lines.first()
-            require(version == VERSION)
+            require(lines.first().single() == VERSION)
             fun all(type: String) = lines.drop(1).filter { it[0] == type }
             val players = all(PLAYER).map { (_, life, color, blessing, counters, damage, name) ->
                 Player(
@@ -62,12 +60,18 @@ internal data class SavedGame(
             }
             require(players.size == GameState.MAX_PLAYERS)
             return SavedGame(
-                startedAt = startedAt.toLong(),
                 players = players,
                 markers = all(MARKER).associate { (_, marker, holder) -> Marker.valueOf(marker) to seat(holder) },
                 mana = all(MANA).associate { (_, mana, count) -> Mana.valueOf(mana) to count.toInt() },
                 history = all(HISTORY).map {
-                    HistoryEntry(seat(it[1]), kind = it[2], amount = it[3].toInt(), valueAfter = it[4].toInt(), time = it[5].toLong())
+                    HistoryEntry(
+                        seat = seat(it[1]),
+                        kind = it[2],
+                        amount = it[3].toInt(),
+                        valueAfter = it[4].toInt(),
+                        time = it[5].toLong(),
+                        timeLeft = it[6].ifEmpty { null }?.toLong(),
+                    )
                 },
             )
         }
